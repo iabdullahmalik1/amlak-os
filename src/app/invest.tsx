@@ -1,6 +1,7 @@
 import * as React from "react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
+import { useBook } from "@/os/market";
 import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
 import { go } from "@/lib/router";
@@ -273,17 +274,6 @@ function useMonthLabels(n: number) {
   const ar = ["ينا", "فبر", "مار", "أبر", "ماي", "يون", "يول", "أغس", "سبت", "أكت", "نوف", "ديس"];
   const m = lang === "ar" ? ar : en;
   return Array.from({ length: n }, (_, i) => m[(10 - (n - 1 - i) + 120) % 12]);
-}
-
-/** Resting orders around the last trade: real open orders first, then the market maker's quotes. */
-function useBook(a: TokenAsset) {
-  const orders = useOS((s) => s.orders.filter((o) => o.assetId === a.id && o.venue === "secondary" && o.status === "open"));
-  return React.useMemo(() => {
-    const lp = a.lastPrice;
-    const asks = [...orders.filter((o) => o.kind === "sell").map((o) => ({ price: o.price, units: o.units })), ...[0.3, 0.6, 0.9, 1.4].map((d, i) => ({ price: Math.round((lp + d) * 100) / 100, units: [140, 220, 310, 480][i] }))].sort((x, y) => x.price - y.price).slice(0, 5);
-    const bids = [...orders.filter((o) => o.kind === "buy").map((o) => ({ price: o.price, units: o.units })), ...[0.3, 0.7, 1.1, 1.6].map((d, i) => ({ price: Math.round((lp - d) * 100) / 100, units: [120, 260, 340, 520][i] }))].sort((x, y) => y.price - x.price).slice(0, 5);
-    return { asks, bids };
-  }, [orders, a.lastPrice]);
 }
 
 /* ---------------------------------- Buy ----------------------------------- */

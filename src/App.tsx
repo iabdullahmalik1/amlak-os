@@ -5,7 +5,7 @@ import { useRoute, go } from "@/lib/router";
 import { canOpen } from "@/os/roles";
 import { Presenter } from "@/shell/presenter";
 import { RoleTransition, WorkspaceShell } from "@/shell/shells";
-import { Splash } from "@/brand/brand";
+import { StartScreen } from "@/brand/start";
 import { SCREENS } from "@/screens";
 import { APP_SCREENS } from "@/app";
 import { PhoneStage } from "@/app/phone";
@@ -59,7 +59,7 @@ export function App() {
           <MobileApp mobile={mobile} chrome={signedIn} screen={signedIn ? (Screen ? <Screen param={route.param} query={route.query} /> : null) : <SignIn key={me.id} />} />
         </PhoneStage>
         <RoleTransition />
-        {boot === "intro" && <Splash onDone={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
+        {boot === "intro" && <StartScreen onPlatform={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
       </Presenter>
     );
   }
@@ -68,7 +68,7 @@ export function App() {
     <Presenter>
       <WorkspaceShell>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={`${role.key}:${route.screen}:${route.param ?? ""}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}>
+          <motion.div key={`${role.key}:${route.screen}:${route.param ?? ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}>
             <React.Suspense fallback={<ScreenSkeleton />}>
               {Screen ? <Screen param={route.param} query={route.query} /> : null}
             </React.Suspense>
@@ -76,7 +76,7 @@ export function App() {
         </AnimatePresence>
       </WorkspaceShell>
       <RoleTransition />
-      {boot === "intro" && <Splash onDone={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
+      {boot === "intro" && <StartScreen onPlatform={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
     </Presenter>
   );
 }

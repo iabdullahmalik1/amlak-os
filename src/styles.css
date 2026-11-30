@@ -1,8 +1,9 @@
 /*
   Amlak OS v2: design direction
   ---------------------------------------------------------------------------
-  Type:     Inter Variable with optical sizes, self-hosted, integer sizes only, so text stays sharp
-            on Windows and macOS alike. IBM Plex Sans Arabic for Arabic, JetBrains Mono for references.
+  Type:     The Apple system sans: SF Pro on Apple devices, Segoe UI Variable on Windows, Roboto on Android.
+            System fonts are hinted for each screen, so text stays sharp. Arabic uses SF Arabic or Segoe UI,
+            with IBM Plex Sans Arabic as the fallback. References use the system monospace.
   Colour:   Amlak Green #0C653A carries the brand, Amlak Gold #DFC42B is the single accent,
             deep green #001E20 for the presenter frame and dark surfaces. Neutrals follow the
             Apple grey ramp, tinted a touch toward green so the brand sits naturally on it.
@@ -13,19 +14,17 @@
   Living:   One aurora band behind the splash and the hero cards, tinted green and gold.
 */
 @import "tailwindcss";
-@import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
-@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --font-ui: "Inter Variable", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-ar: "IBM Plex Sans Arabic", "Inter Variable", system-ui, sans-serif;
-  --font-code: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, "IBM Plex Sans Arabic", sans-serif;
+  --font-ar: -apple-system, BlinkMacSystemFont, "SF Arabic", "Segoe UI Variable Text", "Segoe UI", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-code: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", "Segoe UI Mono", Consolas, Menlo, monospace;
 
   /* brand */
   --amlak-green: #0c653a;
@@ -216,7 +215,6 @@
     line-height: 1.45;
     background: #020a09;
     color: var(--foreground);
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -226,7 +224,7 @@
   [dir="rtl"] body, [dir="rtl"] { font-family: var(--font-ar); }
   [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4 { letter-spacing: 0; }
   [dir="rtl"] .tabular, [dir="rtl"] .font-mono { font-family: var(--font-ui); }
-  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.02em; }
+  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.015em; }
   p { text-wrap: pretty; }
   button, [role="button"], a { cursor: pointer; }
   button:disabled { cursor: not-allowed; }

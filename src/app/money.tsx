@@ -7,13 +7,15 @@ import { go } from "@/lib/router";
 import { cn, num, sum } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { OrgLogo, Photo, Donut } from "@/ui/kit";
-import { AppSheet, Btn, Keypad, Pill, Screen, Segment, Done } from "./ui";
+import { AppSheet, Btn, Chip, Keypad, Pill, Screen, Segment, Done } from "./ui";
 import { Line, LineChart, useHoldings } from "./common";
 import { AmlakTile } from "@/brand/brand";
+import type { Ccy } from "@/os/types";
+import { makePdf, aedText, ccyText, dateText } from "@/lib/pdf";
 
 /* -------------------------------- Statement -------------------------------- */
 
-type Txn = { id: string; at: string; title: string; sub: string; amount: number; icon: string; pending?: boolean };
+export type Txn = { id: string; at: string; title: string; sub: string; amount: number; icon: string; pending?: boolean };
 
 /** One statement per customer: payments in and out of the wallet, orders, and rental income from tokens. */
 export function useStatement(personId: string) {
@@ -146,16 +148,74 @@ export function Portfolio() {
 
 /* ---------------------------------- Wallet --------------------------------- */
 
+/* ------------------------------ Global wallet ------------------------------ */
+
+export const CCYS: Ccy[] = ["AED", "USD", "EUR", "GBP", "SAR"];
+/** Dirhams per unit, mid-market. The dirham is pegged to the dollar at 3.6725. */
+export const MID: Record<Ccy, number> = { AED: 1, USD: 3.6725, EUR: 3.9812, GBP: 4.6735, SAR: 0.9793 };
+export const SPREAD = 0.0035;
+export const CCY_META: Record<Ccy, { name: string; flag: string; sym: string }> = {
+  AED: { name: "UAE dirham", flag: "🇦🇪", sym: "د.إ" }, USD: { name: "US dollar", flag: "🇺🇸", sym: "$" }, EUR: { name: "Euro", flag: "🇪🇺", sym: "€" },
+  GBP: { name: "British pound", flag: "🇬🇧", sym: "£" }, SAR: { name: "Saudi riyal", flag: "🇸🇦", sym: "﷼" },
+};
+export const fmtCcy = (c: Ccy, n: number) => `${c} ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The account details customers use to send money in, per currency. */
+export function bankDetails(personId: string, c: Ccy): [string, string][] {
+  const iban = ibanFor(personId).replace(/\s/g, "");
+  const ref = personId.toUpperCase().replace(/^P_|^U_/, "AML-");
+  const d: Record<Ccy, [string, string][]> = {
+    AED: [["Account name", "Amlak client money account"], ["IBAN", ibanFor(personId)], ["Bank", "Zand Bank PJSC, Dubai"], ["SWIFT", "ZANDAEAAXXX"], ["Reference", ref]],
+    USD: [["Account name", "Amlak client money account"], ["Account number", `8${iban.slice(-11)}`], ["Routing (ACH)", "026073150"], ["SWIFT", "ZANDAEAAXXX"], ["Reference", ref]],
+    EUR: [["Account name", "Amlak client money account"], ["IBAN", `BE71 9671 ${iban.slice(-8, -4)} ${iban.slice(-4)}`], ["BIC", "TRWIBEB1XXX"], ["Network", "SEPA, usually same day"], ["Reference", ref]],
+    GBP: [["Account name", "Amlak client money account"], ["Sort code", "23-14-70"], ["Account number", iban.slice(-8)], ["Network", "Faster Payments, minutes"], ["Reference", ref]],
+    SAR: [["Account name", "Amlak client money account"], ["IBAN", `SA44 2000 0001 ${iban.slice(-8, -4)} ${iban.slice(-4)}`], ["SWIFT", "RIBLSARIXXX"], ["Network", "SARIE or SWIFT"], ["Reference", ref]],
+  };
+  return d[c];
+}
+
+export function useBalances(personId: string) {
+  const aed = useOS((s) => s.wallets[personId] ?? 0);
+  const fx = useOS((s) => s.fx[personId]);
+  return React.useMemo(() => {
+    const b: Record<Ccy, number> = { AED: aed, USD: fx?.USD ?? 0, EUR: fx?.EUR ?? 0, GBP: fx?.GBP ?? 0, SAR: fx?.SAR ?? 0 };
+    const total = CCYS.reduce((a, c) => a + b[c] * MID[c], 0);
+    return { b, total };
+  }, [aed, fx]);
+}
+
+export async function statementPdf(personId: string, rows: Txn[]) {
+  const st = useOS.getState();
+  const p = st.people.find((x) => x.id === personId);
+  const k = st.kyc.find((x) => x.personId === personId);
+  const fx = st.fx[personId] ?? {};
+  const from = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1);
+  const inRange = rows.filter((r) => new Date(r.at) >= from);
+  const ins = inRange.filter((r) => r.amount > 0).reduce((a, r) => a + r.amount, 0);
+  const outs = inRange.filter((r) => r.amount < 0).reduce((a, r) => a + r.amount, 0);
+  await makePdf({
+    file: `Amlak statement ${p?.name ?? personId}.pdf`, title: "Account statement", subtitle: `${dateText(from)} to ${dateText(new Date())}`, label: "Statement",
+    to: [p?.name ?? "", k?.address ?? (p?.residency === "overseas" ? p?.city ?? "" : "Dubai, United Arab Emirates"), p?.email ?? ""].filter(Boolean),
+    meta: [["Account", ibanFor(personId)], ["Customer number", personId.toUpperCase().replace(/^P_|^U_/, "AML-")], ["Issued", dateText(new Date())]],
+    sections: [
+      { heading: "Balances", kpis: [["AED", aedText(st.wallets[personId] ?? 0)], ...(Object.entries(fx).filter(([, v]) => v).map(([c, v]) => [c, ccyText(c, v as number)]) as [string, string][]), ["Money in", aedText(ins)], ["Money out", aedText(-outs)]] },
+      { heading: "Transactions", table: { head: ["Date", "Description", "Reference", "Amount"], widths: [70, 230, 120, 100], align: ["l", "l", "l", "r"], rows: inRange.map((r) => [dateText(r.at), r.title, r.sub, `${r.amount < 0 ? "-" : ""}${aedText(Math.abs(r.amount))}`]), total: ["", "Net movement", "", aedText(ins + outs)] } },
+      { text: "Client money is held in segregated accounts at Zand Bank PJSC. Property tokens are recorded with Dubai Land Department and held by the licensed issuer for you. Please tell Amlak Care within 30 days if anything on this statement is not right." },
+    ],
+  });
+}
+
 export function Wallet({ query }: { query?: URLSearchParams }) {
   const t = useT();
-  const money = useMoney();
   const date = useDate();
   const me = usePersona();
-  const cash = useOS((s) => s.wallets[me.id] ?? 0);
+  const { b, total } = useBalances(me.id);
   const statement = useStatement(me.id);
-  const [sheet, setSheet] = React.useState<null | "add" | "withdraw">(query?.get("add") ? "add" : null);
+  const [sheet, setSheet] = React.useState<null | "add" | "withdraw" | "convert" | "details">(query?.get("add") ? "add" : null);
+  const [ccy, setCcy] = React.useState<Ccy>("AED");
   const [filter, setFilter] = React.useState<"all" | "in" | "out">("all");
-  const iban = ibanFor(me.id);
+  const [pdf, setPdf] = React.useState(false);
+  const held = CCYS.filter((c) => c === "AED" || b[c] > 0);
   const rows = statement.filter((s) => filter === "all" || (filter === "in" ? s.amount > 0 : s.amount < 0));
   const groups = React.useMemo(() => {
     const g: { k: string; items: Txn[] }[] = [];
@@ -163,19 +223,29 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
     return g;
   }, [rows, date]);
   return (
-    <Screen title={t("Wallet", "المحفظة")}>
+    <Screen title={t("Wallet", "المحفظة")} right={<button type="button" disabled={pdf} onClick={async () => { setPdf(true); await statementPdf(me.id, statement); setPdf(false); toast.success(t("Statement downloaded", "تم تنزيل الكشف")); }} className="me-1 grid size-9 place-items-center rounded-full text-brand-ink" aria-label="Statement">{pdf ? <span className="size-4 animate-spin rounded-full border-2 border-brand border-r-transparent" /> : <Icon name="file-down" className="size-5" />}</button>}>
       <div className="px-4">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#0c653a,#063d24_60%,#04271a)] p-5 text-white shadow-[0_24px_60px_-28px_#0c653a]">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#0c653a,#063d24_60%,#04271a)] p-5 text-white shadow-[0_24px_60px_-28px_#0c653a]">
           <svg className="pointer-events-none absolute -end-10 -top-6 h-[220px] w-[220px] opacity-[0.16]" viewBox="0 0 100 100" fill="none" stroke="#DFC42B" strokeWidth="1.2">{[18, 28, 38, 48].map((r) => <path key={r} d={`M${50 - r} 100 V60 a${r} ${r} 0 0 1 ${r * 2} 0 V100`} />)}</svg>
-          <div className="flex items-center justify-between"><span className="text-[13px] text-white/70">{t("Available", "الرصيد المتاح")}</span><AmlakTile size={30} /></div>
-          <div className="mt-1 text-[38px] font-bold tracking-[-0.03em] tabular">{money(cash, { decimals: true })}</div>
-          <button type="button" onClick={() => { navigator.clipboard?.writeText(iban.replace(/\s/g, "")); toast.success(t("IBAN copied", "تم نسخ رقم الآيبان")); }} className="mt-4 flex items-center gap-2 text-[13px] text-white/75"><span className="font-mono tracking-wide">{iban}</span><Icon name="copy" className="size-3.5" /></button>
+          <div className="flex items-center justify-between"><span className="text-[13px] text-white/70">{t("Total in dirhams", "الإجمالي بالدرهم")}</span><AmlakTile size={30} /></div>
+          <div className="mt-1 text-[34px] font-bold tracking-[-0.03em] tabular">{fmtCcy("AED", total)}</div>
+          <div className="mt-3 flex flex-wrap gap-1.5">{held.map((c) => <span key={c} className="rounded-full bg-white/12 px-2.5 py-1 text-[12px] font-semibold tabular backdrop-blur">{CCY_META[c].flag} {c} {b[c].toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>)}</div>
         </motion.div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {[["plus", t("Add money", "إضافة"), () => setSheet("add")], ["arrow-up-right", t("Withdraw", "سحب"), () => setSheet("withdraw")], ["file-text", t("Statement", "كشف الحساب"), () => toast.success(t(`November statement sent to ${me.email}`, `تم إرسال كشف نوفمبر إلى ${me.email}`))]].map(([i, l, f]) => (
-            <button key={l as string} type="button" onClick={f as () => void} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-surface py-3 edge active:scale-[0.98]"><span className="grid size-10 place-items-center rounded-full bg-brand text-white"><Icon name={i as string} className="size-5" /></span><span className="text-[13px] font-semibold">{l as string}</span></button>
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          {[["plus", t("Add", "إضافة"), "add"], ["arrow-up-right", t("Withdraw", "سحب"), "withdraw"], ["arrow-down-up", t("Exchange", "تحويل"), "convert"], ["landmark", t("Details", "التفاصيل"), "details"]].map(([i, l, k]) => (
+            <button key={k} type="button" onClick={() => setSheet(k as "add")} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-surface py-3 edge active:scale-[0.98]"><span className="grid size-10 place-items-center rounded-full bg-brand text-white"><Icon name={i} className="size-5" /></span><span className="text-[12px] font-semibold">{l}</span></button>
           ))}
         </div>
+      </div>
+      <div className="px-5 pb-1.5 pt-6 text-[20px] font-bold tracking-[-0.02em]">{t("Accounts", "الحسابات")}</div>
+      <div className="mx-4 overflow-hidden rounded-[18px] bg-surface edge">
+        {CCYS.map((c, i) => (
+          <button key={c} type="button" onClick={() => { setCcy(c); setSheet("details"); }} className={cn("flex w-full items-center gap-3 px-4 py-3 text-start active:bg-surface-2", i > 0 && "border-t border-[var(--border)]")}>
+            <span className="grid size-10 place-items-center rounded-full bg-surface-3 text-[22px]">{CCY_META[c].flag}</span>
+            <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{c}</span><span className="block text-[13px] text-muted">{CCY_META[c].name}</span></span>
+            <span className="text-end"><span className="block text-[16px] font-semibold tabular">{b[c].toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>{c !== "AED" && <span className="block text-[12px] text-subtle tabular">≈ {fmtCcy("AED", b[c] * MID[c])}</span>}</span>
+          </button>
+        ))}
       </div>
       <div className="px-4 pb-1 pt-6"><Segment value={filter} onChange={setFilter} options={[["all", t("All", "الكل")], ["in", t("In", "وارد")], ["out", t("Out", "صادر")]]} /></div>
       {groups.map((g) => (
@@ -186,81 +256,172 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
               <div key={r.id} className={cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-[var(--border)]")}>
                 <span className={cn("grid size-9 place-items-center rounded-full", r.amount > 0 ? "bg-brand-soft text-brand-ink" : "bg-surface-3 text-foreground")}><Icon name={r.icon} className="size-[18px]" /></span>
                 <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-medium">{r.title}</div><div className="truncate text-[12px] text-muted">{r.sub}</div></div>
-                <div className="text-end"><div className={cn("text-[15px] font-semibold tabular", r.amount > 0 && "text-brand-ink")}>{money(r.amount, { sign: true, decimals: true })}</div>{r.pending && <div className="text-[11px] font-medium text-gold-ink">{t("Pending", "معلق")}</div>}</div>
+                <div className="text-end"><div className={cn("text-[15px] font-semibold tabular", r.amount > 0 && "text-brand-ink")}>{r.amount > 0 ? "+" : "-"}{fmtCcy("AED", Math.abs(r.amount))}</div>{r.pending && <div className="text-[11px] font-medium text-gold-ink">{t("Pending", "معلق")}</div>}</div>
               </div>
             ))}
           </div>
         </div>
       ))}
+      {!groups.length && <div className="px-5 py-10 text-center text-[15px] text-muted">{t("No transactions yet", "لا توجد معاملات")}</div>}
       <AddMoneySheet open={sheet === "add"} onOpenChange={(o) => setSheet(o ? "add" : null)} />
       <WithdrawSheet open={sheet === "withdraw"} onOpenChange={(o) => setSheet(o ? "withdraw" : null)} />
+      <ConvertSheet open={sheet === "convert"} onOpenChange={(o) => setSheet(o ? "convert" : null)} />
+      <DetailsSheet open={sheet === "details"} onOpenChange={(o) => setSheet(o ? "details" : null)} ccy={ccy} setCcy={setCcy} />
     </Screen>
   );
 }
 
-const SOURCE_BANKS = ["dib", "ei", "adib", "mashreq"];
+const PAY = (f: string) => `${import.meta.env.BASE_URL}logos/pay/${f}`;
+type Method = "applepay" | "googlepay" | "card" | "aani" | "bank";
 
-/** Add money: instant bank payment, card, or a transfer to the wallet's own IBAN. */
+/** Add money: Apple Pay, Google Pay, cards, Aani for UAE banks, or a transfer in any of five currencies. */
 export function AddMoneySheet({ open, onOpenChange, suggested }: { open: boolean; onOpenChange: (o: boolean) => void; suggested?: number }) {
   const t = useT();
-  const money = useMoney();
   const me = usePersona();
   const orgs = useOS((s) => s.orgs);
-  const topUp = useOS((s) => s.topUp);
+  const addFunds = useOS((s) => s.addFunds);
+  const saved = useOS((s) => s.methods[me.id] ?? []);
   const overseas = me.residency === "overseas";
-  const [method, setMethod] = React.useState<"aani" | "card" | "transfer">(overseas ? "transfer" : "aani");
+  const [method, setMethod] = React.useState<Method | null>(null);
+  const [ccy, setCcy] = React.useState<Ccy>("AED");
   const [bank, setBank] = React.useState("dib");
   const [amount, setAmount] = React.useState("");
-  const [stage, setStage] = React.useState<"amount" | "paying" | "done">("amount");
-  React.useEffect(() => { if (open) { setAmount(String(suggested && suggested > 0 ? suggested : 5000)); setStage("amount"); } }, [open, suggested]);
+  const [stage, setStage] = React.useState<"pick" | "amount" | "auth" | "done">("pick");
+  const [card, setCard] = React.useState({ num: "", exp: "", cvc: "" });
+  React.useEffect(() => { if (open) { setAmount(String(suggested && suggested > 0 ? suggested : 5000)); setStage("pick"); setMethod(null); setCcy(overseas ? "USD" : "AED"); } }, [open, suggested, overseas]);
   const value = Number(amount || 0);
-  const iban = ibanFor(me.id);
   const key = (k: string) => setAmount((v) => (k === "del" ? v.slice(0, -1) : (v + k).replace(/^0+/, "").slice(0, 8)));
+  const fee = method === "card" && ccy !== "AED" ? Math.round(value * 0.012 * 100) / 100 : 0;
   const pay = () => {
-    setStage("paying");
-    setTimeout(() => { topUp(me.id, value, method === "card" ? "Card" : "Aani", method === "card" ? "Visa ending 4417" : `From ${orgs.find((o) => o.id === bank)?.short ?? "bank"}`); setStage("done"); }, 1500);
+    setStage("auth");
+    setTimeout(() => {
+      addFunds(me.id, ccy, value, method === "aani" ? "Aani" : "Card", method === "applepay" ? "Apple Pay" : method === "googlepay" ? "Google Pay" : method === "aani" ? `Aani from ${orgs.find((o) => o.id === bank)?.short}` : `Card ${card.num ? `•••• ${card.num.slice(-4)}` : saved.find((m) => m.kind === "card")?.detail ?? ""}`);
+      setStage("done");
+    }, method === "card" ? 2600 : 1600);
   };
-  const copy = (v: string) => { navigator.clipboard?.writeText(v); toast.success(t("Copied", "تم النسخ")); };
+  const methods: [Method, string, string, React.ReactNode][] = [
+    ["applepay", "Apple Pay", t("Instant", "فوري"), <img key="a" src={PAY("applepay.svg")} alt="" className="h-6" />],
+    ["googlepay", "Google Pay", t("Instant", "فوري"), <img key="g" src={PAY("googlepay.svg")} alt="" className="h-6" />],
+    ["card", t("Debit or credit card", "بطاقة خصم أو ائتمان"), "Visa, Mastercard, Amex", <span key="c" className="flex gap-1"><img src={PAY("visa.svg")} alt="" className="h-4" /><img src={PAY("mastercard.svg")} alt="" className="h-4" /></span>],
+    ...(!overseas ? [["aani", "Aani", t("From your UAE bank, instant", "من بنكك الإماراتي، فوري"), <span key="n" className="text-[13px] font-bold text-brand-ink">Aani</span>] as [Method, string, string, React.ReactNode]] : []),
+    ["bank", t("Bank transfer", "تحويل بنكي"), "SWIFT, SEPA, Faster Payments, ACH", <span key="b" className="flex gap-1"><img src={PAY("swift.svg")} alt="" className="h-4" /><img src={PAY("sepa.svg")} alt="" className="h-4" /></span>],
+  ];
+  const title = stage === "done" ? "" : stage === "pick" ? t("Add money", "إضافة أموال") : methods.find((m) => m[0] === method)?.[1];
   return (
-    <AppSheet open={open} onOpenChange={onOpenChange} full title={stage === "done" ? "" : t("Add money", "إضافة أموال")}
-      footer={stage === "amount" && method !== "transfer" ? <Btn className="w-full" disabled={value < 100} onClick={pay}>{t("Add", "إضافة")} {money(value)}</Btn> : stage === "amount" ? <Btn className="w-full" variant="secondary" onClick={() => onOpenChange(false)}>{t("Done", "تم")}</Btn> : undefined}>
+    <AppSheet open={open} onOpenChange={onOpenChange} full title={title}
+      footer={stage === "amount" && method !== "bank" ? <Btn className={cn("w-full", (method === "applepay") && "!bg-black text-white dark:!bg-white dark:text-black")} disabled={value < 50 || (method === "card" && !saved.some((m) => m.kind === "card") && card.num.replace(/\s/g, "").length < 15)} onClick={pay}>{method === "applepay" ? "Pay with Apple Pay" : method === "googlepay" ? "Pay with Google Pay" : `${t("Add", "إضافة")} ${fmtCcy(ccy, value)}`}</Btn> : undefined}>
       {stage === "done" ? (
-        <div className="-mx-4 -mt-10 h-full"><Done title={t("Money added", "تمت الإضافة")} sub={`${money(value)} ${t("is in your wallet", "في محفظتك")}`} onDone={() => onOpenChange(false)} /></div>
-      ) : stage === "paying" ? (
+        <div className="-mx-4 -mt-10 h-full"><Done title={t("Money added", "تمت الإضافة")} sub={`${fmtCcy(ccy, value)} ${t("is in your wallet", "في محفظتك")}`} onDone={() => onOpenChange(false)} /></div>
+      ) : stage === "auth" ? (
         <div className="grid h-full place-items-center text-center">
-          <div><div className="mx-auto size-14 animate-spin rounded-full border-[3px] border-brand border-r-transparent" /><div className="mt-5 text-[17px] font-semibold">{method === "card" ? t("Confirming with your bank", "جارٍ التأكيد مع البنك") : t("Waiting for approval in your bank app", "بانتظار الموافقة في تطبيق البنك")}</div><div className="mt-1 text-[15px] text-muted tabular">{money(value)}</div></div>
+          {method === "card" ? (
+            <div className="w-full rounded-[18px] bg-surface p-5 edge">
+              <div className="flex items-center justify-between"><img src={PAY("visa.svg")} alt="" className="h-5" /><span className="text-[12px] text-muted">Secure payment</span></div>
+              <div className="mt-6 text-[17px] font-semibold">{t("Confirm in your bank app", "أكد في تطبيق البنك")}</div>
+              <div className="mt-1 text-[14px] text-muted">3-D Secure · {fmtCcy(ccy, value + fee)} to Amlak</div>
+              <span className="mx-auto mt-6 block size-10 animate-spin rounded-full border-[3px] border-brand border-r-transparent" />
+            </div>
+          ) : (
+            <div><span className="mx-auto block size-14 animate-spin rounded-full border-[3px] border-brand border-r-transparent" /><div className="mt-5 text-[17px] font-semibold">{method === "applepay" ? "Double-click to pay" : method === "aani" ? t("Approve in your bank app", "وافق في تطبيق البنك") : t("Processing", "جارٍ المعالجة")}</div><div className="mt-1 text-[15px] text-muted tabular">{fmtCcy(ccy, value)}</div></div>
+          )}
+        </div>
+      ) : stage === "pick" ? (
+        <div className="space-y-2.5">
+          {methods.map(([k, l, sub, logo]) => (
+            <button key={k} type="button" onClick={() => { setMethod(k); setStage("amount"); if (k === "aani") setCcy("AED"); }} className="flex w-full items-center gap-3 rounded-[18px] bg-surface p-4 text-start edge active:scale-[0.99]">
+              <span className="grid h-10 w-14 shrink-0 place-items-center rounded-[10px] bg-white ring-1 ring-black/5">{logo}</span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{l}</span><span className="block text-[13px] text-muted">{sub}</span></span>
+              <Icon name="chevron-right" className="size-5 text-gray-8 rtl:rotate-180" />
+            </button>
+          ))}
+          {saved.length > 0 && <div className="px-1 pt-3 text-[13px] text-muted">{t("Saved", "المحفوظة")}: {saved.map((m) => `${m.label} ${m.detail}`).join(" · ")}</div>}
+        </div>
+      ) : method === "bank" ? (
+        <div className="space-y-4">
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-none">{CCYS.map((c) => <Chip key={c} on={ccy === c} onClick={() => setCcy(c)}>{CCY_META[c].flag} {c}</Chip>)}</div>
+          <BankDetailRows personId={me.id} ccy={ccy} />
+          <div className="flex items-start gap-3 rounded-[16px] bg-surface p-4 text-[14px] edge"><Icon name="clock" className="mt-0.5 size-5 shrink-0 text-muted" /><span>{ccy === "AED" ? t("UAE transfers arrive within minutes. International SWIFT payments take one business day.", "") : ccy === "GBP" ? "Faster Payments arrive in minutes. Send from an account in your own name." : ccy === "EUR" ? "SEPA payments arrive the same or next business day." : ccy === "USD" ? "ACH arrives in one to two business days, wires the same day." : "SARIE payments arrive the same day."}</span></div>
+          <Btn variant="secondary" className="w-full" onClick={() => onOpenChange(false)}>{t("Done", "تم")}</Btn>
         </div>
       ) : (
         <div className="flex h-full flex-col">
-          <Segment value={method} onChange={setMethod} options={overseas ? [["transfer", t("Bank transfer", "تحويل بنكي")], ["card", t("Card", "بطاقة")]] : [["aani", "Aani"], ["card", t("Card", "بطاقة")], ["transfer", t("Transfer", "تحويل")]]} />
-          {method === "transfer" ? (
-            <div className="mt-4 space-y-3">
-              <div className="rounded-[18px] bg-surface px-4 py-1 edge">
-                {[[t("Account name", "اسم الحساب"), `${me.name}, Amlak wallet`], ["IBAN", iban], ["SWIFT", "ZANDAEAAXXX"], [t("Bank", "البنك"), "Zand Bank PJSC, Dubai"], [t("Reference", "المرجع"), me.id.toUpperCase().replace("P_", "AML-")]].map(([k, v]) => (
-                  <button key={k} type="button" onClick={() => copy(v)} className="flex w-full items-center gap-3 border-b border-[var(--border)] py-3 text-start last:border-0"><span className="w-[92px] shrink-0 text-[13px] text-muted">{k}</span><span className="min-w-0 flex-1 truncate font-mono text-[14px]">{v}</span><Icon name="copy" className="size-4 text-muted" /></button>
-                ))}
-              </div>
-              <div className="flex items-center gap-3 rounded-[16px] bg-surface p-4 text-[14px] edge"><Icon name="clock" className="size-5 shrink-0 text-muted" /><span>{overseas ? t("International transfers arrive in 1 to 2 business days. GBP, USD and EUR are converted at the mid-market rate plus 0.35%.", "تصل التحويلات الدولية خلال يوم إلى يومين عمل.") : t("Transfers from UAE banks arrive within minutes.", "تصل التحويلات من البنوك الإماراتية خلال دقائق.")}</span></div>
-            </div>
+          {method !== "aani" && <div className="flex justify-center gap-1.5">{CCYS.map((c) => <button key={c} type="button" onClick={() => setCcy(c)} className={cn("h-8 rounded-full px-3 text-[13px] font-semibold", ccy === c ? "bg-foreground text-background" : "bg-surface-3 text-muted")}>{c}</button>)}</div>}
+          <div className="pt-5 text-center"><div className="text-[44px] font-bold tracking-[-0.035em] tabular">{CCY_META[ccy].sym} {value.toLocaleString("en-US")}</div>{ccy !== "AED" && <div className="text-[14px] text-muted tabular">≈ {fmtCcy("AED", value * MID[ccy])}{fee ? ` · ${t("card fee", "رسوم البطاقة")} ${fmtCcy(ccy, fee)}` : ""}</div>}</div>
+          {method === "aani" && <div className="mt-4 flex justify-center gap-2.5">{SOURCE_BANKS.map((id) => { const o = orgs.find((x) => x.id === id); return <button key={id} type="button" onClick={() => setBank(id)} className={cn("rounded-[14px] p-1.5 transition-shadow", bank === id ? "shadow-[0_0_0_2px_var(--brand)]" : "opacity-60")}><OrgLogo org={o} size={40} /></button>; })}</div>}
+          {method === "card" && (saved.some((m) => m.kind === "card") ? (
+            <div className="mx-auto mt-4 flex items-center gap-3 rounded-[14px] bg-surface px-4 py-2.5 edge"><img src={PAY("visa.svg")} alt="" className="h-4" /><span className="text-[15px] tabular">{saved.find((m) => m.kind === "card")?.detail}</span></div>
           ) : (
-            <>
-              <div className="pt-6 text-center"><div className="text-[46px] font-bold tracking-[-0.035em] tabular">{money(value)}</div></div>
-              {method === "aani" ? (
-                <>
-                <div className="mt-1 text-center text-[14px] text-muted">{t("From", "من")} {orgs.find((o) => o.id === bank)?.name}</div>
-                <div className="mt-4 flex justify-center gap-2.5">{SOURCE_BANKS.map((id) => { const o = orgs.find((x) => x.id === id); return <button key={id} type="button" onClick={() => setBank(id)} className={cn("rounded-[14px] p-1.5 transition-shadow", bank === id ? "shadow-[0_0_0_2px_var(--brand)]" : "opacity-60")}><OrgLogo org={o} size={40} /></button>; })}</div>
-                </>
-              ) : (
-                <div className="mx-auto mt-4 flex items-center gap-3 rounded-[14px] bg-surface px-4 py-2.5 edge"><span className="grid h-6 w-9 place-items-center rounded-[4px] bg-[#1a1f71] text-[10px] font-bold italic text-white">VISA</span><span className="text-[15px] tabular">•••• 4417</span></div>
-              )}
-              <div className="mt-auto pt-4"><Keypad onKey={key} /></div>
-            </>
-          )}
+            <div className="mt-4 space-y-2">
+              <input value={card.num} onChange={(e) => setCard({ ...card, num: e.target.value.replace(/[^\d]/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ") })} inputMode="numeric" autoComplete="cc-number" placeholder="Card number" className="h-12 w-full rounded-[12px] bg-surface px-4 text-[16px] tabular outline-none edge" />
+              <div className="grid grid-cols-2 gap-2"><input value={card.exp} onChange={(e) => setCard({ ...card, exp: e.target.value.replace(/[^\d]/g, "").slice(0, 4).replace(/(\d{2})(?=\d)/, "$1/") })} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" className="h-12 rounded-[12px] bg-surface px-4 text-[16px] tabular outline-none edge" /><input value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value.replace(/\D/g, "").slice(0, 4) })} inputMode="numeric" autoComplete="cc-csc" placeholder="CVC" className="h-12 rounded-[12px] bg-surface px-4 text-[16px] tabular outline-none edge" /></div>
+            </div>
+          ))}
+          <div className="mt-auto pt-4"><Keypad onKey={key} /></div>
         </div>
       )}
     </AppSheet>
   );
 }
+
+function BankDetailRows({ personId, ccy }: { personId: string; ccy: Ccy }) {
+  const t = useT();
+  const copy = (v: string) => { navigator.clipboard?.writeText(v); toast.success(t("Copied", "تم النسخ")); };
+  return (
+    <div className="rounded-[18px] bg-surface px-4 py-1 edge">
+      {bankDetails(personId, ccy).map(([k, v]) => (
+        <button key={k} type="button" onClick={() => copy(v)} className="flex w-full items-center gap-3 border-b border-[var(--border)] py-3 text-start last:border-0"><span className="w-[110px] shrink-0 text-[13px] text-muted">{k}</span><span className="min-w-0 flex-1 truncate font-mono text-[14px]">{v}</span><Icon name="copy" className="size-4 text-muted" /></button>
+      ))}
+    </div>
+  );
+}
+
+function DetailsSheet({ open, onOpenChange, ccy, setCcy }: { open: boolean; onOpenChange: (o: boolean) => void; ccy: Ccy; setCcy: (c: Ccy) => void }) {
+  const me = usePersona();
+  return (
+    <AppSheet open={open} onOpenChange={onOpenChange} title={`${CCY_META[ccy].flag} ${ccy} account`}>
+      <div className="mb-3 flex gap-1.5 overflow-x-auto scrollbar-none">{CCYS.map((c) => <Chip key={c} on={ccy === c} onClick={() => setCcy(c)}>{c}</Chip>)}</div>
+      <BankDetailRows personId={me.id} ccy={ccy} />
+      <p className="mt-3 px-1 text-[13px] text-muted">Money sent here lands in your {ccy} account, in your name. Keep the reference so it reaches you at once.</p>
+    </AppSheet>
+  );
+}
+
+function ConvertSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = useT();
+  const me = usePersona();
+  const { b } = useBalances(me.id);
+  const convert = useOS((s) => s.convert);
+  const [from, setFrom] = React.useState<Ccy>("USD");
+  const [to, setTo] = React.useState<Ccy>("AED");
+  const [amount, setAmount] = React.useState("");
+  const [done, setDone] = React.useState(false);
+  React.useEffect(() => { if (open) { setDone(false); setAmount(""); const f = CCYS.find((c) => c !== "AED" && b[c] > 0) ?? "AED"; setFrom(f); setTo(f === "AED" ? "USD" : "AED"); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const value = Number(amount || 0);
+  const rate = Math.round((MID[from] / MID[to]) * (1 - SPREAD) * 1e6) / 1e6;
+  const out = Math.round(value * rate * 100) / 100;
+  const key = (k: string) => setAmount((v) => (k === "del" ? v.slice(0, -1) : (v + k).replace(/^0+/, "").slice(0, 8)));
+  return (
+    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : t("Exchange", "تحويل العملة")} footer={done ? undefined : <Btn className="w-full" disabled={!value || value > b[from] || from === to} onClick={() => { convert(me.id, from, to, value, rate); setDone(true); }}>{t("Exchange", "تحويل")} {fmtCcy(from, value)}</Btn>}>
+      {done ? <div className="-mx-4 -mt-10 h-full"><Done title={t("Exchanged", "تم التحويل")} sub={`${fmtCcy(from, value)} → ${fmtCcy(to, out)}`} onDone={() => onOpenChange(false)} /></div> : (
+        <div className="flex h-full flex-col">
+          <div className="rounded-[18px] bg-surface p-4 edge">
+            <div className="flex items-center justify-between text-[13px] text-muted"><span>{t("From", "من")}</span><span className="tabular">{t("Balance", "الرصيد")} {fmtCcy(from, b[from])}</span></div>
+            <div className="mt-2 flex items-center gap-3"><select value={from} onChange={(e) => setFrom(e.target.value as Ccy)} className="h-10 rounded-[10px] bg-surface-3 px-2 text-[15px] font-semibold outline-none">{CCYS.map((c) => <option key={c}>{c}</option>)}</select><span className="flex-1 text-end text-[30px] font-bold tabular">{value.toLocaleString("en-US")}</span></div>
+          </div>
+          <button type="button" onClick={() => { setFrom(to); setTo(from); }} className="mx-auto -my-3 z-10 grid size-10 place-items-center rounded-full bg-brand text-white ring-4 ring-background"><Icon name="arrow-down-up" className="size-5" /></button>
+          <div className="rounded-[18px] bg-surface p-4 edge">
+            <div className="text-[13px] text-muted">{t("To", "إلى")}</div>
+            <div className="mt-2 flex items-center gap-3"><select value={to} onChange={(e) => setTo(e.target.value as Ccy)} className="h-10 rounded-[10px] bg-surface-3 px-2 text-[15px] font-semibold outline-none">{CCYS.map((c) => <option key={c}>{c}</option>)}</select><span className="flex-1 text-end text-[30px] font-bold tabular text-brand-ink">{out.toLocaleString("en-US")}</span></div>
+          </div>
+          <div className="mt-3 flex items-center justify-between px-1 text-[13px] text-muted tabular"><span>1 {from} = {rate.toFixed(4)} {to}</span><span>{t("Includes 0.35%", "يشمل ٠٫٣٥٪")}</span></div>
+          <div className="mt-auto pt-4"><Keypad onKey={key} /></div>
+        </div>
+      )}
+    </AppSheet>
+  );
+}
+
+const SOURCE_BANKS = ["dib", "ei", "adib", "mashreq"];
 
 function WithdrawSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useT();

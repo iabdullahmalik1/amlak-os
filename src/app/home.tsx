@@ -1,4 +1,6 @@
 import * as React from "react";
+import { useUnread } from "./chats";
+import { MemberHome } from "./member";
 import { motion } from "motion/react";
 import { useOS, usePersona, useRole } from "@/os/store";
 import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
@@ -15,6 +17,7 @@ export function AppHome() {
   if (role.key === "tenant") return <TenantHome />;
   if (role.key === "landlord") return <OwnerHome />;
   if (role.key === "investor" || role.key === "overseas") return <InvestorHome />;
+  if (role.key === "member") return <MemberHome />;
   return <BuyerHome />;
 }
 
@@ -23,7 +26,8 @@ function Header() {
   const me = usePersona();
   const h = new Date().getHours();
   const hello = h < 12 ? t("Good morning", "صباح الخير") : h < 18 ? t("Good afternoon", "مساء الخير") : t("Good evening", "مساء الخير");
-  const unread = useOS((s) => s.events.slice(0, 3).length);
+  const active = useOS((s) => s.cases.filter((c) => c.status === "active" && (c.parties.customer === me.id || c.parties.landlord === me.id)).length);
+  const msgs = useUnread(me.id);
   return (
     <div className="flex items-center gap-3 px-5 pb-1 pt-2">
       <button type="button" onClick={() => go("c.profile")}><Avatar person={me} size={40} /></button>
@@ -31,7 +35,8 @@ function Header() {
         <div className="text-[13px] text-muted">{hello}</div>
         <div className="truncate text-[20px] font-bold tracking-[-0.02em]">{me.name.split(" ")[0]}</div>
       </div>
-      <BarButton icon="bell" label={t("Notifications", "الإشعارات")} badge={unread} onClick={() => go("c.activity")} />
+      <BarButton icon="message-circle" label={t("Messages", "الرسائل")} badge={msgs} onClick={() => go("c.chats")} />
+      <BarButton icon="bell" label={t("Notifications", "الإشعارات")} badge={active} onClick={() => go("c.activity")} />
     </div>
   );
 }

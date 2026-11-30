@@ -17,6 +17,7 @@ const consoleMod = () => import("./console") as Promise<Mod>;
 const gov = () => import("./gov") as Promise<Mod>;
 const leads = () => import("./leads") as Promise<Mod>;
 const loanfile = () => import("./loanfile") as Promise<Mod>;
+const team = () => import("@/team/modules") as Promise<Mod>;
 const from = (load: () => Promise<Mod>, names: Record<string, string>) =>
   Object.fromEntries(Object.entries(names).map(([id, name]) => [id, lazy(load, name)]));
 
@@ -42,6 +43,10 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
     "o.home": "ConsoleHome", "o.approvals": "Approvals", "o.journeys": "AllJourneys", "o.portal": "PortalOps", "o.financing": "FinancingOps",
     "o.tokenization": "TokenizationOps", "o.investment": "InvestmentOps", "o.liquidity": "LiquidityOps", "o.customers": "Customers",
     "o.partners": "Partners", "o.ledger": "Ledger", "o.compliance": "Compliance", "o.sharia": "Sharia", "o.access": "Access", "o.activity": "Activity",
+  }),
+  ...from(team, {
+    "o.kyc": "KycModule", "o.care": "CareInbox", "o.partners": "Integrations", "o.tokenization": "Tokenization", "o.liquidity": "Markets", "l.home": "LiquidityProvider",
+    "o.portal": "PortalDesk", "o.financing": "FinancingDesk", "o.investment": "FundsDesk", "o.payments": "Payments", "o.reports": "Reports", "o.access": "TeamAccess",
   }),
   ...from(gov, { "g.home": "GovHome", "g.register": "GovRegister", "g.permits": "GovPermits", "g.reports": "GovReports", "g.market": "GovMarket", "g.financing": "GovFinancing", "g.consents": "GovConsents" }),
 };

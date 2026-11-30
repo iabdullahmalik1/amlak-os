@@ -235,6 +235,10 @@ export interface TokenAsset {
   history: number[];
   distributions: { date: ISODate; perToken: number }[];
   residentsOnly: boolean;
+  /** Issuance checks completed, keyed by check, with the time each was cleared. */
+  checks?: Record<string, ISODate>;
+  /** Template the asset was set up from. */
+  template?: string;
 }
 
 export interface Holding {
@@ -446,3 +450,110 @@ export interface Invoice {
   amount: number;
   status: "paid" | "due";
 }
+
+/* ------------------------- Accounts, KYC and chat (v3) ------------------------- */
+
+export type Ccy = "AED" | "USD" | "EUR" | "GBP" | "SAR";
+
+/** A customer account opened in the Amlak app with an email code. */
+export interface Account {
+  personId: ID;
+  email: string;
+  createdAt: ISODate;
+  lastSignIn: ISODate;
+  country: string;
+}
+
+export type KycStatus = "draft" | "submitted" | "review" | "info" | "approved" | "rejected";
+
+/** The customer's onboarding file: what they declared, what the checks returned, and the decision. */
+export interface KycFile {
+  personId: ID;
+  status: KycStatus;
+  steps: string[];
+  country?: string;
+  residency?: "resident" | "overseas";
+  firstName?: string;
+  lastName?: string;
+  dob?: string;
+  nationality?: string;
+  phone?: string;
+  idType?: string;
+  idNumber?: string;
+  idExpiry?: string;
+  digitalId?: string;
+  docScore?: number;
+  liveness?: number;
+  address?: string;
+  city?: string;
+  postcode?: string;
+  addressDoc?: string;
+  taxCountry?: string;
+  taxId?: string;
+  usPerson?: boolean;
+  employment?: string;
+  employer?: string;
+  income?: string;
+  sourceOfFunds?: string[];
+  plannedAmount?: string;
+  experience?: string;
+  objective?: string;
+  classification?: "retail" | "professional";
+  pep?: boolean;
+  screening?: "clear" | "match" | "pending";
+  risk?: "low" | "medium" | "high";
+  submittedAt?: ISODate;
+  decidedAt?: ISODate;
+  decidedBy?: ID;
+  note?: string;
+}
+
+export interface Chat {
+  id: ID;
+  kind: "agent" | "support" | "deal";
+  title: string;
+  members: ID[];
+  listingId?: ID;
+  caseId?: ID;
+  createdAt: ISODate;
+}
+
+export interface Message {
+  id: ID;
+  chatId: ID;
+  from: ID;
+  text: string;
+  at: ISODate;
+  kind?: "text" | "file" | "system";
+  file?: { name: string; size: string };
+  icon?: string;
+  reactions?: Record<string, ID[]>;
+  readBy: ID[];
+}
+
+export interface PayMethod {
+  id: ID;
+  kind: "card" | "bank" | "applepay" | "googlepay";
+  label: string;
+  detail: string;
+  brand?: "visa" | "mastercard" | "amex";
+  ccy?: Ccy;
+}
+
+/** A financing product Amlak arranges, with the partner banks that fund it. */
+export interface FinProduct {
+  id: ID;
+  name: string;
+  structure: "Ijara" | "Diminishing musharaka" | "Murabaha" | "Istisna'a" | "Ijara rent plan";
+  for: string;
+  banks: ID[];
+  rateFrom: number;
+  maxLtv: number;
+  maxDbr: number;
+  tenorMax: number;
+  feePct: number;
+  status: "live" | "paused" | "draft";
+  volume: number;
+}
+
+export interface IntegrationState { status: "live" | "sandbox" | "off" | "degraded"; since?: ISODate; key?: string; webhook?: string }

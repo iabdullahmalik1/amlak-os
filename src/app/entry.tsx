@@ -1,0 +1,179 @@
+import * as React from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useOS, usePersona } from "@/os/store";
+import { useRoute, go } from "@/lib/router";
+import { useT, useAgo } from "@/lib/i18n";
+import { useAuth, writeSession, clearSession } from "@/lib/otp";
+import { cn } from "@/lib/utils";
+import { Icon } from "@/ui/icon";
+import { Avatar, Photo } from "@/ui/kit";
+import { AmlakTile, PoweredByDao } from "@/brand/brand";
+import { OpeningScreen } from "@/brand/start";
+import { useIsMobile } from "@/shell/presenter";
+import { EmailCodeFlow } from "@/auth/auth";
+import { PhoneStage } from "./phone";
+import { MobileApp } from "./shell";
+import { APP_SCREENS } from "./index";
+
+/* The Amlak app on its own: anyone can open an account with an email code, verify, add money and invest. */
+
+const PERSONA_ROLE: Record<string, string> = { p_aisha: "buyer", p_grace: "tenant", p_ahmed: "landlord", p_omars: "investor", p_james: "overseas" };
+
+function useTheme() {
+  const theme = useOS((s) => s.theme);
+  React.useEffect(() => { document.documentElement.classList.toggle("dark", theme !== "light"); }, [theme]);
+}
+
+export function CustomerApp() {
+  useTheme();
+  const auth = useAuth("app");
+  const mobile = useIsMobile();
+  const route = useRoute();
+  const [opening, setOpening] = React.useState(() => !sessionStorage.getItem("amlak-app.opened"));
+  const person = useOS((s) => (auth?.personId ? s.people.find((p) => p.id === auth.personId) : undefined));
+
+  // Signed in: this tab shows that account; its role follows who the person is.
+  React.useEffect(() => {
+    if (!auth?.personId) { useOS.setState({ as: null }); return; }
+    useOS.setState({ role: PERSONA_ROLE[auth.personId] ?? "member", as: auth.personId });
+    useOS.getState().touchAccount(auth.personId);
+  }, [auth?.personId]);
+
+  const signedIn = !!(auth?.personId && person);
+  const Screen = APP_SCREENS[route.screen] ?? APP_SCREENS["c.home"];
+  React.useEffect(() => { if (signedIn && !APP_SCREENS[route.screen]) go("c.home"); }, [signedIn, route.screen]);
+  const fullScreen = route.screen === "c.onboarding" || route.screen === "c.kyc";
+  const content = !signedIn ? <Welcome /> : <MobileApp mobile={mobile} chrome={!fullScreen} screen={<Screen param={route.param} query={route.query} />} />;
+
+  return (
+    <div className="fixed inset-0">
+      <PhoneStage mobile={mobile} left={<AppPanel />} right={<ActivityPanel />}>{content}</PhoneStage>
+      <AnimatePresence>{opening && <OpeningScreen key="o" title="Amlak" onDone={() => { sessionStorage.setItem("amlak-app.opened", "1"); setOpening(false); }} />}</AnimatePresence>
+    </div>
+  );
+}
+
+function Welcome() {
+  const [mode, setMode] = React.useState<null | "signup" | "signin">(null);
+  const createAccount = useOS((s) => s.createAccount);
+  const onVerified = (email: string, country: string) => {
+    const st = useOS.getState();
+    const acct = st.accounts.find((a) => a.email === email);
+    const known = acct ? st.people.find((p) => p.id === acct.personId) : st.people.find((p) => p.email?.toLowerCase() === email && PERSONA_ROLE[p.id]);
+    const person = known ?? createAccount(email, country);
+    writeSession("app", { email, personId: person.id, name: person.name });
+    const kyc = useOS.getState().kyc.find((k) => k.personId === person.id);
+    go(kyc && kyc.status === "draft" && !known ? "c.onboarding" : "c.home");
+  };
+  return (
+    <div className="relative h-full overflow-hidden bg-[#03110d] text-white" style={{ paddingTop: "var(--status-h)" }}>
+      <Photo k="c9" className="absolute inset-0" w={900} />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(3_17_13/0.35)_0%,rgb(3_17_13/0.7)_45%,#03110d_72%)]" />
+      <div className="relative flex h-full flex-col px-6 pb-[34px]">
+        <div className="mt-6 flex items-center gap-2.5"><AmlakTile size={34} /><span className="text-[20px] font-semibold tracking-[-0.02em]">Amlak</span></div>
+        <AnimatePresence mode="wait">
+          {!mode ? (
+            <motion.div key="w" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }} className="mt-auto">
+              <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em]">Own Dubai property, from AED 2,000.</h1>
+              <p className="mt-3 text-[16px] leading-relaxed text-white/70">Buy a home, rent with monthly payments, or invest in property tokens and Sharia funds. One account, from anywhere.</p>
+              <div className="mt-6 flex flex-wrap gap-2 text-[12px] font-semibold text-white/80">{["DLD registered", "Sharia approved", "Regulated in the UAE"].map((x) => <span key={x} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur"><Icon name="badge-check" className="size-3.5 text-[#4fd18e]" />{x}</span>)}</div>
+              <button type="button" onClick={() => setMode("signup")} className="mt-8 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white text-[17px] font-semibold text-[#03110d]">Open an account</button>
+              <button type="button" onClick={() => setMode("signin")} className="mt-2.5 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white/12 text-[17px] font-semibold backdrop-blur">Sign in</button>
+            </motion.div>
+          ) : (
+            <motion.div key="f" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }} className="dark mt-auto rounded-[26px] bg-[#0b1512]/90 p-5 text-foreground backdrop-blur-2xl">
+              <div className="mb-1 text-[24px] font-bold tracking-[-0.02em] text-white">{mode === "signup" ? "Open your account" : "Welcome back"}</div>
+              <div className="mb-5 text-[14px] text-white/60">{mode === "signup" ? "We'll email you a code. No password to remember." : "Enter your email and we'll send you a code."}</div>
+              <EmailCodeFlow mode="app" signup={mode === "signup"} onVerified={onVerified} onBack={() => setMode(null)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <div className="mt-5 text-center text-[11px] text-white/45">Amlak Finance PJSC is licensed by the Central Bank of the UAE.</div>
+      </div>
+    </div>
+  );
+}
+
+function AppPanel() {
+  const t = useT();
+  const auth = useAuth("app");
+  const me = usePersona();
+  const lang = useOS((s) => s.lang);
+  const setLang = useOS((s) => s.setLang);
+  const theme = useOS((s) => s.theme);
+  const setTheme = useOS((s) => s.setTheme);
+  const file = useOS((s) => s.kyc.find((k) => k.personId === auth?.personId));
+  const base = import.meta.env.BASE_URL;
+  const kycLabel = !file ? (auth ? "Verified" : "") : file.status === "approved" ? "Verified" : file.status === "draft" ? `${file.steps.length} of 8 steps` : file.status === "info" ? "More information needed" : file.status === "rejected" ? "Declined" : "In review";
+  return (
+    <aside className="hidden w-[320px] shrink-0 flex-col border-e border-white/[0.07] p-6 lg:flex xl:w-[360px] xl:p-8">
+      <a href={base} className="flex items-center gap-3"><AmlakTile size={52} className="rounded-[14px]" /><span><span className="block text-[20px] font-semibold tracking-[-0.02em]">Amlak app</span><span className="block text-[13px] text-white/55">{t("Accounts for anyone, anywhere", "حسابات للجميع")}</span></span></a>
+      {auth?.personId ? (
+        <>
+          <div className="mt-7 flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
+            <Avatar person={me} size={44} />
+            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{me.name}</span><span className="block truncate text-[13px] text-white/55">{auth.email}</span></span>
+          </div>
+          <dl className="mt-3 divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] text-[13px]">
+            {[[t("Verification", "التحقق"), kycLabel], [t("Signed in", "الدخول"), t("Email code", "رمز البريد")], [t("Session", "الجلسة"), t("30 days on this browser", "٣٠ يوماً")]].map(([k, v]) => <div key={k} className="flex items-center justify-between px-4 py-3"><dt className="text-white/55">{k}</dt><dd className="font-medium">{v}</dd></div>)}
+          </dl>
+        </>
+      ) : (
+        <div className="mt-7 space-y-3 text-[14px] text-white/70">
+          {[["user-plus", "Open an account with your email"], ["shield-check", "Verify with a digital ID or your documents"], ["wallet", "Add money in five currencies"], ["trending-up", "Invest from AED 2,000"]].map(([i, l]) => <div key={l} className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-white/[0.06]"><Icon name={i} className="size-[18px] text-[#4fd18e]" /></span>{l}</div>)}
+        </div>
+      )}
+      <div className="mt-6 text-[12px] font-medium text-white/55">{t("Language", "اللغة")}</div>
+      <Toggle value={lang} onChange={setLang} options={[["en", "English"], ["ar", "العربية"]]} />
+      <div className="mt-4 text-[12px] font-medium text-white/55">{t("Appearance", "المظهر")}</div>
+      <Toggle value={theme === "light" ? "light" : "dark"} onChange={setTheme} options={[["dark", t("Dark", "داكن")], ["light", t("Light", "فاتح")]]} />
+      {auth && <button type="button" onClick={() => { clearSession("app"); go("c.home"); }} className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] text-[13px] font-medium text-white/80 hover:bg-white/[0.05]"><Icon name="log-out" className="size-4" />{t("Sign out", "تسجيل الخروج")}</button>}
+      <div className="mt-auto space-y-2 pt-6 text-[13px]">
+        <a href={`${base}team/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="shield-check" className="size-4" />Amlak team console</a>
+        <a href={base} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="layout-grid" className="size-4" />Platform views</a>
+        <div className="pt-4"><PoweredByDao height={22} /></div>
+      </div>
+    </aside>
+  );
+}
+
+function Toggle<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-1" role="radiogroup">
+      {options.map(([v, label]) => <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={cn("h-10 rounded-xl text-[13px] font-medium transition-colors", value === v ? "bg-[#0c653a]/45 text-white shadow-[inset_0_0_0_1px_rgb(31_164_99/0.55)]" : "text-white/55 hover:text-white")}>{label}</button>)}
+    </div>
+  );
+}
+
+/** What happened on this account, as it happens, wherever it was done. */
+function ActivityPanel() {
+  const t = useT();
+  const ago = useAgo();
+  const auth = useAuth("app");
+  const me = usePersona();
+  const events = useOS((s) => s.events);
+  const msgs = useOS((s) => s.messages);
+  const chats = useOS((s) => s.chats);
+  if (!auth?.personId) return <aside className="hidden w-[320px] shrink-0 2xl:block 2xl:w-[360px]" />;
+  const mine = chats.filter((c) => c.members.includes(me.id)).map((c) => c.id);
+  const feed = [
+    ...msgs.filter((m) => mine.includes(m.chatId) && m.from !== me.id).slice(-4).map((m) => ({ id: m.id, at: m.at, icon: "message-circle", title: "New message", detail: m.text, go: () => go("c.chat", m.chatId) })),
+    ...events.filter((e) => e.detail.includes(me.name) || e.detail.includes(auth.email)).slice(0, 4).map((e) => ({ id: e.id, at: e.at, icon: "bell", title: e.title, detail: e.detail, go: () => go("c.home") })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
+  return (
+    <aside className="hidden w-[320px] shrink-0 flex-col p-6 2xl:flex 2xl:w-[360px] 2xl:p-8">
+      <div className="flex items-center gap-2 text-[12px] font-medium text-white/55"><span className="size-1.5 rounded-full bg-[#30d158] shadow-[0_0_8px_#30d158]" />{t("Live on this account", "مباشر على هذا الحساب")}</div>
+      <div className="mt-3 space-y-2">
+        <AnimatePresence initial={false}>
+          {feed.map((e) => (
+            <motion.button key={e.id} type="button" onClick={e.go} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex w-full gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3 text-start backdrop-blur-xl hover:bg-white/[0.07]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#0c653a]/50"><Icon name={e.icon} className="size-4 text-[#4fd18e]" /></span>
+              <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="truncate text-[13px] font-semibold">{e.title}</span><span className="shrink-0 text-[11px] text-white/45">{ago(e.at)}</span></span><span className="line-clamp-2 text-[12px] text-white/60">{e.detail}</span></span>
+            </motion.button>
+          ))}
+        </AnimatePresence>
+        {!feed.length && <div className="rounded-2xl border border-dashed border-white/10 p-4 text-[13px] text-white/45">{t("Messages and updates from Amlak appear here as they happen.", "تظهر الرسائل والتحديثات هنا")}</div>}
+      </div>
+    </aside>
+  );
+}

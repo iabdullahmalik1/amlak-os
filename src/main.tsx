@@ -3,6 +3,15 @@ import { createRoot } from "react-dom/client";
 import { Toaster } from "sonner";
 import "./styles.css";
 import { App } from "./App";
+import { startSync, useOS } from "./os/store";
+
+startSync();
+// A view opened beside another (?role=bank) starts in that role, straight into the platform.
+const q = new URLSearchParams(location.search);
+if (q.get("role")) {
+  useOS.setState({ role: q.get("role")!, as: null });
+  sessionStorage.setItem("amlak-os.intro", "1");
+}
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

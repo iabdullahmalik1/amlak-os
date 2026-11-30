@@ -13,8 +13,8 @@ export const PHONE_H = 844;
 export const STATUS_H = { ios: 50, android: 34 } as const;
 
 /**
- * A phone with the platform's own status bar, camera cut-out and home indicator.
- * Height follows the room available so text is never scaled (scaling softens type); below 620px it scales.
+ * A phone with a status bar, camera cut-out and home indicator. On shorter screens the whole phone is fitted
+ * with CSS zoom, which lays the text out again at the smaller size instead of shrinking a picture of it.
  */
 export function Phone({ device, height, children, dark }: { device: "ios" | "android"; height: number; children: React.ReactNode; dark: boolean }) {
   const ios = device === "ios";
@@ -49,7 +49,7 @@ export function Phone({ device, height, children, dark }: { device: "ios" | "and
   );
 }
 
-/** Room for the phone: its height, and a scale only when the space is very short. */
+/** Room for the phone: a zoom that fits the full phone into the space available. */
 function useRoom(ref: React.RefObject<HTMLElement | null>) {
   const [room, setRoom] = React.useState({ h: PHONE_H, scale: 1 });
   React.useEffect(() => {
@@ -57,10 +57,8 @@ function useRoom(ref: React.RefObject<HTMLElement | null>) {
     if (!el) return;
     const fit = () => {
       const r = el.getBoundingClientRect();
-      const avail = r.height - 48;
-      const h = Math.round(Math.max(620, Math.min(PHONE_H, avail - 24)));
-      const scale = avail - 24 < 620 ? Math.max(0.6, (avail - 24) / 620) : 1;
-      setRoom({ h, scale });
+      const scale = Math.max(0.55, Math.min(1, (r.height - 40) / (PHONE_H + 24), (r.width - 40) / (PHONE_W + 24)));
+      setRoom({ h: PHONE_H, scale: Math.round(scale * 100) / 100 });
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -71,7 +69,7 @@ function useRoom(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /** The Amlak app on a phone, with the person, device and language beside it. Full screen on a phone. */
-export function PhoneStage({ children, mobile }: { children: React.ReactNode; mobile: boolean }) {
+export function PhoneStage({ children, mobile, left, right }: { children: React.ReactNode; mobile: boolean; left?: React.ReactNode; right?: React.ReactNode }) {
   const device = useOS((s) => s.device);
   const theme = useOS((s) => s.theme);
   const present = useOS((s) => s.present);
@@ -87,15 +85,15 @@ export function PhoneStage({ children, mobile }: { children: React.ReactNode; mo
       <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "radial-gradient(48% 60% at 52% 42%, rgb(12 101 58 / 0.30), transparent 70%), radial-gradient(30% 40% at 90% 100%, rgb(223 196 43 / 0.08), transparent 70%), radial-gradient(30% 40% at 0% 0%, rgb(0 90 80 / 0.25), transparent 70%)" }} />
       <div aria-hidden className="night-grid absolute inset-0 -z-10 opacity-70 [mask-image:radial-gradient(ellipse_70%_70%_at_50%_45%,#000,transparent_80%)]" />
       <Arches />
-      {!present && <StagePanel />}
+      {!present && (left ?? <StagePanel />)}
       <div ref={ref} className="relative grid min-w-0 flex-1 place-items-center">
-        <div style={{ transform: room.scale < 1 ? `scale(${room.scale})` : undefined, transformOrigin: "center" }}>
-          <motion.div key={device} initial={{ opacity: 0, y: reduce ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}>
-            <Phone device={device} height={room.h} dark={dark}>{children}</Phone>
+        <div style={{ zoom: room.scale }}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduce ? 0 : 0.45, ease: [0.2, 0, 0, 1] }}>
+            <Phone device="ios" height={room.h} dark={dark}>{children}</Phone>
           </motion.div>
         </div>
       </div>
-      {!present && <LivePanel />}
+      {!present && (right ?? <LivePanel />)}
     </div>
   );
 }
@@ -118,8 +116,8 @@ function StagePanel() {
   const t = useT();
   const role = useRole();
   const me = usePersona();
-  const device = useOS((s) => s.device);
-  const setDevice = useOS((s) => s.setDevice);
+  const theme = useOS((s) => s.theme);
+  const setTheme = useOS((s) => s.setTheme);
   const lang = useOS((s) => s.lang);
   const setLang = useOS((s) => s.setLang);
   const signOut = useOS((s) => s.signOut);
@@ -156,15 +154,44 @@ function StagePanel() {
           </div>
         ))}
       </dl>
-      <div className="mt-6 text-[12px] font-medium text-white/55">{t("Device", "الجهاز")}</div>
-      <Toggle2 value={device} onChange={setDevice} options={[["ios", "iOS"], ["android", "Android"]]} />
-      <div className="mt-4 text-[12px] font-medium text-white/55">{t("Language", "اللغة")}</div>
+      <div className="mt-6 text-[12px] font-medium text-white/55">{t("Language", "اللغة")}</div>
       <Toggle2 value={lang} onChange={setLang} options={[["en", "English"], ["ar", "العربية"]]} />
+      <div className="mt-4 text-[12px] font-medium text-white/55">{t("Appearance", "المظهر")}</div>
+      <Toggle2 value={theme === "light" ? "light" : "dark"} onChange={setTheme} options={[["dark", t("Dark", "داكن")], ["light", t("Light", "فاتح")]]} />
+      <Counterparts />
       <button type="button" onClick={() => { signOut(me.id); go("c.home"); }} className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] text-[13px] font-medium text-white/80 transition-colors hover:bg-white/[0.05] hover:text-white">
         <Icon name="rotate-ccw" className="size-4" /> {t("Start from sign-in", "ابدأ من تسجيل الدخول")}
       </button>
       <div className="mt-auto pt-6"><PoweredByDao height={22} /></div>
     </motion.aside>
+  );
+}
+
+/** Who is on the other side of this customer's deals: open their view in a second window and watch both update. */
+const COUNTERPARTS: Record<string, [string, string, string, string][]> = {
+  buyer: [["agent", "p.leads", "Agent", "users"], ["bank", "b.applications", "Bank", "landmark"]],
+  tenant: [["pm", "m.collections", "Property manager", "building"], ["agent", "p.leads", "Agent", "users"]],
+  landlord: [["pm", "m.portfolio", "Property manager", "building"], ["tokenization", "o.tokenization", "Amlak tokenization", "coins"]],
+  investor: [["lp", "l.home", "Market maker", "repeat"], ["tokenization", "o.tokenization", "Amlak tokenization", "coins"]],
+  overseas: [["compliance", "o.customers", "Amlak compliance", "shield-check"], ["fundadmin", "x.tasks", "Fund administrator", "chart-line"]],
+};
+function Counterparts() {
+  const t = useT();
+  const role = useRole();
+  const list = COUNTERPARTS[role.key] ?? [];
+  if (!list.length) return null;
+  const open = (r: string, screen: string) => window.open(`${import.meta.env.BASE_URL}?role=${r}#/${screen}`, `amlak-${r}`, "popup=yes,width=1280,height=820");
+  return (
+    <div className="mt-6">
+      <div className="text-[12px] font-medium text-white/55">{t("Open the other side, live", "افتح الطرف الآخر")}</div>
+      <div className="mt-2 space-y-1.5">
+        {list.map(([r, screen, label, icon]) => (
+          <button key={r} type="button" onClick={() => open(r, screen)} className="flex h-10 w-full items-center gap-2.5 rounded-xl border border-white/[0.08] px-3 text-start text-[13px] font-medium text-white/80 transition-colors hover:bg-white/[0.05] hover:text-white">
+            <Icon name={icon} className="size-4 text-[#4fd18e]" /><span className="flex-1">{label}</span><Icon name="external-link" className="size-3.5 text-white/40" />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

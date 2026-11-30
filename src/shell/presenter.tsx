@@ -50,7 +50,7 @@ export function Presenter({ children }: { children: React.ReactNode }) {
         )}
       </AnimatePresence>
       <div className={cn("relative min-h-0 flex-1 transition-[padding] duration-300", bare ? "p-0" : "px-3 pb-3 md:px-4 md:pb-4")}>
-        <div id="frame" className={cn("relative h-full overflow-hidden bg-background text-foreground transition-[border-radius] duration-300 [transform:translateZ(0)]", bare ? "rounded-none" : "rounded-[22px] ring-1 ring-[#DFC42B]/25 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.8)]")}>
+        <div id="frame" className={cn("relative h-full overflow-hidden bg-background text-foreground transition-[border-radius] duration-300 [contain:layout_paint]", bare ? "rounded-none" : "rounded-[22px] ring-1 ring-[#DFC42B]/25 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.8)]")}>
           {children}
           <div id="frame-portal" className="pointer-events-none absolute inset-0 z-[60] [&>*]:pointer-events-auto" />
         </div>
@@ -141,11 +141,11 @@ export function RoleList({ onPick, tone = "app" }: { onPick: (key: string) => vo
     <div>
       <div className={cn("mb-2 flex items-center gap-2 rounded-[12px] px-3", dark ? "bg-white/[0.06]" : "bg-surface-3")}>
         <Icon name="search" className={cn("size-4", dark ? "text-white/45" : "text-muted")} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${ROLES.length} stakeholder views`} className={cn("h-10 w-full bg-transparent text-[14px] outline-none", dark ? "placeholder:text-white/40" : "placeholder:text-subtle")} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${ROLES.filter((r) => !r.hidden).length} stakeholder views`} className={cn("h-10 w-full bg-transparent text-[14px] outline-none", dark ? "placeholder:text-white/40" : "placeholder:text-subtle")} />
       </div>
       <div className="max-h-[min(66vh,600px)] overflow-y-auto overscroll-contain pe-0.5 scrollbar-thin">
         {GROUPS.map((g) => {
-          const roles = ROLES.filter((r) => r.group === g.key && match(r));
+          const roles = ROLES.filter((r) => r.group === g.key && !r.hidden && match(r));
           if (!roles.length) return null;
           const expanded = !!q || openGroup === g.key;
           return (

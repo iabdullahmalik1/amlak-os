@@ -10,6 +10,8 @@ import { Properties, OwnedProperty } from "./owner";
 import { Invest, Asset, FundPage } from "./invest";
 import { Portfolio, Wallet } from "./money";
 import { Account, Deals } from "./account";
+import { Onboarding, KycStatus } from "./onboarding";
+import { Chats, ChatScreen } from "./chats";
 
 /** The Amlak app's screens. Customers see these inside the phone; workspaces keep their own desktop screens. */
 export const APP_SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
@@ -31,4 +33,8 @@ export const APP_SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   "c.wallet": Wallet,
   "c.profile": Account,
   "c.activity": Deals,
+  "c.onboarding": Onboarding,
+  "c.kyc": KycStatus,
+  "c.chats": Chats,
+  "c.chat": ChatScreen,
 };

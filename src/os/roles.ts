@@ -24,6 +24,8 @@ export interface RoleDef {
   actors: Actor[];
   /** May act on every step and approval: the platform administrator. */
   all?: boolean;
+  /** Not listed in the view picker: the account a person opens in the Amlak app. */
+  hidden?: boolean;
   nav: NavItem[];
 }
 
@@ -44,22 +46,34 @@ const CONSOLE_CORE: NavItem[] = [
   { id: "o.journeys", label: "Journeys", icon: "route", badge: "tasks" },
 ];
 const CONSOLE_BUSINESS: NavItem[] = [
-  { id: "o.portal", label: "Portal", icon: "house", section: "Businesses" },
+  { id: "o.portal", label: "Property portal", icon: "house", section: "Businesses" },
   { id: "o.financing", label: "Financing", icon: "landmark", section: "Businesses" },
   { id: "o.tokenization", label: "Tokenization", icon: "coins", section: "Businesses" },
-  { id: "o.investment", label: "Investment", icon: "chart-pie", section: "Businesses" },
-  { id: "o.liquidity", label: "Liquidity", icon: "repeat", section: "Businesses" },
+  { id: "o.investment", label: "Funds", icon: "chart-pie", section: "Businesses" },
+  { id: "o.liquidity", label: "Markets", icon: "candlestick-chart", section: "Businesses" },
+];
+const CONSOLE_CUSTOMERS: NavItem[] = [
+  { id: "o.kyc", label: "Verification", icon: "scan-face", badge: "kyc", section: "Customers" },
+  { id: "o.care", label: "Amlak Care", icon: "message-circle", badge: "inbox", section: "Customers" },
+  { id: "o.customers", label: "Accounts", icon: "users", section: "Customers" },
+];
+const CONSOLE_MONEY: NavItem[] = [
+  { id: "o.payments", label: "Payments and treasury", icon: "credit-card", section: "Money" },
+  { id: "o.ledger", label: "Ledger", icon: "book-open", section: "Money" },
+];
+const CONSOLE_CONTROL: NavItem[] = [
+  { id: "o.compliance", label: "Compliance", icon: "shield-check", section: "Control" },
+  { id: "o.sharia", label: "Sharia", icon: "scale", section: "Control" },
+  { id: "o.reports", label: "Reports", icon: "file-text", section: "Control" },
 ];
 const CONSOLE_PLATFORM: NavItem[] = [
-  { id: "o.customers", label: "Customers", icon: "users", badge: "kyc", section: "Platform" },
-  { id: "o.partners", label: "Partners and connectors", icon: "cable", section: "Platform" },
-  { id: "o.ledger", label: "Ledger and payments", icon: "book-open", section: "Platform" },
-  { id: "o.compliance", label: "Compliance", icon: "shield-check", section: "Platform" },
-  { id: "o.sharia", label: "Sharia", icon: "scale", section: "Platform" },
-  { id: "o.access", label: "Roles and access", icon: "key-round", section: "Platform" },
+  { id: "o.partners", label: "Integrations", icon: "cable", section: "Platform" },
+  { id: "o.access", label: "Team and access", icon: "key-round", section: "Platform" },
   { id: "o.activity", label: "Activity log", icon: "history", section: "Platform" },
 ];
-const pickNav = (ids: string[]) => [...CONSOLE_CORE, ...CONSOLE_BUSINESS, ...CONSOLE_PLATFORM].filter((n) => ids.includes(n.id));
+/** Everything the Amlak team console shows, in order. */
+export const TEAM_NAV: NavItem[] = [...CONSOLE_CORE, ...CONSOLE_BUSINESS, ...CONSOLE_CUSTOMERS, ...CONSOLE_MONEY, ...CONSOLE_CONTROL, ...CONSOLE_PLATFORM];
+const pickNav = (ids: string[]) => TEAM_NAV.filter((n) => ids.includes(n.id));
 
 const T = {
   home: { id: "c.home", label: "Home", icon: "house" },
@@ -81,16 +95,16 @@ const PARTNER_TAIL: NavItem[] = [
 
 export const ROLES: RoleDef[] = [
   // Amlak OS team
-  { key: "exec", group: "amlak", label: "Group executive", sub: "Every business at a glance, second approver", personId: "p_khalid", app: "workspace", product: "Amlak OS", actors: [], nav: pickNav(["o.home", "o.approvals", "o.journeys", "o.portal", "o.financing", "o.tokenization", "o.investment", "o.liquidity", "o.partners", "o.ledger", "o.compliance", "o.activity"]) },
-  { key: "osadmin", group: "amlak", label: "Platform administrator", sub: "Every area, step, approval and setting", personId: "p_rashid", app: "workspace", product: "Amlak OS", actors: [], all: true, nav: [...CONSOLE_CORE, ...CONSOLE_BUSINESS, ...CONSOLE_PLATFORM] },
-  { key: "portal", group: "amlak", label: "Portal operations", sub: "Listings, agencies and lead quality", personId: "p_layla", app: "workspace", product: "Amlak OS", actors: ["portal"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.portal", "o.customers", "o.activity"]) },
-  { key: "financing", group: "amlak", label: "Financing desk", sub: "Applications, bank routing and pools", personId: "p_omarf", app: "workspace", product: "Amlak OS", actors: ["financing"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.financing", "o.customers", "o.ledger"]) },
-  { key: "tokenization", group: "amlak", label: "Tokenization desk", sub: "Asset pipeline, offers and register", personId: "p_hassan", app: "workspace", product: "Amlak OS", actors: ["tokenization"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.tokenization", "o.liquidity", "o.ledger"]) },
-  { key: "fundmgr", group: "amlak", label: "Fund manager", sub: "Funds, NAV and distributions", personId: "p_victor", app: "workspace", product: "Amlak OS", actors: ["fundmgr"], nav: pickNav(["o.home", "o.approvals", "o.investment", "o.journeys", "o.ledger"]) },
-  { key: "liquidity", group: "amlak", label: "Markets and liquidity", sub: "Resale market, pools and providers", personId: "p_arjun", app: "workspace", product: "Amlak OS", actors: ["liquidity"], nav: pickNav(["o.home", "o.liquidity", "o.approvals", "o.tokenization", "o.ledger"]) },
-  { key: "compliance", group: "amlak", label: "Compliance and MLRO", sub: "KYC, screening, rules and reports", personId: "p_fatima", app: "workspace", product: "Amlak OS", actors: ["compliance"], nav: pickNav(["o.home", "o.approvals", "o.journeys", "o.compliance", "o.customers", "o.partners", "o.activity"]) },
-  { key: "sharia", group: "amlak", label: "Sharia supervision", sub: "Product approvals and Sharia audit", personId: "p_tariq", app: "workspace", product: "Amlak OS", actors: ["sharia"], nav: pickNav(["o.home", "o.approvals", "o.journeys", "o.sharia"]) },
-  { key: "treasury", group: "amlak", label: "Treasury", sub: "Payouts, escrow, settlement and pools", personId: "p_priya", app: "workspace", product: "Amlak OS", actors: ["treasury"], nav: pickNav(["o.home", "o.approvals", "o.ledger", "o.financing", "o.liquidity"]) },
+  { key: "exec", group: "amlak", label: "Group executive", sub: "Every business at a glance, second approver", personId: "p_khalid", app: "workspace", product: "Amlak OS", actors: [], nav: pickNav(["o.home", "o.approvals", "o.journeys", "o.portal", "o.financing", "o.tokenization", "o.investment", "o.liquidity", "o.payments", "o.reports", "o.partners", "o.compliance", "o.activity"]) },
+  { key: "osadmin", group: "amlak", label: "Platform administrator", sub: "Every area, step, approval and setting", personId: "p_rashid", app: "workspace", product: "Amlak OS", actors: [], all: true, nav: TEAM_NAV },
+  { key: "portal", group: "amlak", label: "Portal operations", sub: "Listings, agencies and lead quality", personId: "p_layla", app: "workspace", product: "Amlak OS", actors: ["portal"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.portal", "o.care", "o.customers", "o.activity"]) },
+  { key: "financing", group: "amlak", label: "Financing desk", sub: "Applications, bank routing and pools", personId: "p_omarf", app: "workspace", product: "Amlak OS", actors: ["financing"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.financing", "o.customers", "o.care", "o.reports"]) },
+  { key: "tokenization", group: "amlak", label: "Tokenization desk", sub: "Asset pipeline, offers and register", personId: "p_hassan", app: "workspace", product: "Amlak OS", actors: ["tokenization"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.tokenization", "o.liquidity", "o.reports"]) },
+  { key: "fundmgr", group: "amlak", label: "Fund manager", sub: "Funds, NAV and distributions", personId: "p_victor", app: "workspace", product: "Amlak OS", actors: ["fundmgr"], nav: pickNav(["o.home", "o.approvals", "o.investment", "o.journeys", "o.reports"]) },
+  { key: "liquidity", group: "amlak", label: "Markets and liquidity", sub: "Resale market, pools and providers", personId: "p_arjun", app: "workspace", product: "Amlak OS", actors: ["liquidity"], nav: pickNav(["o.home", "o.liquidity", "o.approvals", "o.tokenization", "o.payments"]) },
+  { key: "compliance", group: "amlak", label: "Compliance and MLRO", sub: "KYC, screening, rules and reports", personId: "p_fatima", app: "workspace", product: "Amlak OS", actors: ["compliance"], nav: pickNav(["o.home", "o.approvals", "o.kyc", "o.care", "o.compliance", "o.reports", "o.journeys", "o.partners", "o.activity"]) },
+  { key: "sharia", group: "amlak", label: "Sharia supervision", sub: "Product approvals and Sharia audit", personId: "p_tariq", app: "workspace", product: "Amlak OS", actors: ["sharia"], nav: pickNav(["o.home", "o.approvals", "o.journeys", "o.sharia", "o.reports"]) },
+  { key: "treasury", group: "amlak", label: "Treasury", sub: "Payouts, escrow, settlement and pools", personId: "p_priya", app: "workspace", product: "Amlak OS", actors: ["treasury"], nav: pickNav(["o.home", "o.approvals", "o.payments", "o.ledger", "o.financing", "o.liquidity", "o.reports"]) },
 
   // Customers
   { key: "buyer", group: "customers", label: "Home buyer", sub: "Aisha, buying her first home with finance", personId: "p_aisha", app: "consumer", product: "Amlak", actors: ["customer"], nav: [T.home, T.search, T.mortgage, T.saved, T.account] },
@@ -98,6 +112,8 @@ export const ROLES: RoleDef[] = [
   { key: "landlord", group: "customers", label: "Property owner", sub: "Ahmed, renting, selling and tokenizing homes", personId: "p_ahmed", app: "consumer", product: "Amlak", actors: ["customer", "landlord"], nav: [T.home, T.owner, T.invest, T.wallet, T.account] },
   { key: "investor", group: "customers", label: "Resident investor", sub: "Omar, holding property tokens and funds", personId: "p_omars", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [T.home, T.invest, T.portfolio, T.wallet, T.account] },
   { key: "overseas", group: "customers", label: "Overseas investor", sub: "James in London, buying and investing remotely", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [T.home, T.search, T.invest, T.wallet, T.account] },
+
+  { key: "member", group: "customers", label: "Amlak member", sub: "A new account opened in the Amlak app", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], hidden: true, nav: [T.home, T.search, T.invest, T.wallet, T.account] },
 
   // Property services
   { key: "agency", group: "market", label: "Agency manager", sub: "haus & haus: team, listings and billing", personId: "p_lucas", app: "workspace", product: "Amlak Pro", actors: ["agent"], nav: [

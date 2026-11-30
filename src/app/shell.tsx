@@ -21,7 +21,7 @@ export function MobileApp({ screen, mobile, chrome = true }: { screen: React.Rea
   const lang = useLang();
   const tabs = role.nav;
   const isTab = chrome && tabs.some((t) => t.id === route.screen) && !route.param;
-  const statusH = mobile ? "env(safe-area-inset-top, 0px)" : `${STATUS_H[device]}px`;
+  const statusH = mobile ? "env(safe-area-inset-top, 0px)" : `${STATUS_H.ios}px`;
   const key = chrome ? `${role.key}:${route.screen}:${route.param ?? ""}` : `signin:${role.key}`;
   const dir = lang === "ar" ? -1 : 1;
   return (

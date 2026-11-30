@@ -23,6 +23,8 @@ export function useBadge(item: NavItem, role: RoleDef): number {
   const people = useOS((s) => s.people);
   const approvals = useOS((s) => s.approvals);
   const leads = useOS((s) => s.leads);
+  const kyc = useOS((s) => s.kyc);
+  const care = useOS((s) => s.messages.filter((m) => m.chatId.startsWith("ch_care_") && m.from !== "p_care" && !m.readBy?.includes("p_care")).length);
   return React.useMemo(() => {
     switch (item.badge) {
       case "tasks": return tasksFor(role, cases, people).length;
@@ -31,10 +33,11 @@ export function useBadge(item: NavItem, role: RoleDef): number {
         const me = people.find((p) => p.id === role.personId);
         return leads.filter((l) => l.stage === "new" && (l.agentId === role.personId || (role.key === "agency" && people.find((p) => p.id === l.agentId)?.orgId === me?.orgId))).length;
       }
-      case "kyc": return people.filter((p) => p.kyc === "review" || p.kyc === "pending").length;
+      case "kyc": return kyc.filter((k) => k.status === "submitted" || k.status === "review").length;
+      case "inbox": return care;
       default: return 0;
     }
-  }, [item.badge, role, cases, people, approvals, leads]);
+  }, [item.badge, role, cases, people, approvals, leads, kyc, care]);
 }
 
 export function Notifications({ tone = "app" }: { tone?: "app" | "dark" }) {

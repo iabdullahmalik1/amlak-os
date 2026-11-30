@@ -1,10 +1,12 @@
 import { createWithEqualityFn } from "zustand/traditional";
 import { shallow } from "zustand/shallow";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import type {
-  Actor, AppEvent, Approval, Case, CaseStep, Consent, ConnectorState, FinanceOffer, Fund, Holding, Invoice, JourneyId, Lead,
-  LedgerEntry, Listing, Order, Org, PartyRole, Person, Pool, Project, Property, SupplierOrder, Tenancy, Ticket, TokenAsset,
+  Account, Actor, AppEvent, Approval, Case, CaseStep, Ccy, Chat, Consent, ConnectorState, FinanceOffer, Fund, Holding, Invoice, JourneyId, KycFile, Lead,
+  LedgerEntry, Listing, FinProduct, IntegrationState, Message, Order, Org, PartyRole, PayMethod, Person, Pool, Project, Property, SupplierOrder, Tenancy, Ticket, TokenAsset,
 } from "./types";
+import { CARE, seedChats } from "./chat";
+import { APPLICANTS, PRODUCTS } from "./seed/v3";
 import { JOURNEYS } from "./journeys";
 import * as S from "./seed";
 import { ACTOR_ROLE, DEFAULT_ROLE, ROLES, roleByKey, type RoleDef } from "./roles";
@@ -33,14 +35,38 @@ export interface Data {
   invoices: Invoice[];
   wallets: Record<string, number>;
   saved: Record<string, string[]>;
+  accounts: Account[];
+  kyc: KycFile[];
+  chats: Chat[];
+  messages: Message[];
+  /** Balances held in currencies other than dirhams. Dirhams stay in wallets. */
+  fx: Record<string, Partial<Record<Ccy, number>>>;
+  methods: Record<string, PayMethod[]>;
+  products: FinProduct[];
+  integrations: Record<string, IntegrationState>;
+  market: { halted: string[]; band: Record<string, number>; mm?: Record<string, MakerQuote> };
 }
 
-const seedData = (): Data => structuredClone({
-  orgs: S.ALL_ORGS, people: S.ALL_PEOPLE, properties: S.ALL_PROPERTIES, listings: S.LISTINGS, leads: S.LEADS, cases: S.CASES,
-  tokens: S.TOKENS, funds: S.FUNDS, pools: S.POOLS, holdings: S.HOLDINGS, orders: S.ORDERS, tenancies: S.TENANCIES, tickets: S.TICKETS,
-  projects: S.PROJECTS, supplierOrders: S.SUPPLIER_ORDERS, ledger: S.LEDGER, consents: S.CONSENTS, approvals: S.APPROVALS,
-  connectors: S.CONNECTOR_STATES, events: S.EVENTS, invoices: S.INVOICES, wallets: S.WALLETS, saved: { p_aisha: ["ls007", "ls009", "ls024"], p_grace: ["ls012"] },
-});
+/** The liquidity provider's standing quote on one token: total spread in dirhams, depth, size and lean. */
+export interface MakerQuote { spread: number; levels: number; size: number; skew: number; auto: boolean }
+
+const seedData = (): Data => {
+  const people = [...S.ALL_PEOPLE, CARE, ...APPLICANTS.people];
+  const { chats, messages } = seedChats(S.LEADS, people, S.LISTINGS, S.ALL_PROPERTIES);
+  return structuredClone({
+    orgs: S.ALL_ORGS, people, properties: S.ALL_PROPERTIES, listings: S.LISTINGS, leads: S.LEADS, cases: S.CASES,
+    tokens: S.TOKENS, funds: S.FUNDS, pools: S.POOLS, holdings: S.HOLDINGS, orders: S.ORDERS, tenancies: S.TENANCIES, tickets: S.TICKETS,
+    projects: S.PROJECTS, supplierOrders: S.SUPPLIER_ORDERS, ledger: S.LEDGER, consents: S.CONSENTS, approvals: S.APPROVALS,
+    connectors: S.CONNECTOR_STATES, events: S.EVENTS, invoices: S.INVOICES, wallets: S.WALLETS, saved: { p_aisha: ["ls007", "ls009", "ls024"], p_grace: ["ls012"] },
+    accounts: [], kyc: APPLICANTS.kyc, chats, messages,
+    products: PRODUCTS, integrations: {}, market: { halted: [], band: {} },
+    fx: { p_james: { GBP: 18450, USD: 2200 }, p_omars: { USD: 1200 }, p_noura: { USD: 250000 } },
+    methods: {
+      p_james: [{ id: "pm1", kind: "card", label: "Visa", detail: "•••• 4417", brand: "visa" }, { id: "pm2", kind: "bank", label: "Barclays", detail: "GB •••• 2214", ccy: "GBP" }],
+      p_omars: [{ id: "pm3", kind: "applepay", label: "Apple Pay", detail: "Mastercard •••• 9012" }, { id: "pm4", kind: "bank", label: "Emirates Islamic", detail: "AE •••• 4471", ccy: "AED" }],
+    },
+  });
+};
 
 export type Theme = "light" | "dark" | "system";
 export type Lang = "en" | "ar";
@@ -48,6 +74,9 @@ export type Device = "ios" | "android";
 
 interface Session {
   role: string;
+  /** The signed-in Amlak app account shown in place of the role's persona. */
+  as: string | null;
+  setAs: (personId: string | null) => void;
   theme: Theme;
   lang: Lang;
   device: Device;
@@ -67,6 +96,32 @@ interface Session {
 
 interface Actions {
   reset: () => void;
+  createAccount: (email: string, country: string) => Person;
+  touchAccount: (personId: string) => void;
+  /** A member of the Amlak team signing in to the console for the first time. */
+  addStaff: (email: string) => Person;
+  saveKyc: (personId: string, patch: Partial<KycFile>, step?: string) => void;
+  submitKyc: (personId: string) => void;
+  decideKyc: (personId: string, status: "approved" | "rejected" | "info" | "review", by: string, note?: string) => void;
+  sendMessage: (chatId: string, from: string, text: string, extra?: Partial<Message>) => Message;
+  openChat: (kind: Chat["kind"], members: string[], title: string, extra?: Partial<Chat>) => Chat;
+  react: (messageId: string, emoji: string, by: string) => void;
+  markRead: (chatId: string, by: string) => void;
+  addFunds: (personId: string, ccy: Ccy, amount: number, rail: LedgerEntry["rail"], memo: string) => void;
+  convert: (personId: string, from: Ccy, to: Ccy, amount: number, rate: number) => void;
+  addMethod: (personId: string, m: Omit<PayMethod, "id">) => void;
+  addProperty: (p: Omit<Property, "id" | "x" | "y">) => Property;
+  addToken: (t: Omit<TokenAsset, "id">) => TokenAsset;
+  updateToken: (id: string, patch: Partial<TokenAsset>, note?: string) => void;
+  runDistribution: (tokenId: string, perToken: number, by: string) => { holders: number; total: number };
+  setListing: (id: string, patch: Partial<Listing>) => void;
+  publishNav: (fundId: string, nav: number, by: string) => void;
+  setMarket: (patch: Partial<Data["market"]>) => void;
+  setQuote: (tokenId: string, q: Partial<MakerQuote>) => void;
+  fillOrder: (orderId: string, by: string, price?: number) => void;
+  addApproval: (a: Omit<Approval, "id" | "createdAt" | "status">) => Approval;
+  setIntegration: (id: string, st: IntegrationState) => void;
+  setProduct: (id: string, patch: Partial<FinProduct>) => void;
   advance: (caseId: string, stepKey: string, by: string, note?: string) => void;
   createCase: (journey: JourneyId, title: string, parties: Partial<Record<PartyRole, string>>, opts?: Partial<Case>, completeFirst?: number) => Case;
   issueOffer: (caseId: string, bankId: string, rate: number, fixedYears: number, fee: number) => void;
@@ -93,11 +148,44 @@ const nowIso = () => new Date().toISOString();
 let uid = Date.now() % 100000;
 const nextId = (p: string) => `${p}${(uid++).toString(36)}`;
 
+/**
+ * One record for every view. The platform data is shared across tabs and windows through localStorage and
+ * re-read the moment another window writes, so a change made in one view shows in every other view at once.
+ * What a person is looking at (role, language, theme) stays with that tab, in sessionStorage.
+ */
+export const STORE_KEY = "amlak-os.v1";
+const SESSION_KEYS = new Set(["role", "as", "theme", "lang", "device", "present", "introSeen", "signedIn"]);
+const splitStorage: StateStorage = {
+  getItem: (name) => {
+    const shared = localStorage.getItem(name);
+    const sess = sessionStorage.getItem(`${name}.session`);
+    if (!shared && !sess) return null;
+    const a = shared ? JSON.parse(shared) : { state: {}, version: 4 };
+    const b = sess ? JSON.parse(sess) : { state: {} };
+    return JSON.stringify({ state: { ...a.state, ...b.state }, version: a.version ?? 4 });
+  },
+  setItem: (name, value) => {
+    const v = JSON.parse(value) as { state: Record<string, unknown>; version: number };
+    const sess: Record<string, unknown> = {};
+    const shared: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v.state)) (SESSION_KEYS.has(k) ? sess : shared)[k] = x;
+    const ss = JSON.stringify({ state: sess, version: v.version });
+    if (sessionStorage.getItem(`${name}.session`) !== ss) sessionStorage.setItem(`${name}.session`, ss);
+    const sh = JSON.stringify({ state: shared, version: v.version });
+    if (localStorage.getItem(name) !== sh) {
+      try { localStorage.setItem(name, sh); } catch { /* storage full: the tab keeps working on its own copy */ }
+    }
+  },
+  removeItem: (name) => { localStorage.removeItem(name); sessionStorage.removeItem(`${name}.session`); },
+};
+
 export const useOS = createWithEqualityFn<Store>()(
   persist(
     (set, get) => ({
       ...seedData(),
       role: DEFAULT_ROLE,
+      as: null,
+      setAs: (as) => set({ as }),
       theme: "dark",
       lang: "en",
       device: "ios",
@@ -114,6 +202,193 @@ export const useOS = createWithEqualityFn<Store>()(
       setIntroSeen: () => set({ introSeen: true }),
 
       reset: () => set({ ...seedData() }),
+
+      createAccount: (email, country) => {
+        const existing = get().accounts.find((a) => a.email === email);
+        if (existing) return get().people.find((p) => p.id === existing.personId)!;
+        const id = nextId("u_");
+        const local = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\d+/g, "").trim();
+        const name = local ? local.split(" ").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : "New member";
+        const person: Person = { id, name, title: "Amlak member", email, kyc: "none", joined: nowIso(), residency: country === "AE" ? "resident" : "overseas", city: undefined, segment: "Investor" };
+        const at = nowIso();
+        set((s) => ({
+          people: [...s.people, person],
+          accounts: [...s.accounts, { personId: id, email, createdAt: at, lastSignIn: at, country }],
+          kyc: [...s.kyc, { personId: id, status: "draft", steps: [], country, residency: country === "AE" ? "resident" : "overseas" }],
+          wallets: { ...s.wallets, [id]: 0 },
+          chats: [...s.chats, { id: `ch_care_${id}`, kind: "support", title: "Amlak Care", members: [id, CARE.id], createdAt: at }],
+          messages: [...s.messages, { id: nextId("m"), chatId: `ch_care_${id}`, from: CARE.id, text: "Welcome to Amlak 👋 I'm Mariam from Amlak Care. Message me here any time.", at, readBy: [CARE.id] }],
+        }));
+        get().log({ title: "New account opened", detail: `${email}, ${country}`, tone: "info", actors: ["compliance"], business: "os" });
+        return person;
+      },
+      addStaff: (email) => {
+        const known = get().people.find((p) => p.email?.toLowerCase() === email && p.orgId === "amlak");
+        if (known) return known;
+        const local = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\d+/g, "").trim();
+        const name = local ? local.split(" ").map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" ") : "Amlak team";
+        const person: Person = { id: nextId("st_"), name, title: email.endsWith("@daoproptech.com") ? "DAO Proptech, platform team" : "Amlak Finance", orgId: "amlak", email, kyc: "verified", joined: nowIso() };
+        set((s) => ({ people: [...s.people, person] }));
+        get().log({ title: `${name} signed in to the team console`, detail: email, tone: "info", actors: ["os"], business: "os" });
+        return person;
+      },
+      touchAccount: (personId) => set((s) => ({ accounts: s.accounts.map((a) => (a.personId === personId ? { ...a, lastSignIn: nowIso() } : a)) })),
+      saveKyc: (personId, patch, step) => set((s) => {
+        const cur = s.kyc.find((k) => k.personId === personId) ?? { personId, status: "draft" as const, steps: [] };
+        const next: KycFile = { ...cur, ...patch, steps: step && !cur.steps.includes(step) ? [...cur.steps, step] : cur.steps };
+        const people = patch.firstName || patch.lastName ? s.people.map((p) => (p.id === personId ? { ...p, name: `${next.firstName ?? ""} ${next.lastName ?? ""}`.trim() || p.name, nationality: next.nationality ?? p.nationality, residency: next.residency ?? p.residency, city: next.city ?? p.city, phone: next.phone ?? p.phone } : p)) : s.people;
+        return { kyc: s.kyc.some((k) => k.personId === personId) ? s.kyc.map((k) => (k.personId === personId ? next : k)) : [...s.kyc, next], people };
+      }),
+      submitKyc: (personId) => {
+        const k = get().kyc.find((x) => x.personId === personId);
+        const risk = k?.pep ? "high" : k?.residency === "overseas" && !["GB", "US", "DE", "FR", "SG", "CA", "AU"].includes(k?.country ?? "") ? "medium" : "low";
+        set((s) => ({
+          kyc: s.kyc.map((x) => (x.personId === personId ? { ...x, status: "review", submittedAt: nowIso(), screening: "clear", risk } : x)),
+          people: s.people.map((p) => (p.id === personId ? { ...p, kyc: "review" } : p)),
+        }));
+        const p = get().people.find((x) => x.id === personId);
+        get().log({ title: "KYC submitted", detail: `${p?.name}, ${k?.country ?? ""}. Risk ${risk}.`, tone: "warning", actors: ["compliance"], business: "os" });
+      },
+      decideKyc: (personId, status, by, note) => {
+        set((s) => ({
+          kyc: s.kyc.map((x) => (x.personId === personId ? { ...x, status, decidedAt: nowIso(), decidedBy: by, note } : x)),
+          people: s.people.map((p) => (p.id === personId ? { ...p, kyc: status === "approved" ? "verified" : status === "rejected" ? "none" : "review" } : p)),
+        }));
+        const chat = get().chats.find((c) => c.id === `ch_care_${personId}`);
+        const p = get().people.find((x) => x.id === personId);
+        if (chat) get().sendMessage(chat.id, CARE.id, status === "approved" ? `Good news ${p?.name.split(" ")[0]} 🎉 Your account is verified. You can add money and invest now.` : status === "info" ? `We need one more thing to finish your checks: ${note ?? "a clearer copy of your address proof"}. You can upload it from Account.` : status === "rejected" ? "We're unable to open an account for you at this time. A letter with the reasons is in your documents." : "Your file is with our compliance team now.");
+        get().log({ title: status === "approved" ? "KYC approved" : status === "info" ? "More information requested" : status === "rejected" ? "KYC declined" : "KYC in review", detail: p?.name ?? personId, tone: status === "approved" ? "success" : "warning", actors: ["customer", "compliance"], business: "os" });
+      },
+      sendMessage: (chatId, from, text, extra) => {
+        const m: Message = { id: nextId("m"), chatId, from, text, at: nowIso(), readBy: [from], ...extra };
+        set((s) => ({ messages: [...s.messages, m] }));
+        return m;
+      },
+      openChat: (kind, members, title, extra) => {
+        const found = get().chats.find((c) => c.kind === kind && members.every((m) => c.members.includes(m)) && (!extra?.listingId || c.listingId === extra.listingId));
+        if (found) return found;
+        const c: Chat = { id: nextId("ch_"), kind, members, title, createdAt: nowIso(), ...extra };
+        set((s) => ({ chats: [...s.chats, c] }));
+        return c;
+      },
+      react: (messageId, emoji, by) => set((s) => ({
+        messages: s.messages.map((m) => {
+          if (m.id !== messageId) return m;
+          const r = { ...(m.reactions ?? {}) };
+          const list = r[emoji] ?? [];
+          r[emoji] = list.includes(by) ? list.filter((x) => x !== by) : [...list, by];
+          if (!r[emoji].length) delete r[emoji];
+          return { ...m, reactions: r };
+        }),
+      })),
+      markRead: (chatId, by) => {
+        const unread = get().messages.some((m) => m.chatId === chatId && !m.readBy.includes(by));
+        if (unread) set((s) => ({ messages: s.messages.map((m) => (m.chatId === chatId && !m.readBy.includes(by) ? { ...m, readBy: [...m.readBy, by] } : m)) }));
+      },
+      addFunds: (personId, ccy, amount, rail, memo) => {
+        if (ccy === "AED") { get().topUp(personId, amount, rail, memo); return; }
+        set((s) => ({ fx: { ...s.fx, [personId]: { ...(s.fx[personId] ?? {}), [ccy]: Math.round(((s.fx[personId]?.[ccy] ?? 0) + amount) * 100) / 100 } } }));
+        pushLedger({ from: rail, to: `${walletName(personId)} (${ccy})`, amount, rail, memo: `${memo}, ${ccy} ${amount.toLocaleString("en-US")}`, business: "os", status: "settled" });
+      },
+      convert: (personId, from, to, amount, rate) => {
+        const out = Math.round(amount * rate * 100) / 100;
+        set((s) => {
+          const fx = { ...(s.fx[personId] ?? {}) };
+          let wallets = s.wallets;
+          if (from === "AED") wallets = { ...wallets, [personId]: Math.round(((wallets[personId] ?? 0) - amount) * 100) / 100 };
+          else fx[from] = Math.round(((fx[from] ?? 0) - amount) * 100) / 100;
+          if (to === "AED") wallets = { ...wallets, [personId]: Math.round(((wallets[personId] ?? 0) + out) * 100) / 100 };
+          else fx[to] = Math.round(((fx[to] ?? 0) + out) * 100) / 100;
+          return { wallets, fx: { ...s.fx, [personId]: fx } };
+        });
+        pushLedger({ from: `${walletName(personId)} (${from})`, to: `${walletName(personId)} (${to})`, amount: to === "AED" ? out : amount, rail: "Internal", memo: `Exchange ${from} ${amount.toLocaleString("en-US")} to ${to} at ${rate}`, business: "os", status: "settled" });
+      },
+      addProperty: (p) => {
+        const prop: Property = { ...p, id: nextId("pr"), x: 30 + (uid % 40), y: 30 + (uid % 37) };
+        set((s) => ({ properties: [...s.properties, prop] }));
+        return prop;
+      },
+      addToken: (t) => {
+        const tok: TokenAsset = { ...t, id: nextId("t") };
+        set((s) => ({ tokens: [...s.tokens, tok] }));
+        get().log({ title: `${tok.symbol} submitted for tokenization`, detail: `${tok.name}, ${tok.supply.toLocaleString("en-US")} tokens at AED ${tok.price}.`, tone: "info", actors: ["tokenization", "compliance", "sharia"], business: "tokenization" });
+        return tok;
+      },
+      updateToken: (id, patch, note) => {
+        set((s) => ({ tokens: s.tokens.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
+        const t = get().tokens.find((x) => x.id === id);
+        if (note && t) get().log({ title: `${t.symbol}: ${note}`, detail: t.name, tone: "success", actors: ["tokenization", "investor"], business: "tokenization" });
+      },
+      runDistribution: (tokenId, perToken, by) => {
+        const st = get();
+        const t = st.tokens.find((x) => x.id === tokenId);
+        if (!t) return { holders: 0, total: 0 };
+        const hs = st.holdings.filter((h) => h.assetId === tokenId && h.units > 0);
+        const credits = hs.map((h) => [h.personId, Math.round(h.units * perToken * 100) / 100] as const);
+        const total = Math.round(t.sold * perToken);
+        set((s) => {
+          const wallets = { ...s.wallets };
+          credits.forEach(([pid, amt]) => { wallets[pid] = Math.round(((wallets[pid] ?? 0) + amt) * 100) / 100; });
+          return { wallets, tokens: s.tokens.map((x) => (x.id === tokenId ? { ...x, distributions: [...x.distributions, { date: nowIso(), perToken }] } : x)) };
+        });
+        credits.forEach(([pid, amt]) => pushLedger({ from: `${t.symbol} rent account`, to: walletName(pid), amount: amt, rail: "Internal", memo: `Rental distribution, ${t.symbol}`, business: "tokenization", status: "settled" }));
+        pushLedger({ from: "Kaizen collection account", to: `${t.symbol} holders (${t.investors})`, amount: total, rail: "Internal", memo: `Rental distribution ${t.symbol}, AED ${perToken.toFixed(3)} a token`, business: "tokenization", status: "settled" });
+        get().log({ title: `${t.symbol} rent paid to holders`, detail: `AED ${perToken.toFixed(3)} a token, AED ${total.toLocaleString("en-US")} in total. Released by ${by}.`, tone: "success", actors: ["investor", "tokenization", "treasury"], business: "tokenization" });
+        return { holders: t.investors, total };
+      },
+      setListing: (id, patch) => set((s) => ({ listings: s.listings.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
+      publishNav: (fundId, nav, by) => {
+        set((s) => ({ funds: s.funds.map((f) => (f.id === fundId ? { ...f, nav, navDate: nowIso(), history: [...f.history.slice(-23), nav], ytd: Math.round(((nav / (f.history[0] || nav)) - 1) * 1000) / 10 } : f)) }));
+        const f = get().funds.find((x) => x.id === fundId);
+        get().log({ title: `NAV published, ${f?.short}`, detail: `AED ${nav.toFixed(4)} a unit. Released by ${by}.`, tone: "success", actors: ["investor", "fundmgr", "fundadmin"], business: "investment" });
+      },
+      setMarket: (patch) => set((s) => ({ market: { ...s.market, ...patch } })),
+      setQuote: (tokenId, q) => set((s) => {
+        const cur = s.market.mm?.[tokenId] ?? { spread: 0.6, levels: 4, size: 140, skew: 0, auto: true };
+        return { market: { ...s.market, mm: { ...(s.market.mm ?? {}), [tokenId]: { ...cur, ...q } } } };
+      }),
+      fillOrder: (orderId, by, price) => {
+        const st = get();
+        const o = st.orders.find((x) => x.id === orderId);
+        const t = o && st.tokens.find((x) => x.id === o.assetId);
+        if (!o || !t || o.status !== "open" && o.status !== "pending") return;
+        const px = Math.round((price ?? o.price) * 100) / 100;
+        const amount = Math.round(o.units * px * 100) / 100;
+        const fee = Math.round(amount * 0.01);
+        const buyer = o.kind === "sell" ? by : o.personId;
+        const seller = o.kind === "sell" ? o.personId : by;
+        const move = (hs: Holding[], pid: string, d: number, cost: number) => {
+          const i = hs.findIndex((h) => h.personId === pid && h.assetId === t.id);
+          if (i < 0) return d > 0 ? [...hs, { personId: pid, assetId: t.id, kind: "token" as const, units: d, cost }] : hs;
+          const h = hs[i];
+          const units = Math.max(0, h.units + d);
+          return hs.map((x, j) => (j === i ? { ...x, units, cost: d > 0 ? x.cost + cost : Math.round(x.cost * (units / Math.max(1, h.units))) } : x));
+        };
+        set((s) => {
+          let holdings = move(s.holdings, buyer, o.units, amount);
+          holdings = move(holdings, seller, -o.units, 0);
+          const wallets = { ...s.wallets };
+          wallets[seller] = Math.round(((wallets[seller] ?? 0) + amount - (seller === o.personId ? fee : 0)) * 100) / 100;
+          if (buyer === by) wallets[by] = Math.round(((wallets[by] ?? 0) - amount) * 100) / 100;
+          else if (px < o.price) wallets[buyer] = Math.round(((wallets[buyer] ?? 0) + (o.price - px) * o.units * 1.01) * 100) / 100;
+          return {
+            holdings, wallets,
+            orders: s.orders.map((x) => (x.id === o.id ? { ...x, status: "settled" as const, price: px, amount, fee, counterparty: by } : x)),
+            tokens: s.tokens.map((x) => (x.id === t.id ? { ...x, lastPrice: px, history: [...x.history.slice(1), px] } : x)),
+            cases: s.cases.map((c) => (c.data?.orderId === o.id ? { ...c, status: "done" as const, steps: c.steps.map((k) => ({ ...k, status: k.status === "skipped" ? k.status : ("done" as const), at: k.at ?? nowIso() })), updatedAt: nowIso() } : c)),
+          };
+        });
+        pushLedger({ from: walletName(buyer), to: walletName(seller), amount, rail: "XRP Ledger", memo: `${t.symbol} ${o.units} at AED ${px.toFixed(2)}, delivery versus payment`, business: "liquidity", status: "settled" });
+        get().log({ title: `${t.symbol} order filled`, detail: `${o.kind === "sell" ? "Sold" : "Bought"} ${o.units.toLocaleString("en-US")} at AED ${px.toFixed(2)}. Settled on the XRP Ledger.`, tone: "success", actors: ["investor", "liquidity", "os"], business: "liquidity" });
+      },
+      addApproval: (a) => {
+        const ap: Approval = { ...a, id: nextId("ap"), createdAt: nowIso(), status: "pending" };
+        set((s) => ({ approvals: [ap, ...s.approvals] }));
+        return ap;
+      },
+      setIntegration: (id, st) => set((s) => ({ integrations: { ...s.integrations, [id]: st } })),
+      setProduct: (id, patch) => set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+      addMethod: (personId, m) => set((s) => ({ methods: { ...s.methods, [personId]: [...(s.methods[personId] ?? []), { ...m, id: nextId("pm") }] } })),
 
       log: (e) => set((s) => ({ events: [{ ...e, id: nextId("ev"), at: nowIso() }, ...s.events].slice(0, 120) })),
 
@@ -200,7 +475,7 @@ export const useOS = createWithEqualityFn<Store>()(
       placeOrder: (o) => {
         const amount = Math.round(o.units * o.price * 100) / 100;
         const fee = o.venue === "primary" ? Math.round(amount * 0.02) : o.venue === "secondary" ? Math.round(amount * 0.01) : 0;
-        const order: Order = { ...o, id: nextId("od"), ref: `ORD-${82000 + (uid % 9000)}`, at: nowIso(), amount, fee, status: o.status ?? (o.kind === "sell" ? "open" : "pending") };
+        const order: Order = { ...o, id: nextId("od"), ref: `ORD-${82000 + (uid % 9000)}`, at: nowIso(), amount, fee, status: o.status ?? (o.kind === "sell" || o.venue === "secondary" ? "open" : "pending") };
         set((s) => ({ orders: [order, ...s.orders] }));
         const pay = o.kind === "sell" ? 0 : amount + fee;
         if (pay) set((s) => ({ wallets: { ...s.wallets, [o.personId]: Math.round(((s.wallets[o.personId] ?? 0) - pay) * 100) / 100 } }));
@@ -213,6 +488,13 @@ export const useOS = createWithEqualityFn<Store>()(
           pushLedger({ from: walletName(o.personId), to: `Zand escrow, ${name} offer`, amount: pay, rail: "Aani", memo: `Subscription ${name}, ${o.units} tokens plus 2% fee`, business: "tokenization", status: "pending" });
         } else if (o.venue === "secondary" && token) {
           get().createCase("resale", `${o.kind === "sell" ? "Sell" : "Buy"} ${o.units} ${name} at AED ${o.price.toFixed(2)}`, { customer: o.personId, issuer: token.issuerId }, { amount, data: { orderId: order.id, side: o.kind } });
+          // Marketable against the liquidity provider's standing quote: it fills straight away.
+          const st = get();
+          const q = st.market.mm?.[token.id] ?? { spread: 0.6, levels: 4, size: 140, skew: 0, auto: true };
+          const ask = Math.round((token.lastPrice + q.skew + q.spread / 2) * 100) / 100;
+          const bid = Math.round((token.lastPrice + q.skew - q.spread / 2) * 100) / 100;
+          const hit = o.kind === "buy" ? o.price >= ask : o.price <= bid;
+          if (o.personId !== "p_rami" && q.auto && hit && !st.market.halted.includes(token.id)) setTimeout(() => get().fillOrder(order.id, "p_rami", o.kind === "buy" ? ask : bid), 1400);
         } else if (fund) {
           get().createCase("fund", `${fund.short} subscription`, { customer: o.personId, fundadmin: fund.adminId }, { amount: pay, data: { fundId: fund.id, orderId: order.id } });
           pushLedger({ from: walletName(o.personId), to: `Apex subscription account, ${fund.short}`, amount: pay, rail: "Aani", memo: `${fund.short} subscription`, business: "investment", status: "pending" });
@@ -265,16 +547,13 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 3,
+      version: 4,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
-        return (from < 3 ? { role: p.role } : p) as Store;
+        return (from < 4 ? { role: p.role } : p) as Store;
       },
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => {
-        const { setRole, setTheme, setPresent, setIntroSeen, setLang, setDevice, signIn, signOut, reset, advance, createCase, issueOffer, acceptOffer, decide, setLeadStage, placeOrder, cancelOrder, topUp, withdraw, toggleSave, addListing, setTicket, addTicket, payRent, setConsent, commitTranche, log, ...rest } = s;
-        return rest;
-      },
+      storage: createJSONStorage(() => splitStorage),
+      partialize: (s) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as Partial<Store>,
     },
   ),
   shallow,
@@ -410,8 +689,17 @@ export function resumeAuto() {
 export const useRole = (): RoleDef => roleByKey(useOS((s) => s.role));
 export const usePersona = (): Person => {
   const role = useRole();
-  return useOS((s) => s.people.find((p) => p.id === role.personId))!;
+  const as = useOS((s) => s.as);
+  return useOS((s) => s.people.find((p) => p.id === (as ?? role.personId)) ?? s.people.find((p) => p.id === role.personId))!;
 };
+
+/** Re-read the shared record when another tab or window changes it. */
+export function startSync() {
+  if (typeof window === "undefined") return;
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORE_KEY) void useOS.persist.rehydrate();
+  });
+}
 
 /** Can this role act on the active step of a case? */
 export function canAct(role: RoleDef, c: Case, people: Person[]): boolean {
