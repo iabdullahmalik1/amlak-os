@@ -41,8 +41,8 @@ export function Markets({ who = "desk" }: { who?: "desk" | "lp" }) {
       ]} actions={<Badge tone="success" dot>Market open · 24/7</Badge>} />
 
       <TokenStrip tokens={tokens} sel={t.id} onSel={setSel} />
-      <Tabs value={tab} onChange={setTab} tabs={[["book", "Book and quotes"], ["orders", "Customer orders", open.filter((o) => o.personId !== MAKER_ID).length], ["inventory", "Inventory and P&L"], ["surveillance", "Surveillance", 3]]} />
-      {tab === "book" && <BookView t={t} />}
+      <Tabs value={tab} onChange={setTab} tabs={[["book", "Book and quotes"], ["orders", "Customer orders", open.filter((o) => o.personId !== MAKER_ID).length], ["inventory", "Inventory and P&L"], ...(who === "lp" ? [] : [["surveillance", "Surveillance", 3] as ["surveillance", string, number]])]} />
+      {tab === "book" && <BookView t={t} lp={who === "lp"} />}
       {tab === "orders" && <OrdersView />}
       {tab === "inventory" && <InventoryView />}
       {tab === "surveillance" && <Surveillance />}
@@ -68,7 +68,7 @@ function TokenStrip({ tokens, sel, onSel }: { tokens: TokenAsset[]; sel: string;
   );
 }
 
-function BookView({ t }: { t: TokenAsset }) {
+function BookView({ t, lp }: { t: TokenAsset; lp?: boolean }) {
   const book = useBook(t, 8);
   const tape = useTape(t, 22);
   const now = useNow(4000);
@@ -84,7 +84,7 @@ function BookView({ t }: { t: TokenAsset }) {
         <div className="mt-4 grid grid-cols-2 gap-3 text-[13px] md:grid-cols-4">
           {[["Best bid", book.bids[0]?.price.toFixed(2) ?? "None"], ["Best ask", book.asks[0]?.price.toFixed(2) ?? "None"], ["Spread", book.spread ? `${book.spread.toFixed(2)} (${(book.spread / t.lastPrice * 1e4).toFixed(0)} bp)` : "None"], ["Token holders", t.investors.toLocaleString("en-US")]].map(([k, v]) => <div key={k} className="rounded-[12px] bg-surface-2 px-3 py-2 hairline"><div className="text-muted">{k}</div><div className="font-semibold tabular">{v}</div></div>)}
         </div>
-        <QuoteEngine t={t} />
+        <QuoteEngine t={t} lp={lp} />
       </Panel>
       <Panel title="Order book" pad={false} action={book.halted ? <Badge tone="warning">Halted</Badge> : <Badge tone="success" dot>Live</Badge>}>
         <div className="grid grid-cols-[1fr_1fr_auto] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted"><span>Price</span><span className="text-end">Tokens</span><span className="w-16 text-end">Who</span></div>
@@ -149,7 +149,7 @@ function PriceChart({ data, band, halted }: { data: number[]; band: [number, num
   );
 }
 
-function QuoteEngine({ t }: { t: TokenAsset }) {
+function QuoteEngine({ t, lp }: { t: TokenAsset; lp?: boolean }) {
   const q = useQuote(t.id);
   const setQuote = useOS((s) => s.setQuote);
   const setMarket = useOS((s) => s.setMarket);
@@ -168,14 +168,14 @@ function QuoteEngine({ t }: { t: TokenAsset }) {
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="me-auto"><div className="text-[15px] font-semibold">Quoting engine</div><div className="text-[12px] text-muted">Al Mal Capital quotes both sides. Position {pos.toLocaleString("en-US")} {t.symbol}.</div></div>
         <Toggle on={q.auto} onChange={(v) => { setQuote(t.id, { auto: v }); toast(v ? "Auto quote on" : "Auto quote off", { description: v ? "Quotes refresh around every trade." : "Maker quotes withdrawn from the book." }); }} label="Auto quote" />
-        <Button size="sm" variant={halted ? "primary" : "outline"} icon={halted ? "play" : "octagon-pause"} onClick={halt}>{halted ? "Resume trading" : "Halt trading"}</Button>
+        {lp ? (halted ? <Badge tone="warning">Halted by Amlak</Badge> : null) : <Button size="sm" variant={halted ? "primary" : "outline"} icon={halted ? "play" : "octagon-pause"} onClick={halt}>{halted ? "Resume trading" : "Halt trading"}</Button>}
       </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className={cn("grid gap-4 md:grid-cols-2", lp ? "xl:grid-cols-4" : "xl:grid-cols-5")}>
         <Slider label="Spread" value={q.spread} min={0.2} max={2} step={0.05} fmt={(v) => `${v.toFixed(2)} AED`} onChange={(v) => setQuote(t.id, { spread: v })} />
         <Slider label="Levels each side" value={q.levels} min={1} max={6} step={1} fmt={(v) => String(v)} onChange={(v) => setQuote(t.id, { levels: v })} />
         <Slider label="Size at top" value={q.size} min={20} max={600} step={10} fmt={(v) => `${v} tokens`} onChange={(v) => setQuote(t.id, { size: v })} />
         <Slider label="Lean" value={q.skew} min={-1} max={1} step={0.05} fmt={(v) => (v === 0 ? "Neutral" : `${v > 0 ? "+" : ""}${v.toFixed(2)} AED`)} onChange={(v) => setQuote(t.id, { skew: v })} />
-        <Slider label="Price band" value={band} min={2} max={20} step={1} fmt={(v) => `±${v}%`} onChange={(v) => setMarket({ band: { ...market.band, [t.id]: v } })} />
+        {!lp && <Slider label="Price band" value={band} min={2} max={20} step={1} fmt={(v) => `±${v}%`} onChange={(v) => setMarket({ band: { ...market.band, [t.id]: v } })} />}
       </div>
       {(q.spread !== MM_DEFAULT.spread || q.skew !== 0 || q.size !== MM_DEFAULT.size || q.levels !== MM_DEFAULT.levels) && <button type="button" onClick={() => setQuote(t.id, { ...MM_DEFAULT, auto: q.auto })} className="mt-3 text-[12px] font-semibold text-brand-ink">Reset to the agreed quote</button>}
     </div>

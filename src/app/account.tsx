@@ -10,6 +10,8 @@ import { Avatar, OrgLogo } from "@/ui/kit";
 import { AmlakTile } from "@/brand/brand";
 import { AppSheet, Btn, Pill, Screen, Segment } from "./ui";
 import { DealCard, JOURNEY_NAME, useMyCases } from "./common";
+import { useUnread } from "./chats";
+import { statementPdf, useStatement } from "./money";
 
 /** A stable, masked identity number per person. */
 function idNumber(personId: string) {
@@ -22,6 +24,10 @@ export function Account() {
   const t = useT();
   const date = useDate();
   const me = usePersona();
+  const unread = useUnread(me.id);
+  const statement = useStatement(me.id);
+  const kyc = useOS((s) => s.kyc.find((k) => k.personId === me.id));
+  const kycLabel = !kyc || kyc.status === "approved" ? t("Verified", "موثّق") : kyc.status === "draft" ? t("Continue", "أكمل") : kyc.status === "info" ? t("Action needed", "مطلوب إجراء") : kyc.status === "rejected" ? t("Declined", "مرفوض") : t("In review", "قيد المراجعة");
   const lang = useOS((s) => s.lang);
   const theme = useOS((s) => s.theme);
   const setLang = useOS((s) => s.setLang);
@@ -46,6 +52,9 @@ export function Account() {
 
       <Group>
         <Item icon="briefcase" tint="bg-brand" title={t("Your deals", "صفقاتك")} value={cases.filter((c) => c.status === "active").length || undefined} onClick={() => go("c.activity")} />
+        <Item icon="message-circle" tint="bg-[#10b981]" title={t("Messages", "الرسائل")} value={unread || undefined} border onClick={() => go("c.chats")} />
+        <Item icon="file-down" tint="bg-[#0ea5e9]" title={t("Statements", "الكشوفات")} border onClick={async () => { await statementPdf(me.id, statement); toast.success(t("Statement downloaded", "تم تنزيل الكشف")); }} />
+        <Item icon="shield-check" tint="bg-[#16a34a]" title={t("Verification", "التحقق")} value={kycLabel} border onClick={() => go(kyc && kyc.status !== "approved" ? (kyc.status === "draft" ? "c.onboarding" : "c.kyc") : "c.profile")} />
         <Item icon="folder-lock" tint="bg-[#3b82f6]" title={t("Documents", "المستندات")} onClick={() => setSheet("docs")} />
         <Item icon="share-2" tint="bg-[#a855f7]" title={t("Data you share", "البيانات المشتركة")} value={activeShares || undefined} onClick={() => setSheet("sharing")} />
       </Group>
@@ -123,12 +132,12 @@ function Tint({ icon, tint }: { icon: string; tint: string }) {
   return <span className={cn("grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white", tint)}><Icon name={icon} className="size-[17px]" /></span>;
 }
 
-function Item({ icon, tint, title, value, onClick, border }: { icon: string; tint: string; title: string; value?: number; onClick?: () => void; border?: boolean }) {
+function Item({ icon, tint, title, value, onClick, border }: { icon: string; tint: string; title: string; value?: number | string; onClick?: () => void; border?: boolean }) {
   return (
     <button type="button" onClick={onClick} className={cn("flex w-full items-center gap-3 px-4 py-3 text-start active:bg-surface-2 [&+&]:border-t [&+&]:border-[var(--border)]", border && "border-t border-[var(--border)]")}>
       <Tint icon={icon} tint={tint} />
       <span className="flex-1 text-[16px]">{title}</span>
-      {value !== undefined && <span className="grid min-w-[22px] place-items-center rounded-full bg-surface-3 px-1.5 text-[13px] font-semibold tabular">{value}</span>}
+      {value !== undefined && (typeof value === "string" ? <span className="text-[15px] text-muted">{value}</span> : <span className="grid min-w-[22px] place-items-center rounded-full bg-surface-3 px-1.5 text-[13px] font-semibold tabular">{value}</span>)}
       <Icon name="chevron-right" className="size-[18px] text-gray-8 rtl:rotate-180" />
     </button>
   );

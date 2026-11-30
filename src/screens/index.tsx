@@ -18,6 +18,7 @@ const gov = () => import("./gov") as Promise<Mod>;
 const leads = () => import("./leads") as Promise<Mod>;
 const loanfile = () => import("./loanfile") as Promise<Mod>;
 const team = () => import("@/team/modules") as Promise<Mod>;
+const telco = () => import("./telco") as Promise<Mod>;
 const from = (load: () => Promise<Mod>, names: Record<string, string>) =>
   Object.fromEntries(Object.entries(names).map(([id, name]) => [id, lazy(load, name)]));
 
@@ -48,5 +49,6 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
     "o.kyc": "KycModule", "o.care": "CareInbox", "o.partners": "Integrations", "o.tokenization": "Tokenization", "o.liquidity": "Markets", "l.home": "LiquidityProvider",
     "o.portal": "PortalDesk", "o.financing": "FinancingDesk", "o.investment": "FundsDesk", "o.payments": "Payments", "o.reports": "Reports", "o.access": "TeamAccess",
   }),
+  ...from(telco, { "t.home": "TelcoHome", "t.miniapp": "TelcoMiniApp", "t.rent": "TelcoRent", "t.checks": "TelcoChecks", "t.plans": "TelcoPlans" }),
   ...from(gov, { "g.home": "GovHome", "g.register": "GovRegister", "g.permits": "GovPermits", "g.reports": "GovReports", "g.market": "GovMarket", "g.financing": "GovFinancing", "g.consents": "GovConsents" }),
 };

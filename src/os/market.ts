@@ -16,6 +16,8 @@ export type Trade = { at: number; price: number; units: number; side: "buy" | "s
 const hash = (s: string) => {
   let x = 2166136261;
   for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); }
+  // Final mix, so neighbouring inputs give unrelated values.
+  x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16;
   return (x >>> 0) / 4294967295;
 };
 const r2 = (n: number) => Math.round(n * 100) / 100;

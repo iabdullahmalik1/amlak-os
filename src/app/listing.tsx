@@ -113,7 +113,7 @@ export function PropertyPage({ param }: { param?: string }) {
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Btn variant="secondary" size="md" icon="phone" onClick={() => toast(t("Calling", "جارٍ الاتصال"), { description: agent.phone ?? "+971 50 000 0000" })}>{t("Call", "اتصال")}</Btn>
-                <Btn variant="secondary" size="md" icon="message-circle" onClick={() => toast(t("Chat opened", "تم فتح المحادثة"))}>{t("Message", "رسالة")}</Btn>
+                <Btn variant="secondary" size="md" icon="message-circle" onClick={() => l && messageAgent(me.id, l, p.building)}>{t("Message", "رسالة")}</Btn>
               </div>
             </div>
           )}
@@ -329,4 +329,19 @@ function RentSheet({ open, onOpenChange, l, p }: { open: boolean; onOpenChange: 
       }} />
     </>
   );
+}
+
+/** Opens the conversation with the listing agent. A first message also creates the lead in the agent's inbox. */
+function messageAgent(personId: string, l: Listing, building: string) {
+  const st = useOS.getState();
+  let lead = st.leads.find((x) => x.personId === personId && x.listingId === l.id);
+  const at = new Date().toISOString();
+  if (!lead) {
+    lead = { id: `ld${Date.now() % 1000000}`, listingId: l.id, personId, agentId: l.agentId, stage: "new", source: "Amlak app", createdAt: at, financeReady: st.kyc.some((k) => k.personId === personId && k.status === "approved") };
+    const nl = lead;
+    useOS.setState((s) => ({ leads: [nl, ...s.leads] }));
+  }
+  const id = `ch_${lead.id}`;
+  if (!useOS.getState().chats.some((c) => c.id === id)) useOS.setState((s) => ({ chats: [...s.chats, { id, kind: "agent", title: building, members: [personId, l.agentId], listingId: l.id, createdAt: at }] }));
+  go("c.chat", id);
 }

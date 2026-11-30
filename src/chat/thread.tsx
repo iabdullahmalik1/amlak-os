@@ -56,6 +56,17 @@ export function useSend(chat: Chat | undefined, me: string) {
   }, [chat, me, sendMessage]);
 }
 
+function EmptyThread({ person, title }: { person?: { name: string; avatar?: string; title?: string }; title?: string }) {
+  return (
+    <div className="flex flex-col items-center px-6 pb-6 pt-14 text-center">
+      <Avatar person={person} size={64} />
+      <div className="mt-3 text-[17px] font-semibold">{person?.name}</div>
+      <div className="text-[13px] text-muted">{person?.title}</div>
+      <div className="mt-4 max-w-[260px] text-[14px] text-muted">Ask about {title ?? "the home"}, book a viewing or make an offer. Replies usually come within minutes.</div>
+    </div>
+  );
+}
+
 export function Thread({ chatId, me, compact, className }: { chatId: string; me: string; compact?: boolean; className?: string }) {
   const { chat, messages } = useThread(chatId);
   const people = useOS((s) => s.people);
@@ -70,6 +81,7 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
   let last = "";
   return (
     <div className={cn("space-y-1", className)} onClick={() => setPicker(null)}>
+      {!messages.length && <EmptyThread person={people.find((p) => p.id === other)} title={chat?.title} />}
       {messages.map((m, i) => {
         const d = dayLabel(m.at);
         const sep = d !== last; last = d;
@@ -135,6 +147,7 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
 
 export function Composer({ chat, me, placeholder, quick, className }: { chat: Chat | undefined; me: string; placeholder?: string; quick?: [string, string][]; className?: string }) {
   const send = useSend(chat, me);
+  const fresh = useOS((s) => !!chat && !s.messages.some((m) => m.chatId === chat.id));
   const [text, setText] = React.useState("");
   const [emoji, setEmoji] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -154,7 +167,7 @@ export function Composer({ chat, me, placeholder, quick, className }: { chat: Ch
         <button type="button" onClick={() => fileRef.current?.click()} className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-3" aria-label="Attach"><Icon name="plus" className="size-[22px]" /></button>
         <input ref={fileRef} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) send(f.name, { kind: "file", file: { name: f.name, size: f.size > 1e6 ? `${(f.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1000))} KB` } }); e.target.value = ""; }} />
         <div className="flex min-h-10 flex-1 items-end rounded-[20px] bg-surface-3 pe-1">
-          <textarea value={text} rows={1} onChange={(e) => { setText(e.target.value); if (chat && Date.now() - lastPing.current > 1200) { pingTyping(chat.id, me); lastPing.current = Date.now(); } }}
+          <textarea autoFocus={fresh} value={text} rows={1} onChange={(e) => { setText(e.target.value); if (chat && Date.now() - lastPing.current > 1200) { pingTyping(chat.id, me); lastPing.current = Date.now(); } }}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }} placeholder={placeholder ?? "Message"}
             className="max-h-28 min-h-10 flex-1 resize-none bg-transparent px-4 py-2.5 text-[15px] outline-none placeholder:text-subtle" />
           <button type="button" onClick={() => setEmoji(!emoji)} className="grid size-8 shrink-0 place-items-center self-end rounded-full text-muted hover:text-foreground mb-1" aria-label="Emoji"><Icon name="smile" className="size-[20px]" /></button>

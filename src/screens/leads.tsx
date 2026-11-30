@@ -1,6 +1,8 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
+import { Composer, Thread } from "@/chat/thread";
+import { usePresence, useTyping } from "@/lib/live";
 import { useOS, usePersona, useRole } from "@/os/store";
 import type { Lead, LeadStage, Listing, Person, Property } from "@/os/types";
 import { aed, cn, num } from "@/lib/utils";
@@ -36,26 +38,6 @@ const short = (iso: string) => {
 };
 
 /** The conversation each lead has had so far, rebuilt from the lead's own record. */
-function thread(l: Lead, person: Person | undefined, building: string, beds: number, price: number, agent: string): Msg[] {
-  const first = person?.name.split(" ")[0] ?? "";
-  const m: Msg[] = [];
-  const bed = beds ? `${beds} bed` : "studio";
-  m.push({ id: "m1", from: "lead", at: l.createdAt, text: l.source === "Referral" ? `Hi ${agent}, ${["Omar", "Priya", "Daniel"][l.id.length % 3]} gave me your number. I'm looking at the ${bed} in ${building}. Is it still available?` : `Hello, is the ${bed} in ${building} still available? I'd like to see it this week.` });
-  if (l.budgetProof) m.push({ id: "s1", from: "system", at: plus(l.createdAt, 1), icon: "shield-check", text: `Budget proof shared: ${aed(Math.round((price * 1.08) / 50000) * 50000, { compact: true })} to ${aed(Math.round((price * 1.22) / 50000) * 50000, { compact: true })}, from bank data` });
-  if (l.respondedMins !== undefined) {
-    m.push({ id: "m2", from: "agent", at: plus(l.createdAt, l.respondedMins), text: `Hi ${first}, yes it is. I can show it tomorrow at 4:30pm or Thursday at 6pm. Which works better for you?` });
-    m.push({ id: "m3", from: "lead", at: plus(l.createdAt, l.respondedMins + 22), text: ORDER.indexOf(l.stage) >= 2 ? "Thursday at 6 is perfect." : "Let me check with my wife and come back to you." });
-  }
-  if (l.financeReady) m.push({ id: "s2", from: "system", at: plus(l.createdAt, (l.respondedMins ?? 5) + 40), icon: "landmark", text: "Pre-approved through Amlak. 3 bank offers ready." });
-  if (ORDER.indexOf(l.stage) >= 2) m.push({ id: "s3", from: "system", at: plus(l.createdAt, (l.respondedMins ?? 5) + 25), icon: "calendar-check", text: `Viewing booked${l.viewingAt ? ` for ${new Date(l.viewingAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}, ${hhmm(l.viewingAt)}` : ""}` });
-  if (ORDER.indexOf(l.stage) >= 3) {
-    m.push({ id: "m4", from: "lead", at: plus(l.createdAt, 60 * 26), text: `We loved it. Would the owner consider ${aed(Math.round((price * 0.96) / 5000) * 5000)}?` });
-    m.push({ id: "m5", from: "agent", at: plus(l.createdAt, 60 * 26 + 18), text: "I'll put it to the owner today and call you this evening." });
-    m.push({ id: "s4", from: "system", at: plus(l.createdAt, 60 * 26 + 30), icon: "file-signature", text: `Offer of ${aed(Math.round((price * 0.96) / 5000) * 5000)} sent to the owner` });
-  }
-  if (l.stage === "won") m.push({ id: "s5", from: "system", at: plus(l.createdAt, 60 * 50), icon: "badge-check", text: "Form F signed by both parties" });
-  return m.sort((a, b) => a.at.localeCompare(b.at));
-}
 
 const QUICK = [
   ["Viewing slots", "I can show it tomorrow at 4:30pm, Thursday at 6pm or Saturday at 11am. Which suits you?"],
@@ -73,24 +55,27 @@ export function LeadsInbox({ param }: ScreenProps) {
   const properties = useOS((s) => s.properties);
   const agentIds = React.useMemo(() => (role.key === "agency" ? people.filter((p) => p.orgId === me.orgId).map((p) => p.id) : [me.id]), [role.key, people, me]);
   const leads = React.useMemo(() => allLeads.filter((l) => agentIds.includes(l.agentId)), [allLeads, agentIds]);
+  usePresence(role.key === "agent" ? me.id : undefined);
   const [view, setView] = React.useState<"inbox" | "board">("inbox");
   const [filter, setFilter] = React.useState<"all" | "new" | "viewing" | "offer">("all");
   const [q, setQ] = React.useState("");
-  const [sent, setSent] = React.useState<Record<string, Msg[]>>({});
   const [openId, setOpenId] = React.useState<string | undefined>(param);
 
+  const messages = useOS((s) => s.messages);
   const rows = React.useMemo(() => leads.map((l) => {
     const person = people.find((p) => p.id === l.personId);
     const listing = listings.find((x) => x.id === l.listingId);
     const property = properties.find((p) => p.id === listing?.propertyId);
-    const msgs = [...thread(l, person, property?.building ?? "", property?.beds ?? 0, listing?.price ?? 0, me.name.split(" ")[0]), ...(sent[l.id] ?? [])];
-    const last = msgs[msgs.length - 1];
-    return { l, person, listing, property, msgs, last, unread: last.from === "lead" || l.stage === "new" };
-  }).sort((a, b) => b.last.at.localeCompare(a.last.at)), [leads, people, listings, properties, sent, me.name]);
+    const chatId = `ch_${l.id}`;
+    const ms = messages.filter((m) => m.chatId === chatId).sort((a, b) => a.at.localeCompare(b.at));
+    const lm = ms[ms.length - 1];
+    const last: Msg = lm ? { id: lm.id, from: lm.from === l.agentId ? "agent" : lm.from === l.personId ? "lead" : "system", text: lm.file ? `📎 ${lm.file.name}` : lm.text, at: lm.at } : { id: "none", from: "system", text: "New enquiry", at: l.createdAt };
+    const unread = (lm ? lm.from === l.personId && !lm.readBy.includes(l.agentId) : false) || l.stage === "new";
+    return { l, person, listing, property, chatId, last, unread };
+  }).sort((a, b) => b.last.at.localeCompare(a.last.at)), [leads, people, listings, properties, messages]);
 
   const shown = rows.filter((r) => (filter === "all" || (filter === "new" ? r.l.stage === "new" || r.l.stage === "contacted" : r.l.stage === filter)) && (!q || `${r.person?.name} ${r.property?.building}`.toLowerCase().includes(q.toLowerCase())));
   const sel = rows.find((r) => r.l.id === openId) ?? (openId === undefined ? shown[0] : undefined);
-  const send = (id: string, text: string) => setSent((s) => ({ ...s, [id]: [...(s[id] ?? []), { id: `x${Date.now()}`, from: "agent", text, at: new Date().toISOString() }] }));
 
   return (
     <div>
@@ -122,7 +107,7 @@ export function LeadsInbox({ param }: ScreenProps) {
             </div>
           </div>
           {/* Conversation */}
-          {sel ? <Conversation key={sel.l.id} r={sel} onBack={() => setOpenId("")} onSend={(t) => send(sel.l.id, t)} /> : <div className="hidden place-items-center text-[14px] text-muted lg:grid">Select a lead</div>}
+          {sel ? <Conversation key={sel.l.id} r={sel} onBack={() => setOpenId("")} /> : <div className="hidden place-items-center text-[14px] text-muted lg:grid">Select a lead</div>}
           {/* Profile */}
           {sel && <Profile r={sel} className="hidden 2xl:flex" />}
         </div>
@@ -131,57 +116,26 @@ export function LeadsInbox({ param }: ScreenProps) {
   );
 }
 
-type Row = { l: Lead; person?: Person; listing?: Listing; property?: Property; msgs: Msg[]; last: Msg; unread: boolean };
+type Row = { l: Lead; person?: Person; listing?: Listing; property?: Property; chatId: string; last: Msg; unread: boolean };
 
-function Conversation({ r, onBack, onSend }: { r: Row; onBack: () => void; onSend: (t: string) => void }) {
-  const [text, setText] = React.useState("");
+function Conversation({ r, onBack }: { r: Row; onBack: () => void }) {
   const [profile, setProfile] = React.useState(false);
-  const end = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [r.msgs.length]);
-  const submit = () => { if (!text.trim()) return; onSend(text.trim()); setText(""); };
-  let lastDay = "";
+  const chat = useOS((s) => s.chats.find((c) => c.id === r.chatId));
+  const typing = useTyping(r.chatId, r.l.agentId);
   return (
     <div className="relative flex min-h-0 min-w-0 flex-col">
       <div className="flex h-[60px] shrink-0 items-center gap-3 border-b border-[var(--border)] px-4">
         <button type="button" onClick={onBack} className="grid size-8 place-items-center rounded-full hover:bg-surface-3 lg:hidden" aria-label="Back"><Icon name="chevron-left" className="size-5" /></button>
         <Avatar person={r.person} size={36} />
-        <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-semibold">{r.person?.name}</div><div className="truncate text-[12px] text-muted">{r.person?.residency === "overseas" ? r.person.city : "Dubai"} · {r.l.source}</div></div>
+        <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-semibold">{r.person?.name}</div><div className="truncate text-[12px] text-muted">{typing.length ? <span className="font-medium text-brand-ink">typing…</span> : <>{r.person?.residency === "overseas" ? r.person.city : "Dubai"} · {r.l.source}</>}</div></div>
         <Badge tone={TONE[r.l.stage]}>{r.l.stage}</Badge>
         <button type="button" onClick={() => toast("Calling through Amlak, both numbers masked")} className="grid size-9 place-items-center rounded-full hover:bg-surface-3" aria-label="Call"><Icon name="phone" className="size-[18px]" /></button>
         <button type="button" onClick={() => setProfile(!profile)} className="grid size-9 place-items-center rounded-full hover:bg-surface-3 2xl:hidden" aria-label="Details"><Icon name="panel-left" className="size-[18px] rotate-180" /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 scrollbar-thin" style={{ backgroundImage: "radial-gradient(color-mix(in oklab, var(--foreground) 4%, transparent) 1px, transparent 1px)", backgroundSize: "18px 18px" }}>
-        <div className="mx-auto max-w-[680px] space-y-2">
-          {r.msgs.map((m) => {
-            const d = day(m.at);
-            const sep = d !== lastDay; lastDay = d;
-            return (
-              <React.Fragment key={m.id}>
-                {sep && <div className="py-2 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle">{d}</div>}
-                {m.from === "system" ? (
-                  <div className="flex justify-center"><span className="inline-flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1 text-[12px] font-medium text-muted"><Icon name={m.icon ?? "info"} className="size-3.5 text-brand-ink" />{m.text}</span></div>
-                ) : (
-                  <motion.div initial={m.id.startsWith("x") ? { opacity: 0, y: 8, scale: 0.98 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} className={cn("flex", m.from === "agent" ? "justify-end" : "justify-start")}>
-                    <div className={cn("max-w-[78%] rounded-[18px] px-3.5 py-2 text-[14px] leading-[1.45]", m.from === "agent" ? "rounded-ee-[6px] bg-brand text-white" : "rounded-es-[6px] bg-surface-3")}>
-                      {m.text}
-                      <span className={cn("ms-2 inline-block translate-y-0.5 text-[10px] tabular", m.from === "agent" ? "text-white/70" : "text-subtle")}>{hhmm(m.at)}{m.from === "agent" && <Icon name="check" className="ms-0.5 inline size-3" />}</span>
-                    </div>
-                  </motion.div>
-                )}
-              </React.Fragment>
-            );
-          })}
-          <div ref={end} />
-        </div>
+        <div className="mx-auto max-w-[680px]"><Thread chatId={r.chatId} me={r.l.agentId} /></div>
       </div>
-      <div className="shrink-0 border-t border-[var(--border)] p-3">
-        <div className="mb-2 flex gap-1.5 overflow-x-auto scrollbar-none">{QUICK.map(([k, v]) => <button key={k} type="button" onClick={() => setText(v)} className="h-7 shrink-0 rounded-full bg-surface-3 px-3 text-[12px] font-semibold text-muted transition-colors hover:text-foreground">{k}</button>)}</div>
-        <div className="flex items-end gap-2">
-          <button type="button" className="grid size-10 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-3" aria-label="Attach" onClick={() => toast("Attach photos, floor plan or brochure")}><Icon name="plus" className="size-5" /></button>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }} rows={1} placeholder={`Message ${r.person?.name.split(" ")[0]}`} className="max-h-28 min-h-10 flex-1 resize-none rounded-[20px] bg-surface-3 px-4 py-2.5 text-[14px] outline-none placeholder:text-subtle" />
-          <button type="button" onClick={submit} disabled={!text.trim()} className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white transition-opacity disabled:opacity-30" aria-label="Send"><Icon name="send" className="size-[18px]" /></button>
-        </div>
-      </div>
+      <div className="shrink-0 border-t border-[var(--border)] p-3"><Composer chat={chat} me={r.l.agentId} placeholder={`Message ${r.person?.name.split(" ")[0] ?? ""}`} quick={QUICK.map(([k, v]) => [k, v] as [string, string])} /></div>
       <AnimatePresence>
         {profile && (
           <motion.div initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }} className="absolute inset-y-0 end-0 z-10 w-[340px] max-w-full border-s border-[var(--border)] bg-surface shadow-3 2xl:hidden">
