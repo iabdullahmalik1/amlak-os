@@ -30,3 +30,18 @@ No page or console errors on load in any of the 356 screens; no raw values; no p
 - The reference effects go on the public site, where they serve a story. The app and console get fluid motion and micro-interactions, not spectacle: they are tools used daily.
 - Video: cinematic clips are rendered from the project's own Dubai photography and served locally, so they always load. Licensed drone footage can replace them file for file.
 - AI features run on the platform's own data through a local intent engine, labelled Amlak AI. A model endpoint can be set in `public/config.js` later; nothing claims a model that is not connected.
+
+## After the fixes (retest, 30 Nov 2026 evening)
+The same pass, now covering the demo at `/demo/` and the new app screens (assistant, reels, community), visited 371 screens: no page or console errors on load, no raw values, no page overflow. Fixed since the first pass:
+- 1: the double slide is gone; the transition key follows the screen only and the role is set before the first paint.
+- 2: designed empty states with one action on verification, bank offers, deals, holdings and properties.
+- 3: the live activity panel shows from 1280 px.
+- 4: wallet totals and statement amounts follow the Arabic number format.
+- 5: the token share button opens the phone's share sheet or copies the link.
+- 6: partner homes show six months of work and service levels before the first case completes; the control centre opens with an Amlak AI brief.
+- 7: sideways scrollers fade at the edge.
+- The Amlak Care avatar pointed at a missing file; it now uses initials.
+
+Added: the public site with the ten reference effects, Phosphor icons (duotone at feature size, fill on the active tab), press ripple and haptics on every control, stories, reels, the community feed with likes, comments, follows and sharing, Amlak AI in the app with voice input, smart replies in chat, the team copilot (Ctrl J), and video on the site, the app sign-in, the stories and the reels.
+
+Still open: one click on the token page at phone width raised a storage access error in a detached document (no visible effect); Arabic copy for the team console; partner workspaces other than telco, liquidity and Pro use the earlier tools.
