@@ -1,100 +1,210 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useTransform, animate, type AnimationPlaybackControls } from "motion/react";
+import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
-import { REELS, STORIES, type Post, type Reel, type Story } from "@/os/social";
+import { CARE_ID } from "@/os/chat";
+import { REELS, STORIES, type Post, type Reel, type StoryGroup } from "@/os/social";
+import { CLIPS, type ClipKey } from "@/os/videos";
 import { asset, logo, avatar } from "@/os/media";
 import { useAgo, useT } from "@/lib/i18n";
 import { go } from "@/lib/router";
 import { cn } from "@/lib/utils";
+import { sound } from "@/lib/sound";
+import { publish } from "@/lib/relay";
 import { Icon } from "@/ui/icon";
 import { Avatar, Photo } from "@/ui/kit";
+import { Video, clipLocal, clipPoster, clipUrl } from "@/ui/video";
 import { AppSheet, AppEmpty, Screen, haptic, shareLink } from "./ui";
 
-/* Social features: stories on home, reels of homes and offers, and the community feed. */
+/*
+  The social layer of the Amlak app.
+  Stories: grouped by author, tap to step, hold to pause, swipe between authors, reply or react straight into a chat.
+  Reels: full-screen footage of homes and offers with captions, a property card, sound, likes, saves and comments.
+  Community: posts, photos, video, polls, comments, trending topics and profiles.
+*/
 
+const BASE = import.meta.env.BASE_URL;
 const seenKey = "amlak-stories-seen";
+const mineKey = "amlak-story-mine";
 const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(seenKey) ?? "[]"); } catch { return []; } };
+
+/** Send a direct message from a story or reel: people get a chat, Amlak and partners reply through Amlak Care. */
+function dm(me: string, to: string, text: string) {
+  const st = useOS.getState();
+  const person = st.people.find((p) => p.id === to);
+  const chat = person && person.id !== me ? st.openChat("agent", [me, to], person.name) : st.chats.find((c) => c.kind === "support" && c.members.includes(me)) ?? st.openChat("support", [me, CARE_ID], "Amlak Care");
+  const m = st.sendMessage(chat.id, me, text);
+  void publish({ t: "msg", m, chat });
+  sound("send");
+  return chat;
+}
+
+function ClipVideo({ clip, playing, muted, className, onTime, onEnded, loop = true }: { clip: ClipKey; playing: boolean; muted: boolean; className?: string; onTime?: (t: number, d: number) => void; onEnded?: () => void; loop?: boolean }) {
+  const v = React.useRef<HTMLVideoElement>(null);
+  React.useEffect(() => { const el = v.current; if (!el) return; if (playing) el.play().catch(() => undefined); else el.pause(); }, [playing, clip]);
+  return (
+    <video ref={v} key={clip} poster={clipPoster(clip)} muted={muted} loop={loop} playsInline autoPlay={playing} preload="auto"
+      onTimeUpdate={(e) => onTime?.(e.currentTarget.currentTime, e.currentTarget.duration || 8)} onEnded={onEnded}
+      className={cn("bg-cover bg-center object-cover", className)} style={{ backgroundImage: `url(${BASE}video/${CLIPS[clip].local}.jpg)` }}>
+      <source src={clipUrl(clip)} type="video/mp4" />
+      <source src={clipLocal(clip)} type="video/mp4" />
+    </video>
+  );
+}
 
 /* ----------------------------------------------------------------- Stories ---------------------------------------------------------------- */
 
+function useMyStory() {
+  const me = usePersona();
+  const [img, setImg] = React.useState<string | null>(() => { try { const v = JSON.parse(localStorage.getItem(mineKey) ?? "null"); return v && v.by === me.id && Date.now() - v.at < 864e5 ? v.img : null; } catch { return null; } });
+  const save = (src: string) => { setImg(src); try { localStorage.setItem(mineKey, JSON.stringify({ by: me.id, img: src, at: Date.now() })); } catch { /* storage full */ } };
+  return [img, save] as const;
+}
+
 export function StoriesRow() {
   const t = useT();
+  const me = usePersona();
   const [open, setOpen] = React.useState<number | null>(null);
   const [seen, setSeen] = React.useState(readSeen);
+  const [mine, setMine] = useMyStory();
+  const file = React.useRef<HTMLInputElement>(null);
   const mark = (id: string) => { const n = Array.from(new Set([...readSeen(), id])); try { localStorage.setItem(seenKey, JSON.stringify(n)); } catch { /* private mode */ } setSeen(n); };
+  const groups: StoryGroup[] = React.useMemo(() => (mine ? [{ id: "g-me", by: me.id, name: t("Your story", "قصتك"), avatar: me.avatar, items: [{ id: "st-me", image: mine, title: "", text: "" }] }, ...STORIES] : STORIES), [mine, me.id, me.avatar, t]);
+  const unseenFirst = groups.map((g, i) => ({ g, i, unseen: g.items.some((x) => !seen.includes(x.id)) })).sort((a, b) => Number(b.unseen) - Number(a.unseen) || a.i - b.i);
+  const pick = (f?: File) => {
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); const k = Math.min(1, 1080 / img.height); c.width = img.width * k; c.height = img.height * k; c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height); setMine(c.toDataURL("image/jpeg", 0.8)); sound("success"); toast.success(t("Added to your story", "أضيفت إلى قصتك"), { description: t("Visible to your followers for 24 hours.", "لمدة 24 ساعة") }); }; img.src = String(r.result); };
+    r.readAsDataURL(f);
+  };
   return (
     <>
-      <div className="fade-x mt-3 flex gap-3.5 overflow-x-auto px-5 pb-1 scrollbar-none">
-        <button type="button" onClick={() => go("c.reels")} className="flex w-[66px] shrink-0 flex-col items-center gap-1.5">
-          <span className="ai-gradient grid size-[66px] place-items-center rounded-full p-[2.5px]"><span className="grid size-full place-items-center rounded-full bg-background"><Icon name="film" className="size-7 text-brand-ink" weight="duotone" /></span></span>
-          <span className="w-full truncate text-center text-[11px] font-medium">{t("Reels", "ريلز")}</span>
+      <div className="fade-x mt-3 flex gap-3 overflow-x-auto px-5 pb-1 scrollbar-none">
+        {!mine && (
+          <button type="button" onClick={() => file.current?.click()} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+            <span className="relative grid size-[68px] place-items-center rounded-full bg-surface-3 p-[2.5px]">
+              <span className="grid size-full place-items-center overflow-hidden rounded-full border-[2.5px] border-background"><Avatar person={me} size={58} /></span>
+              <span className="absolute -bottom-0.5 -end-0.5 grid size-6 place-items-center rounded-full border-2 border-background bg-brand text-brand-fg"><Icon name="plus" className="size-3.5" strokeWidth={3} /></span>
+            </span>
+            <span className="w-full truncate text-center text-[11px] font-medium text-muted">{t("Your story", "قصتك")}</span>
+          </button>
+        )}
+        <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+        <button type="button" onClick={() => go("c.reels")} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+          <span className="grid size-[68px] place-items-center rounded-full bg-[conic-gradient(from_140deg,#e5cb2e,#0c653a,#1fa463,#e5cb2e)] p-[2.5px]"><span className="grid size-full place-items-center rounded-full border-[2.5px] border-background bg-[#03110d]"><Icon name="clapperboard" className="size-6 text-[#e5cb2e]" /></span></span>
+          <span className="w-full truncate text-center text-[11px] font-semibold">{t("Reels", "ريلز")}</span>
         </button>
-        {STORIES.map((s, i) => {
-          const unseen = !seen.includes(s.id);
-          return (
-            <button key={s.id} type="button" onClick={() => setOpen(i)} className="flex w-[66px] shrink-0 flex-col items-center gap-1.5">
-              <span className={cn("grid size-[66px] place-items-center rounded-full p-[2.5px]", unseen ? "bg-[conic-gradient(from_200deg,#DFC42B,#1fa463,#0C653A,#DFC42B)]" : "bg-surface-3")}>
-                <span className="grid size-full place-items-center overflow-hidden rounded-full border-[2.5px] border-background bg-white">
-                  {s.avatar ? <img src={avatar(s.avatar)} alt="" className="size-full object-cover" /> : <img src={logo(s.logo)} alt="" className="size-[70%] object-contain" />}
-                </span>
+        {unseenFirst.map(({ g, i, unseen }) => (
+          <motion.button key={g.id} type="button" whileTap={{ scale: 0.94 }} onClick={() => { setOpen(i); sound("open"); }} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+            <span className={cn("grid size-[68px] place-items-center rounded-full p-[2.5px]", unseen ? "bg-[conic-gradient(from_200deg,#e5cb2e,#1fa463,#0c653a,#e5cb2e)]" : "bg-surface-3")}>
+              <span className="grid size-full place-items-center overflow-hidden rounded-full border-[2.5px] border-background bg-white">
+                {g.id === "g-me" ? <Avatar person={me} size={58} /> : g.avatar ? <img src={avatar(g.avatar)} alt="" className="size-full object-cover" /> : <img src={logo(g.logo)} alt="" className="size-[70%] object-contain" />}
               </span>
-              <span className={cn("w-full truncate text-center text-[11px]", unseen ? "font-semibold" : "text-muted")}>{s.name}</span>
-            </button>
-          );
-        })}
+            </span>
+            <span className={cn("w-full truncate text-center text-[11px]", unseen ? "font-semibold" : "text-muted")}>{g.name}</span>
+          </motion.button>
+        ))}
       </div>
-      <StoryViewer start={open} onClose={() => setOpen(null)} onSeen={mark} />
+      <StoryViewer groups={groups} start={open} onClose={() => setOpen(null)} onSeen={mark} />
     </>
   );
 }
 
-function StoryViewer({ start, onClose, onSeen }: { start: number | null; onClose: () => void; onSeen: (id: string) => void }) {
-  const [i, setI] = React.useState(0);
-  const [paused, setPaused] = React.useState(false);
+const DURATION = 7;
+
+function StoryViewer({ groups, start, onClose, onSeen }: { groups: StoryGroup[]; start: number | null; onClose: () => void; onSeen: (id: string) => void }) {
+  const me = usePersona();
+  const [g, setG] = React.useState(0);
+  const [k, setK] = React.useState(0);
+  const [held, setHeld] = React.useState(false);
+  const [typing, setTyping] = React.useState(false);
+  const [muted, setMuted] = React.useState(true);
+  const [reply, setReply] = React.useState("");
+  const [flash, setFlash] = React.useState<string | null>(null);
   const prog = useMotionValue(0);
+  const ctl = React.useRef<AnimationPlaybackControls | null>(null);
   const y = useMotionValue(0);
   const fade = useTransform(y, [0, 300], [1, 0.4]);
-  React.useEffect(() => { if (start !== null) setI(start); }, [start]);
-  const s: Story | undefined = start !== null ? STORIES[i] : undefined;
+  React.useEffect(() => { if (start !== null) { setG(start); setK(0); } }, [start]);
+  const group = start !== null ? groups[g] : undefined;
+  const item = group?.items[k];
+  const paused = held || typing;
+  const next = React.useCallback(() => {
+    if (!group) return;
+    if (k < group.items.length - 1) setK(k + 1);
+    else if (g < groups.length - 1) { setG(g + 1); setK(0); }
+    else onClose();
+  }, [group, k, g, groups.length, onClose]);
+  const prev = () => { if (k > 0) setK(k - 1); else if (g > 0) { setG(g - 1); setK(0); } };
   React.useEffect(() => {
-    if (!s) return;
-    onSeen(s.id);
+    if (!item) return;
+    onSeen(item.id);
     prog.set(0);
-    const ctl = animate(prog, 1, { duration: 6, ease: "linear", onComplete: () => (i < STORIES.length - 1 ? setI(i + 1) : onClose()) });
-    return () => ctl.stop();
-  }, [s?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => { /* hold to pause */ }, [paused]);
+    ctl.current = animate(prog, 1, { duration: DURATION, ease: "linear", onComplete: next });
+    return () => ctl.current?.stop();
+  }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (paused) ctl.current?.pause(); else ctl.current?.play(); }, [paused]);
   const host = typeof document !== "undefined" ? document.getElementById("app-portal") : null;
   if (!host) return null;
+  const sendReply = (text: string) => {
+    if (!group || !text.trim()) return;
+    dm(me.id, group.by, item?.title ? `Replying to your story "${item.title}": ${text.trim()}` : text.trim());
+    setReply(""); setTyping(false);
+    setFlash(text.length <= 2 ? text : "Sent");
+    setTimeout(() => setFlash(null), 900);
+    haptic(10);
+  };
+  const isMine = group?.id === "g-me";
   return createPortal(
     <AnimatePresence>
-      {s && (
-        <motion.div key="story" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.92 }} transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 z-[90] bg-black">
-          <motion.div drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} style={{ y, opacity: fade }} onDragEnd={(_, info) => { if (info.offset.y > 120) onClose(); }} className="absolute inset-0 overflow-hidden rounded-[inherit]">
+      {group && item && (
+        <motion.div key="story" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.92 }} transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 z-[90] overflow-hidden rounded-[inherit] bg-black">
+          <motion.div drag={typing ? false : true} dragDirectionLock dragConstraints={{ top: 0, bottom: 0, left: 0, right: 0 }} dragElastic={{ top: 0, bottom: 0.6, left: 0.25, right: 0.25 }} style={{ y, opacity: fade }}
+            onDragEnd={(_, info) => { if (info.offset.y > 120) onClose(); else if (info.offset.x < -70 && g < groups.length - 1) { setG(g + 1); setK(0); sound("tick"); } else if (info.offset.x > 70 && g > 0) { setG(g - 1); setK(0); sound("tick"); } }}
+            className="absolute inset-0">
             <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div key={s.id} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.3 }} className="absolute inset-0">
-                {s.video ? <video src={asset(s.media)} autoPlay muted playsInline loop className="size-full object-cover" /> : <img src={asset(s.media)} alt="" className="size-full object-cover" />}
+              <motion.div key={`${group.id}-${item.id}`} initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="absolute inset-0">
+                {item.clip ? <ClipVideo clip={item.clip} playing={!paused} muted={muted} className="size-full" /> : <img src={item.image} alt="" className="size-full object-cover" />}
               </motion.div>
             </AnimatePresence>
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.55),transparent_22%,transparent_55%,rgb(0_0_0/0.8))]" />
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.55),transparent_22%,transparent_50%,rgb(0_0_0/0.85))]" />
             <div className="absolute inset-x-3 flex gap-1" style={{ top: "calc(var(--status-h) + 8px)" }}>
-              {STORIES.map((x, k) => <span key={x.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30">{k < i ? <span className="block size-full bg-white" /> : k === i ? <motion.span className="block h-full origin-left bg-white" style={{ scaleX: prog }} /> : null}</span>)}
+              {group.items.map((x, j) => <span key={x.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30">{j < k ? <span className="block size-full bg-white" /> : j === k ? <motion.span className="block h-full origin-left bg-white" style={{ scaleX: prog }} /> : null}</span>)}
             </div>
-            <div className="absolute inset-x-4 flex items-center gap-2.5 text-white" style={{ top: "calc(var(--status-h) + 22px)" }}>
-              <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-white">{s.avatar ? <img src={avatar(s.avatar)} alt="" className="size-full object-cover" /> : <img src={logo(s.logo)} alt="" className="size-[70%] object-contain" />}</span>
-              <span className="flex-1 text-[14px] font-semibold">{s.name}<span className="ms-2 font-normal text-white/70">now</span></span>
-              <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full" aria-label="Close"><Icon name="x" className="size-6" weight="bold" /></button>
+            <div className="absolute inset-x-3 z-[2] flex items-center gap-2.5 text-white" style={{ top: "calc(var(--status-h) + 20px)" }}>
+              <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-white">{isMine ? <Avatar person={me} size={36} /> : group.avatar ? <img src={avatar(group.avatar)} alt="" className="size-full object-cover" /> : <img src={logo(group.logo)} alt="" className="size-[70%] object-contain" />}</span>
+              <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{group.name}<span className="ms-2 font-normal text-white/65">{k + 1 > 1 ? `${k + 1}h` : "now"}</span></span>
+              {paused && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold backdrop-blur">Paused</span>}
+              {item.clip && <button type="button" onClick={() => setMuted(!muted)} className="grid size-9 place-items-center rounded-full" aria-label={muted ? "Sound on" : "Sound off"}><Icon name={muted ? "volume-off" : "volume"} className="size-5" /></button>}
+              <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full" aria-label="Close"><Icon name="x" className="size-6" /></button>
             </div>
-            <button type="button" aria-label="Previous" className="absolute inset-y-0 start-0 w-1/3" onClick={() => setI(Math.max(0, i - 1))} onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} />
-            <button type="button" aria-label="Next" className="absolute inset-y-0 end-0 w-2/3" onClick={() => (i < STORIES.length - 1 ? setI(i + 1) : onClose())} onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} />
-            <div className="pointer-events-none absolute inset-x-5 bottom-10 text-white">
-              <motion.div key={s.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
-                <div className="text-[28px] font-bold leading-tight tracking-[-0.02em]">{s.title}</div>
-                <div className="mt-2 text-[16px] leading-relaxed text-white/85">{s.text}</div>
-              </motion.div>
-              {s.cta && <button type="button" onClick={() => { onClose(); go(s.cta![1], s.cta![2] || undefined); }} className="pointer-events-auto mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[16px] font-semibold text-black">{s.cta[0]}<Icon name="arrow-up-right" className="size-4" /></button>}
+            {/* Tap left to go back, right to go on, hold anywhere to pause. */}
+            <div className="absolute inset-x-0 bottom-[150px] top-[90px] z-[1] flex">
+              <button type="button" aria-label="Previous" className="w-1/3" onClick={prev} onPointerDown={() => setHeld(true)} onPointerUp={() => setHeld(false)} onPointerLeave={() => setHeld(false)} />
+              <button type="button" aria-label="Next" className="flex-1" onClick={next} onPointerDown={() => setHeld(true)} onPointerUp={() => setHeld(false)} onPointerLeave={() => setHeld(false)} />
             </div>
+            <div className="absolute inset-x-4 z-[2] text-white" style={{ bottom: 26 }}>
+              {(item.title || item.text) && (
+                <motion.div key={item.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="pointer-events-none">
+                  <div className="text-[28px] font-bold leading-tight tracking-[-0.025em]">{item.title}</div>
+                  <div className="mt-1.5 text-[15.5px] leading-relaxed text-white/85">{item.text}</div>
+                </motion.div>
+              )}
+              {item.cta && <button type="button" onClick={() => { onClose(); go(item.cta![1], item.cta![2] || undefined); }} className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-semibold text-black shadow-[0_8px_24px_rgb(0_0_0/0.35)]"><Icon name="link" className="size-4" />{item.cta[0]}</button>}
+              {!isMine ? (
+                <div className="mt-4 flex items-center gap-2">
+                  <form className="flex h-11 min-w-0 flex-1 items-center rounded-full border border-white/45 bg-black/20 ps-4 pe-1 backdrop-blur" onSubmit={(e) => { e.preventDefault(); sendReply(reply); }}>
+                    <input value={reply} onChange={(e) => setReply(e.target.value)} onFocus={() => setTyping(true)} onBlur={() => !reply && setTyping(false)} placeholder={`Reply to ${group.name}`} className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-white/70" />
+                    {reply.trim() && <button type="submit" className="grid size-9 place-items-center rounded-full bg-white text-black" aria-label="Send"><Icon name="send" className="size-4" /></button>}
+                  </form>
+                  {!typing && ["❤️", "🔥", "👏"].map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.4 }} onClick={() => sendReply(e)} className="grid size-11 place-items-center text-[24px]" aria-label={`React ${e}`}>{e}</motion.button>)}
+                </div>
+              ) : (
+                <div className="mt-4 flex items-center gap-2 text-[13px] text-white/80"><Icon name="eye" className="size-4" />Seen by 14 · your story disappears after 24 hours</div>
+              )}
+            </div>
+            <AnimatePresence>{flash && <motion.div initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, y: -40 }} className="pointer-events-none absolute inset-0 z-[3] grid place-items-center"><span className={cn(flash.length <= 2 ? "text-[96px]" : "rounded-full bg-white/90 px-4 py-2 text-[15px] font-semibold text-black")}>{flash}</span></motion.div>}</AnimatePresence>
           </motion.div>
         </motion.div>
       )}
@@ -106,65 +216,102 @@ function StoryViewer({ start, onClose, onSeen }: { start: number | null; onClose
 /* ------------------------------------------------------------------ Reels ----------------------------------------------------------------- */
 
 export function Reels() {
+  const me = usePersona();
+  const follows = useOS((s) => s.follows[me.id]);
+  const [tab, setTab] = React.useState<"for" | "following">("for");
   const [active, setActive] = React.useState(0);
   const [muted, setMuted] = React.useState(true);
+  const [cc, setCc] = React.useState(true);
   const list = React.useRef<HTMLDivElement>(null);
+  const reels = tab === "for" ? REELS : REELS.filter((r) => (follows ?? []).includes(r.by));
   React.useEffect(() => {
     const els = Array.from(list.current?.querySelectorAll("[data-reel]") ?? []);
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.reel)); }), { root: list.current, threshold: 0.6 });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { setActive(Number((e.target as HTMLElement).dataset.reel)); } }), { root: list.current, threshold: 0.6 });
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();
-  }, []);
+  }, [reels.length, tab]);
   return (
     <div className="relative h-full bg-black text-white">
       <div ref={list} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain scrollbar-none">
-        {REELS.map((r, i) => <ReelCard key={r.id} r={r} i={i} active={i === active} muted={muted} />)}
+        {reels.map((r, i) => <ReelCard key={r.id} r={r} i={i} active={i === active} muted={muted} cc={cc} />)}
+        {!reels.length && <div className="grid h-full place-items-center px-10 text-center"><div><Icon name="users" className="mx-auto size-10 text-white/50" /><div className="mt-3 text-[17px] font-semibold">No reels from people you follow</div><div className="mt-1 text-[14px] text-white/60">Follow agents and developers from any reel to see theirs here.</div><button type="button" onClick={() => setTab("for")} className="mt-5 h-10 rounded-full bg-white px-4 text-[14px] font-semibold text-black">See reels for you</button></div></div>}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 px-3" style={{ paddingTop: "calc(var(--status-h) + 6px)" }}>
-        <button type="button" onClick={() => go("c.home")} className="pointer-events-auto grid size-10 place-items-center rounded-full bg-black/30 backdrop-blur" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
-        <span className="flex-1 text-center text-[17px] font-semibold">Reels</span>
-        <button type="button" onClick={() => setMuted(!muted)} className="pointer-events-auto grid size-10 place-items-center rounded-full bg-black/30 backdrop-blur" aria-label="Sound"><Icon name={muted ? "volume-off" : "volume"} className="size-5" /></button>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/45 to-transparent px-3 pb-6" style={{ paddingTop: "calc(var(--status-h) + 6px)" }}>
+        <button type="button" onClick={() => go("c.home")} className="pointer-events-auto grid size-10 place-items-center rounded-full" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
+        <div className="pointer-events-auto mx-auto flex items-center gap-5 text-[16px] font-semibold">
+          {([["for", "For you"], ["following", "Following"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => { setTab(k); setActive(0); list.current?.scrollTo({ top: 0 }); }} className={cn("relative pb-1 transition-colors", tab === k ? "text-white" : "text-white/55")}>{l}{tab === k && <motion.span layoutId="reel-tab" className="absolute inset-x-2 -bottom-0.5 h-[2.5px] rounded-full bg-white" />}</button>)}
+        </div>
+        <button type="button" onClick={() => setCc(!cc)} className={cn("pointer-events-auto grid h-7 place-items-center rounded-[6px] border px-1.5 text-[11px] font-bold", cc ? "border-white bg-white text-black" : "border-white/60 text-white")} aria-label="Captions">CC</button>
+        <button type="button" onClick={() => { setMuted(!muted); sound("toggle"); }} className="pointer-events-auto grid size-10 place-items-center rounded-full" aria-label={muted ? "Sound on" : "Sound off"}><Icon name={muted ? "volume-off" : "volume"} className="size-5" /></button>
       </div>
     </div>
   );
 }
 
-function ReelCard({ r, i, active, muted }: { r: Reel; i: number; active: boolean; muted: boolean }) {
+function ReelCard({ r, i, active, muted, cc }: { r: Reel; i: number; active: boolean; muted: boolean; cc: boolean }) {
   const me = usePersona();
   const by = useOS((s) => s.people.find((p) => p.id === r.by));
   const following = useOS((s) => (s.follows[me.id] ?? []).includes(r.by));
   const follow = useOS((s) => s.follow);
   const saved = useOS((s) => (s.saved[me.id] ?? []).includes(r.id));
   const toggleSave = useOS((s) => s.toggleSave);
-  const v = React.useRef<HTMLVideoElement>(null);
   const [liked, setLiked] = React.useState(false);
-  const [burst, setBurst] = React.useState(0);
+  const [burst, setBurst] = React.useState<{ x: number; y: number; n: number } | null>(null);
   const [comments, setComments] = React.useState(false);
-  const [t, setT] = React.useState(0);
+  const [more, setMore] = React.useState(false);
+  const [paused, setPaused] = React.useState(false);
+  const [time, setTime] = React.useState<[number, number]>([0, 8]);
   const lastTap = React.useRef(0);
-  React.useEffect(() => { const el = v.current; if (!el) return; if (active) { el.currentTime = 0; el.play().catch(() => undefined); } else el.pause(); }, [active]);
+  const single = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => { if (!active) setPaused(false); }, [active]);
   const likes = 120 + i * 37 + (liked ? 1 : 0);
-  const tap = () => { const n = Date.now(); if (n - lastTap.current < 280) { setLiked(true); setBurst((b) => b + 1); haptic(12); } lastTap.current = n; };
+  const tap = (e: React.MouseEvent) => {
+    const n = Date.now();
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (n - lastTap.current < 280) {
+      window.clearTimeout(single.current);
+      if (!liked) sound("like");
+      setLiked(true); setBurst({ x: e.clientX - rect.left, y: e.clientY - rect.top, n }); haptic(12);
+    } else single.current = window.setTimeout(() => setPaused((p) => !p), 290);
+    lastTap.current = n;
+  };
+  const line = r.captions[Math.min(r.captions.length - 1, Math.floor((time[0] / Math.max(1, time[1])) * r.captions.length))];
   return (
     <section data-reel={i} className="relative h-full snap-start snap-always overflow-hidden" onClick={tap}>
-      <video ref={v} src={asset(r.video)} poster={asset(r.poster)} muted={muted} loop playsInline preload="metadata" onTimeUpdate={(e) => setT(e.currentTarget.currentTime / (e.currentTarget.duration || 7))} className="absolute inset-0 size-full object-cover" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.35),transparent_25%,transparent_55%,rgb(0_0_0/0.85))]" />
-      <AnimatePresence>{burst > 0 && <motion.span key={burst} initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: [0.3, 1.25, 1], opacity: [0, 1, 0] }} transition={{ duration: 0.9 }} className="pointer-events-none absolute inset-0 grid place-items-center"><Icon name="heart" weight="fill" className="size-28 text-white drop-shadow-[0_8px_30px_rgb(0_0_0/0.4)]" /></motion.span>}</AnimatePresence>
-      <div className="absolute end-3 bottom-28 flex flex-col items-center gap-5" onClick={(e) => e.stopPropagation()}>
-        <RailBtn icon="heart" on={liked} label={likes.toLocaleString("en-US")} onClick={() => { setLiked(!liked); haptic(); }} tone="#ff3b5c" />
-        <RailBtn icon="message-square" label={String(8 + i * 3)} onClick={() => setComments(true)} />
-        <RailBtn icon="bookmark" on={saved} label="Save" onClick={() => toggleSave(me.id, r.id)} tone="#DFC42B" />
-        <RailBtn icon="share" label="Share" onClick={() => shareLink(r.title, `${r.title} on Amlak: ${r.price}`)} />
-      </div>
-      <div className="absolute inset-x-4 bottom-8" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2"><Avatar person={by} size={32} /><span className="text-[14px] font-semibold">{by?.name}</span>{by && by.id !== me.id && <button type="button" onClick={() => follow(me.id, r.by)} className={cn("rounded-full border px-2.5 py-0.5 text-[12px] font-semibold", following ? "border-white/30 text-white/70" : "border-white bg-white text-black")}>{following ? "Following" : "Follow"}</button>}</div>
-        <div className="mt-2 text-[20px] font-bold leading-tight">{r.title}</div>
-        <div className="text-[14px] text-white/80">{r.sub}</div>
-        <div className="mt-3 flex items-center gap-2">
-          <span className="rounded-full bg-white/15 px-3 py-1.5 text-[14px] font-semibold backdrop-blur">{r.price}</span>
-          <button type="button" onClick={() => go(r.target[0], r.target[1] || undefined)} className="ms-auto flex h-10 items-center gap-1.5 rounded-full bg-[#DFC42B] px-4 text-[14px] font-semibold text-[#1d1700]">{r.kind === "token" ? "Invest" : r.kind === "rent" ? "Book a viewing" : "See the home"}<Icon name="arrow-up-right" className="size-4" /></button>
+      <ClipVideo clip={r.clip} playing={active && !paused} muted={muted} className="absolute inset-0 size-full" onTime={(t, d) => setTime([t, d])} />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.3),transparent_22%,transparent_50%,rgb(0_0_0/0.88))]" />
+      <AnimatePresence>{paused && <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.3 }} className="pointer-events-none absolute inset-0 grid place-items-center"><span className="grid size-20 place-items-center rounded-full bg-black/35 backdrop-blur"><Icon name="play" weight="fill" className="ms-1 size-9" /></span></motion.span>}</AnimatePresence>
+      <AnimatePresence>{burst && <motion.span key={burst.n} initial={{ scale: 0.2, opacity: 0, rotate: -15 }} animate={{ scale: [0.2, 1.3, 1], opacity: [0, 1, 0], rotate: [-15, 8, 0], y: [0, -10, -60] }} transition={{ duration: 1 }} className="pointer-events-none absolute" style={{ left: burst.x - 56, top: burst.y - 56 }}><Icon name="heart" weight="fill" className="size-28 text-[#ff3b5c] drop-shadow-[0_8px_30px_rgb(0_0_0/0.4)]" /></motion.span>}</AnimatePresence>
+      {cc && line && active && <div className="pointer-events-none absolute inset-x-6 top-[38%] text-center"><AnimatePresence mode="wait"><motion.span key={line} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="inline-block rounded-[8px] bg-black/55 px-3 py-1.5 text-[17px] font-semibold leading-snug backdrop-blur-sm">{line}</motion.span></AnimatePresence></div>}
+
+      <div className="absolute bottom-36 end-2.5 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
+        <div className="relative mb-1">
+          <span className="block rounded-full border-2 border-white"><Avatar person={by} size={44} /></span>
+          {by && by.id !== me.id && !following && <button type="button" onClick={() => { follow(me.id, r.by); sound("success"); }} className="absolute -bottom-2 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-[#ff3b5c] text-white" aria-label={`Follow ${by.name}`}><Icon name="plus" className="size-3.5" strokeWidth={3} /></button>}
         </div>
-        <div className="mt-4 h-[3px] overflow-hidden rounded-full bg-white/25"><div className="h-full bg-white" style={{ width: `${Math.min(100, t * 100)}%` }} /></div>
+        <RailBtn icon="heart" on={liked} label={likes.toLocaleString("en-US")} onClick={() => { setLiked(!liked); if (!liked) sound("like"); haptic(); }} tone="#ff3b5c" />
+        <RailBtn icon="message-circle" label={String(8 + i * 3)} onClick={() => setComments(true)} />
+        <RailBtn icon="bookmark" on={saved} label={saved ? "Saved" : "Save"} onClick={() => { toggleSave(me.id, r.id); sound(saved ? "tick" : "success"); }} tone="#e5cb2e" />
+        <RailBtn icon="send" label="Share" onClick={() => shareLink(r.title, `${r.title} on Amlak: ${r.price}`)} />
+        <motion.span animate={active && !paused ? { rotate: 360 } : { rotate: 0 }} transition={{ duration: 5, repeat: Infinity, ease: "linear" }} className="mt-1 grid size-10 place-items-center rounded-full border-[6px] border-[#222] bg-[conic-gradient(#e5cb2e,#0c653a,#e5cb2e)]"><span className="size-2 rounded-full bg-black" /></motion.span>
+      </div>
+
+      <div className="absolute inset-x-3 bottom-5 pe-14" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2"><span className="text-[15px] font-semibold">{by?.name}</span>{by?.orgId && <Icon name="badge-check" className="size-4 text-[#e5cb2e]" weight="fill" />}{by && by.id !== me.id && <button type="button" onClick={() => { follow(me.id, r.by); sound(following ? "tick" : "success"); }} className={cn("rounded-[8px] border px-2.5 py-0.5 text-[12px] font-semibold", following ? "border-white/30 text-white/70" : "border-white text-white")}>{following ? "Following" : "Follow"}</button>}</div>
+        <button type="button" onClick={() => setMore(!more)} className={cn("mt-1.5 block text-start text-[14px] leading-snug text-white/90", !more && "line-clamp-2")}>{r.caption} {r.tags.map((t) => <span key={t} className="font-semibold">#{t} </span>)}</button>
+        <div className="mt-2.5 rounded-[16px] border border-white/15 bg-black/35 p-3 backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{r.title}</span><span className="block truncate text-[12px] text-white/65">{r.sub}</span></span>
+            <span className="shrink-0 text-[15px] font-bold tabular">{r.price}</span>
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">{r.facts.map(([k, v]) => <div key={k} className="rounded-[10px] bg-white/10 px-2 py-1.5"><div className="text-[10.5px] text-white/60">{k}</div><div className="truncate text-[12.5px] font-semibold">{v}</div></div>)}</div>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => go(r.target[0], r.target[1] || undefined)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#e5cb2e] text-[14px] font-semibold text-[#062818]">{r.kind === "token" ? "Invest" : r.kind === "rent" ? "Book a viewing" : "See details"}<Icon name="arrow-up-right" className="size-4" /></button>
+            <button type="button" onClick={() => { const c = dm(me.id, r.by, `Hi, I saw your reel "${r.title}". Is it still available?`); go("c.chat", c.id); }} className="grid size-10 place-items-center rounded-full bg-white/15" aria-label="Message"><Icon name="message-circle" className="size-5" /></button>
+          </div>
+        </div>
+        <div className="mt-2 flex items-center gap-1.5 text-[11.5px] text-white/60"><Icon name="music" className="size-3.5" /><span className="truncate">Original audio · footage by {CLIPS[r.clip].by} on Pexels</span></div>
+        <div className="mt-2 h-[3px] cursor-pointer overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${Math.min(100, (time[0] / time[1]) * 100)}%` }} /></div>
       </div>
       <CommentsSheet open={comments} onOpenChange={setComments} title={r.title} seed={i} />
     </section>
@@ -173,8 +320,8 @@ function ReelCard({ r, i, active, muted }: { r: Reel; i: number; active: boolean
 
 function RailBtn({ icon, label, on, onClick, tone = "#fff" }: { icon: string; label: string; on?: boolean; onClick: () => void; tone?: string }) {
   return (
-    <button type="button" onClick={onClick} className="flex flex-col items-center gap-1 text-white">
-      <motion.span animate={on ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: 0.35 }} className="grid size-11 place-items-center rounded-full bg-black/25 backdrop-blur"><Icon name={icon} className="size-7" weight={on ? "fill" : "regular"} style={on ? { color: tone } : undefined} /></motion.span>
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-0.5 text-white" aria-label={label}>
+      <motion.span animate={on ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: 0.35 }} className="grid size-11 place-items-center"><Icon name={icon} className="size-[30px] drop-shadow-[0_2px_6px_rgb(0_0_0/0.45)]" weight={on ? "fill" : "regular"} style={on ? { color: tone } : undefined} /></motion.span>
       <span className="text-[12px] font-semibold drop-shadow">{label}</span>
     </button>
   );
@@ -183,13 +330,19 @@ function RailBtn({ icon, label, on, onClick, tone = "#fff" }: { icon: string; la
 function CommentsSheet({ open, onOpenChange, title, seed }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; seed: number }) {
   const me = usePersona();
   const people = useOS((s) => s.people);
-  const [list, setList] = React.useState(() => [["p_omars", "Is parking included?"], ["p_zainab", "Yes, one covered space and a storage cage 👍"], ["p_james", "Can I view this on video from London?"], ["p_zainab", "Of course. Message me and I'll set it up."]].slice(0, 2 + (seed % 3)));
+  const [list, setList] = React.useState(() => [["p_omars", "Is parking included?", 12], ["p_zainab", "Yes, one covered space and a storage cage 👍", 8], ["p_james", "Can I view this on video from London?", 5], ["p_zainab", "Of course. Message me and I'll set it up.", 3]].slice(0, 2 + (seed % 3)) as [string, string, number][]);
+  const [likedC, setLikedC] = React.useState<number[]>([]);
   const [text, setText] = React.useState("");
+  const add = () => { if (!text.trim()) return; setList([...list, [me.id, text.trim(), 0]]); setText(""); sound("send"); };
   return (
-    <AppSheet open={open} onOpenChange={onOpenChange} title={`Comments · ${title}`}>
+    <AppSheet open={open} onOpenChange={onOpenChange} title={`${list.length} comments`} footer={
+      <div className="flex items-center gap-2"><Avatar person={me} size={34} /><input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} placeholder={`Comment on ${title}`} className="h-11 flex-1 rounded-full bg-surface-3 px-4 text-[15px] outline-none" />{text.trim() && <button type="button" onClick={add} className="grid size-10 place-items-center rounded-full bg-brand text-brand-fg" aria-label="Post"><Icon name="arrow-up" className="size-5" /></button>}</div>
+    }>
       <div className="space-y-4 pb-2">
-        {list.map(([by, tx], k) => { const p = people.find((x) => x.id === by); return <div key={k} className="flex gap-3"><Avatar person={p} size={34} /><div className="min-w-0 flex-1"><div className="text-[13px] font-semibold">{p?.name}</div><div className="text-[15px]">{tx}</div></div></div>; })}
-        <div className="flex items-center gap-2 pt-2"><Avatar person={me} size={34} /><input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && text.trim()) { setList([...list, [me.id, text.trim()]]); setText(""); } }} placeholder="Add a comment" className="h-11 flex-1 rounded-full bg-surface-3 px-4 text-[15px] outline-none" /></div>
+        {list.map(([by, tx, n], k) => { const p = people.find((x) => x.id === by); const on = likedC.includes(k); return (
+          <div key={k} className="flex gap-3"><Avatar person={p} size={34} /><div className="min-w-0 flex-1"><div className="text-[13px] font-semibold">{p?.name}{p?.orgId && <Icon name="badge-check" className="ms-1 inline size-3.5 text-brand-ink" weight="fill" />}</div><div className="text-[15px] leading-snug">{tx}</div><div className="mt-1 flex gap-4 text-[12px] font-semibold text-muted"><span>{k + 1}h</span><button type="button" onClick={() => setText(`@${p?.name.split(" ")[0]} `)}>Reply</button></div></div>
+            <button type="button" onClick={() => setLikedC(on ? likedC.filter((x) => x !== k) : [...likedC, k])} className="flex flex-col items-center text-[11px] text-muted" aria-label="Like comment"><Icon name="heart" className={cn("size-4", on && "text-[#ff3b5c]")} weight={on ? "fill" : "regular"} />{n + (on ? 1 : 0)}</button></div>
+        ); })}
       </div>
     </AppSheet>
   );
@@ -197,78 +350,191 @@ function CommentsSheet({ open, onOpenChange, title, seed }: { open: boolean; onO
 
 /* ----------------------------------------------------------------- Community -------------------------------------------------------------- */
 
-const FILTERS = ["For you", "Following", "New launch", "Market", "Income", "Question", "Guide"] as const;
+const FILTERS = ["For you", "Following", "Polls", "New launch", "Market", "Income", "Question", "Guide"] as const;
+const TRENDING: [string, string][] = [["MG1payout", "Income"], ["SCVoffer", "New launch"], ["RentMonthly", "Market"], ["GoldenVisa", "Question"], ["NAV", "Guide"]];
 
 export function Community() {
   const t = useT();
   const me = usePersona();
   const posts = useOS((s) => s.posts);
-  const follows = useOS((s) => s.follows[me.id] ?? []);
-  const addPost = useOS((s) => s.addPost);
+  const follows = useOS((s) => s.follows[me.id]);
   const [f, setF] = React.useState<(typeof FILTERS)[number]>("For you");
-  const [text, setText] = React.useState("");
-  const shown = posts.filter((p) => f === "For you" || (f === "Following" ? follows.includes(p.by) : p.tag === f));
+  const [q, setQ] = React.useState<string | null>(null);
+  const [profile, setProfile] = React.useState<string | null>(null);
+  const shown = posts.filter((p) => (q ? p.text.toLowerCase().includes(q.toLowerCase().replace("payout", "").replace("offer", "")) || p.tag === TRENDING.find(([k]) => k === q)?.[1] : true) && (f === "For you" || (f === "Following" ? (follows ?? []).includes(p.by) : f === "Polls" ? !!p.poll : p.tag === f)));
   return (
     <Screen title={t("Community", "المجتمع")} backTo="c.home">
-      <div className="mx-4 mt-1 rounded-[20px] bg-surface p-3 edge">
-        <div className="flex items-start gap-3"><Avatar person={me} size={38} /><textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={t("Share a question or an update with investors", "شارك سؤالاً أو تحديثاً")} className="min-h-[44px] flex-1 resize-none bg-transparent pt-2 text-[15px] outline-none placeholder:text-subtle" /></div>
-        <div className="mt-2 flex items-center gap-2 border-t border-[var(--border)] pt-2.5">
-          {["Question", "Income", "Market"].map((g) => <span key={g} className="rounded-full bg-surface-3 px-2.5 py-1 text-[12px] font-medium text-muted">#{g.toLowerCase()}</span>)}
-          <button type="button" disabled={!text.trim()} onClick={() => { addPost({ by: me.id, text: text.trim(), tag: /\?\s*$/.test(text.trim()) ? "Question" : "Market" }); setText(""); haptic(10); }} className="ms-auto h-9 rounded-full bg-brand px-4 text-[14px] font-semibold text-white disabled:opacity-40">{t("Post", "نشر")}</button>
-        </div>
+      <Composer />
+      <div className="mt-4 px-4">
+        <div className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle"><Icon name="trending-up" className="size-3.5" />{t("Trending", "الأكثر تداولاً")}</div>
+        <div className="fade-x -mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none">{TRENDING.map(([k], i) => <button key={k} type="button" onClick={() => setQ(q === k ? null : k)} className={cn("flex shrink-0 items-center gap-2 rounded-[14px] px-3 py-2 text-start transition-colors edge", q === k ? "bg-brand text-brand-fg" : "bg-surface")}><span className="text-[13px] font-bold opacity-60">{i + 1}</span><span><span className="block text-[13.5px] font-semibold">#{k}</span><span className="block text-[11px] opacity-70">{[42, 31, 18, 15, 9][i]} posts today</span></span></button>)}</div>
       </div>
-      <div className="fade-x mt-3 flex gap-2 overflow-x-auto px-4 scrollbar-none">{FILTERS.map((x) => <button key={x} type="button" onClick={() => setF(x)} className={cn("h-9 shrink-0 rounded-full px-3.5 text-[14px] font-semibold", f === x ? "bg-foreground text-background" : "bg-surface text-muted edge")}>{x}</button>)}</div>
-      <div className="mt-3 space-y-3 px-4">
-        <AnimatePresence initial={false}>{shown.map((p) => <PostCard key={p.id} p={p} />)}</AnimatePresence>
-        {!shown.length && <AppEmpty icon="users" title="Nothing here yet" text="Follow agents, developers and investors to see their posts here." />}
+      <div className="fade-x mt-4 flex gap-2 overflow-x-auto px-4 scrollbar-none">{FILTERS.map((x) => <button key={x} type="button" onClick={() => setF(x)} className={cn("h-9 shrink-0 rounded-full px-3.5 text-[14px] font-semibold transition-colors", f === x ? "bg-foreground text-background" : "bg-surface text-muted edge")}>{x}</button>)}</div>
+      <div className="mt-3 space-y-3 px-4 pb-6">
+        <AnimatePresence initial={false}>{shown.map((p) => <PostCard key={p.id} p={p} onProfile={setProfile} />)}</AnimatePresence>
+        {!shown.length && <AppEmpty icon="users" title="Nothing here yet" text={f === "Following" ? "Follow agents, developers and investors to see their posts here." : "Be the first to post on this topic."} />}
       </div>
+      <ProfileSheet id={profile} onClose={() => setProfile(null)} />
     </Screen>
   );
 }
 
-function PostCard({ p }: { p: Post }) {
+function Composer() {
+  const t = useT();
+  const me = usePersona();
+  const addPost = useOS((s) => s.addPost);
+  const [text, setText] = React.useState("");
+  const [focus, setFocus] = React.useState(false);
+  const [img, setImg] = React.useState<string | null>(null);
+  const [poll, setPoll] = React.useState<string[] | null>(null);
+  const [tag, setTag] = React.useState<Post["tag"]>();
+  const file = React.useRef<HTMLInputElement>(null);
+  const open = focus || !!text || !!img || !!poll;
+  const ok = text.trim().length > 0 && (!poll || poll.filter((x) => x.trim()).length >= 2);
+  const post = () => {
+    if (!ok) return;
+    addPost({ by: me.id, text: text.trim(), tag: tag ?? (poll || /\?\s*$/.test(text.trim()) ? "Question" : "Market"), media: img ?? undefined, poll: poll ? { options: poll.filter((x) => x.trim()).map((x, i) => ({ id: String(i), text: x.trim(), votes: [] })), closes: new Date(Date.now() + 3 * 864e5).toISOString() } : undefined });
+    setText(""); setImg(null); setPoll(null); setTag(undefined); setFocus(false);
+    sound("send"); haptic(10);
+    toast.success(t("Posted", "تم النشر"));
+  };
+  const pick = (f?: File) => {
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); const k = Math.min(1, 1200 / Math.max(im.width, im.height)); c.width = im.width * k; c.height = im.height * k; c.getContext("2d")?.drawImage(im, 0, 0, c.width, c.height); setImg(c.toDataURL("image/jpeg", 0.8)); }; im.src = String(r.result); };
+    r.readAsDataURL(f);
+  };
+  return (
+    <motion.div layout className="mx-4 mt-1 rounded-[20px] bg-surface p-3 edge">
+      <div className="flex items-start gap-3">
+        <Avatar person={me} size={38} />
+        <textarea value={text} onFocus={() => setFocus(true)} onChange={(e) => setText(e.target.value)} rows={open ? 3 : 1} placeholder={poll ? t("Ask a question for the poll", "اطرح سؤال الاستطلاع") : t("Start a post", "ابدأ منشوراً")} className="min-h-[40px] flex-1 resize-none bg-transparent pt-2 text-[15px] leading-relaxed outline-none placeholder:text-subtle" />
+      </div>
+      {img && <div className="relative mt-2 overflow-hidden rounded-[14px]"><img src={img} alt="" className="max-h-56 w-full object-cover" /><button type="button" onClick={() => setImg(null)} className="absolute end-2 top-2 grid size-8 place-items-center rounded-full bg-black/60 text-white" aria-label="Remove photo"><Icon name="x" className="size-4" /></button></div>}
+      {poll && (
+        <div className="mt-2 space-y-2">
+          {poll.map((o, i) => <div key={i} className="flex items-center gap-2"><input value={o} onChange={(e) => setPoll(poll.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`Option ${i + 1}`} className="h-10 flex-1 rounded-[12px] bg-surface-3 px-3 text-[14px] outline-none" />{poll.length > 2 && <button type="button" onClick={() => setPoll(poll.filter((_, j) => j !== i))} className="grid size-8 place-items-center rounded-full text-muted" aria-label="Remove option"><Icon name="x" className="size-4" /></button>}</div>)}
+          <div className="flex items-center justify-between text-[12.5px]">{poll.length < 4 ? <button type="button" onClick={() => setPoll([...poll, ""])} className="font-semibold text-brand-ink">+ Add option</button> : <span />}<button type="button" onClick={() => setPoll(null)} className="font-semibold text-muted">Remove poll</button></div>
+        </div>
+      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="fade-x mt-2 flex gap-1.5 overflow-x-auto scrollbar-none">{(["Question", "Market", "Income", "Guide"] as const).map((g) => <button key={g} type="button" onClick={() => setTag(tag === g ? undefined : g)} className={cn("h-7 shrink-0 rounded-full px-2.5 text-[12px] font-semibold", tag === g ? "bg-gold-soft text-gold-ink" : "bg-surface-3 text-muted")}>#{g.toLowerCase()}</button>)}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="mt-2 flex items-center gap-1 border-t border-[var(--border)] pt-2">
+        <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+        <button type="button" onClick={() => file.current?.click()} className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-muted hover:bg-surface-3" aria-label="Add photo"><Icon name="image" className="size-[18px] text-[#30d158]" />Photo</button>
+        <button type="button" onClick={() => setPoll(poll ? null : ["", ""])} className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-muted hover:bg-surface-3" aria-label="Add poll"><Icon name="poll" className="size-[18px] text-[#e5cb2e]" />Poll</button>
+        <button type="button" disabled={!ok} onClick={post} className="ms-auto h-9 rounded-full bg-brand px-4 text-[14px] font-semibold text-brand-fg transition-opacity disabled:opacity-40">{t("Post", "نشر")}</button>
+      </div>
+    </motion.div>
+  );
+}
+
+function PostCard({ p, onProfile }: { p: Post; onProfile: (id: string) => void }) {
   const ago = useAgo();
   const me = usePersona();
   const by = useOS((s) => s.people.find((x) => x.id === p.by));
-  const like = useOS((s) => s.likePost);
-  const comment = useOS((s) => s.commentPost);
-  const share = useOS((s) => s.sharePost);
-  const follow = useOS((s) => s.follow);
+  const { likePost: like, commentPost: comment, sharePost: share, follow, votePoll, likeComment } = useOS.getState();
   const following = useOS((s) => (s.follows[me.id] ?? []).includes(p.by));
   const people = useOS((s) => s.people);
   const liked = p.likes.includes(me.id);
   const [open, setOpen] = React.useState(false);
   const [text, setText] = React.useState("");
+  const [full, setFull] = React.useState(false);
+  const long = p.text.length > 220;
+  const total = p.poll?.options.reduce((a, o) => a + o.votes.length, 0) ?? 0;
+  const voted = p.poll?.options.find((o) => o.votes.includes(me.id))?.id;
+  const send = () => { if (!text.trim()) return; comment(p.id, me.id, text.trim()); setText(""); sound("send"); };
   return (
     <motion.article layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="overflow-hidden rounded-[20px] bg-surface edge">
       <div className="flex items-center gap-3 p-3.5 pb-2">
-        <Avatar person={by} size={40} />
-        <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 text-[15px] font-semibold">{by?.name}{by?.orgId && <Icon name="badge-check" className="size-4 text-brand-ink" weight="fill" />}</div><div className="truncate text-[12px] text-muted">{by?.title} · {ago(p.at)}</div></div>
-        {p.by !== me.id && <button type="button" onClick={() => follow(me.id, p.by)} className={cn("h-8 rounded-full px-3 text-[13px] font-semibold", following ? "bg-surface-3 text-muted" : "bg-brand-soft text-brand-ink")}>{following ? "Following" : "Follow"}</button>}
+        <button type="button" onClick={() => onProfile(p.by)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
+          <Avatar person={by} size={40} />
+          <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-[15px] font-semibold">{by?.name}{by?.orgId && <Icon name="badge-check" className="size-4 text-brand-ink" weight="fill" />}</span><span className="block truncate text-[12px] text-muted">{by?.title} · {ago(p.at)}</span></span>
+        </button>
+        {p.by !== me.id && <button type="button" onClick={() => { follow(me.id, p.by); sound(following ? "tick" : "success"); }} className={cn("h-8 rounded-full px-3 text-[13px] font-semibold transition-colors", following ? "bg-surface-3 text-muted" : "bg-brand-soft text-brand-ink")}>{following ? "Following" : "Follow"}</button>}
       </div>
-      {p.tag && <div className="px-3.5"><span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">{p.tag}</span></div>}
-      <p className="whitespace-pre-line px-3.5 pb-3 pt-2 text-[15px] leading-relaxed">{p.text}</p>
-      {p.media && <img src={asset(p.media)} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" />}
+      {p.tag && <div className="px-3.5"><span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">{p.poll ? "Poll" : p.tag}</span></div>}
+      <p className={cn("whitespace-pre-line px-3.5 pb-3 pt-2 text-[15px] leading-relaxed", long && !full && "line-clamp-4")}>{p.text}</p>
+      {long && !full && <button type="button" onClick={() => setFull(true)} className="-mt-2 mb-2 px-3.5 text-[14px] font-semibold text-muted">See more</button>}
+      {p.poll && (
+        <div className="space-y-2 px-3.5 pb-3">
+          {p.poll.options.map((o) => {
+            const pct = total ? Math.round((o.votes.length / total) * 100) : 0;
+            const mine = voted === o.id;
+            return (
+              <button key={o.id} type="button" onClick={() => { votePoll(p.id, o.id, me.id); sound("tick"); haptic(); }} className={cn("relative flex h-11 w-full items-center overflow-hidden rounded-[12px] px-3 text-start text-[14px] font-medium edge", mine && "ring-2 ring-brand")}>
+                {voted && <motion.span initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} className={cn("absolute inset-y-0 start-0", mine ? "bg-brand/25" : "bg-surface-3")} />}
+                <span className="relative flex-1">{o.text}</span>
+                {mine && <Icon name="circle-check" className="relative me-2 size-4 text-brand-ink" />}
+                {voted && <span className="relative text-[13px] font-semibold tabular">{pct}%</span>}
+              </button>
+            );
+          })}
+          <div className="text-[12px] text-muted">{total} votes{p.poll.closes && ` · closes ${ago(p.poll.closes).replace(/ ago$/, "")}`}{!voted && " · tap an option to vote"}</div>
+        </div>
+      )}
+      {p.clip ? <div className="relative"><Video clip={p.clip} className="aspect-[4/5] w-full" /><span className="absolute bottom-2 start-2 rounded-full bg-black/50 px-2 py-0.5 text-[10.5px] text-white/85 backdrop-blur">Video by {CLIPS[p.clip].by} on Pexels</span></div>
+        : p.media ? <img src={p.media.startsWith("data:") ? p.media : asset(p.media)} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" /> : null}
       {p.ref && <RefCard r={p.ref} />}
       <div className="flex items-center gap-1 px-2 py-1.5">
-        <button type="button" onClick={() => { like(p.id, me.id); haptic(); }} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium">
+        <button type="button" onClick={() => { like(p.id, me.id); if (!liked) sound("like"); haptic(); }} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium">
           <motion.span key={String(liked)} initial={{ scale: liked ? 0.4 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}><Icon name="heart" className={cn("size-[22px]", liked && "text-[#ff3b5c]")} weight={liked ? "fill" : "regular"} /></motion.span>{p.likes.length}
         </button>
-        <button type="button" onClick={() => setOpen(!open)} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium"><Icon name="message-square" className="size-[22px]" weight="regular" />{p.comments.length}</button>
-        <button type="button" onClick={() => { share(p.id); shareLink("Amlak community", p.text.slice(0, 120)); }} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium"><Icon name="share" className="size-[22px]" weight="regular" />{p.shares}</button>
-        <button type="button" onClick={() => go("c.assistant", undefined, { q: `Tell me about: ${p.text.slice(0, 80)}` })} className="ms-auto flex h-9 items-center gap-1 rounded-full bg-surface-3 px-3 text-[12px] font-semibold"><Icon name="sparkles" className="size-4 text-brand-ink" weight="fill" />Ask AI</button>
+        <button type="button" onClick={() => setOpen(!open)} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium"><Icon name="message-circle" className="size-[22px]" />{p.comments.length}</button>
+        <button type="button" onClick={() => { share(p.id); shareLink("Amlak community", p.text.slice(0, 120)); }} className="flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium"><Icon name="send" className="size-[20px]" />{p.shares}</button>
+        <button type="button" onClick={() => go("c.assistant", undefined, { q: `Tell me about: ${p.text.slice(0, 80)}` })} className="ms-auto flex h-9 items-center gap-1 rounded-full bg-surface-3 px-3 text-[12px] font-semibold"><Icon name="sparkles" className="size-4 text-brand-ink" />Ask AI</button>
       </div>
+      {!open && p.comments.length > 0 && (() => { const c = p.comments[p.comments.length - 1]; const a = people.find((x) => x.id === c.by); return <button type="button" onClick={() => setOpen(true)} className="block w-full px-3.5 pb-3 text-start text-[14px]"><span className="font-semibold">{a?.name.split(" ")[0]}</span> <span className="text-muted">{c.text.length > 90 ? `${c.text.slice(0, 90)}…` : c.text}</span>{p.comments.length > 1 && <span className="mt-0.5 block text-[13px] text-subtle">View all {p.comments.length} comments</span>}</button>; })()}
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-[var(--border)]">
             <div className="space-y-3 p-3.5">
-              {p.comments.map((c) => { const a = people.find((x) => x.id === c.by); return <div key={c.id} className="flex gap-2.5"><Avatar person={a} size={28} /><div className="min-w-0 flex-1 rounded-[14px] bg-surface-2 px-3 py-2"><div className="text-[12px] font-semibold">{a?.name} <span className="font-normal text-muted">{ago(c.at)}</span></div><div className="text-[14px]">{c.text}</div></div></div>; })}
-              <div className="flex items-center gap-2"><Avatar person={me} size={28} /><input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && text.trim()) { comment(p.id, me.id, text.trim()); setText(""); } }} placeholder="Write a comment" className="h-10 flex-1 rounded-full bg-surface-3 px-4 text-[14px] outline-none" /></div>
+              {p.comments.map((c) => { const a = people.find((x) => x.id === c.by); const on = (c.likes ?? []).includes(me.id); return (
+                <div key={c.id} className="flex gap-2.5"><button type="button" onClick={() => onProfile(c.by)}><Avatar person={a} size={28} /></button><div className="min-w-0 flex-1"><div className="rounded-[14px] bg-surface-2 px-3 py-2"><div className="text-[12px] font-semibold">{a?.name}{a?.orgId && <Icon name="badge-check" className="ms-1 inline size-3 text-brand-ink" weight="fill" />}</div><div className="text-[14px] leading-snug">{c.text}</div></div><div className="mt-1 flex gap-3 px-2 text-[11.5px] font-semibold text-muted"><span className="font-normal">{ago(c.at)}</span><button type="button" onClick={() => { likeComment(p.id, c.id, me.id); if (!on) sound("like"); }} className={cn(on && "text-[#ff3b5c]")}>{on ? "Liked" : "Like"}{(c.likes?.length ?? 0) > 0 && ` · ${c.likes!.length}`}</button><button type="button" onClick={() => setText(`@${a?.name.split(" ")[0]} `)}>Reply</button></div></div></div>
+              ); })}
+              <div className="flex items-center gap-2"><Avatar person={me} size={28} /><input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Write a comment" className="h-10 flex-1 rounded-full bg-surface-3 px-4 text-[14px] outline-none" />{text.trim() && <button type="button" onClick={send} className="grid size-9 place-items-center rounded-full bg-brand text-brand-fg" aria-label="Post comment"><Icon name="arrow-up" className="size-4" /></button>}</div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
     </motion.article>
+  );
+}
+
+function ProfileSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const me = usePersona();
+  const p = useOS((s) => s.people.find((x) => x.id === id));
+  const org = useOS((s) => s.orgs.find((o) => o.id === p?.orgId));
+  const posts = useOS((s) => s.posts.filter((x) => x.by === id));
+  const follows = useOS((s) => s.follows);
+  const follow = useOS((s) => s.follow);
+  if (!p) return <AppSheet open={false} onOpenChange={onClose}><div /></AppSheet>;
+  const followers = Object.values(follows).filter((l) => l.includes(p.id)).length + 120 + (p.id.length * 37) % 900;
+  const following = (follows[me.id] ?? []).includes(p.id);
+  return (
+    <AppSheet open={!!id} onOpenChange={(o) => !o && onClose()} title="">
+      <div className="flex flex-col items-center text-center">
+        <Avatar person={p} size={84} />
+        <div className="mt-3 flex items-center gap-1.5 text-[20px] font-bold tracking-[-0.02em]">{p.name}{p.orgId && <Icon name="badge-check" className="size-5 text-brand-ink" weight="fill" />}</div>
+        <div className="text-[14px] text-muted">{p.title}</div>
+        <div className="mt-4 grid w-full grid-cols-3 divide-x divide-[var(--border)] rounded-[16px] bg-surface py-3 edge">
+          {[["Posts", posts.length], ["Followers", followers.toLocaleString("en-US")], ["Following", (follows[p.id] ?? []).length + 48]].map(([k, v]) => <div key={k as string}><div className="text-[18px] font-bold tabular">{v}</div><div className="text-[12px] text-muted">{k}</div></div>)}
+        </div>
+        {p.id !== me.id && (
+          <div className="mt-4 flex w-full gap-2">
+            <button type="button" onClick={() => { follow(me.id, p.id); sound(following ? "tick" : "success"); }} className={cn("h-11 flex-1 rounded-full text-[15px] font-semibold", following ? "bg-surface-3" : "bg-brand text-brand-fg")}>{following ? "Following" : "Follow"}</button>
+            <button type="button" onClick={() => { const c = dm(me.id, p.id, `Hi ${p.name.split(" ")[0]}, I saw your post in the Amlak community.`); onClose(); go("c.chat", c.id); }} className="h-11 flex-1 rounded-full bg-surface-3 text-[15px] font-semibold">Message</button>
+          </div>
+        )}
+        {org && <div className="mt-3 text-[12.5px] text-muted">Verified {org.kind === "amlak" ? "Amlak team member" : `partner, ${org.name}`}</div>}
+      </div>
+      <div className="mt-5 space-y-2">{posts.slice(0, 4).map((x) => <div key={x.id} className="rounded-[14px] bg-surface p-3 text-[14px] leading-snug edge"><span className="line-clamp-3">{x.text}</span></div>)}</div>
+    </AppSheet>
   );
 }
 
@@ -280,7 +546,7 @@ function RefCard({ r }: { r: NonNullable<Post["ref"]> }) {
   const sub = tok ? `Net yield ${tok.netYield}% · last ${tok.lastPrice.toFixed(2)}` : fund ? `NAV ${fund.nav.toFixed(4)} · ${fund.dealing}` : prop ? `${prop.community} · ${prop.beds} bed` : "";
   const to: [string, string] = tok ? ["c.asset", tok.id] : fund ? ["c.fund", fund.id] : ["c.property", r.id];
   return (
-    <button type="button" onClick={() => go(to[0], to[1])} className="mx-3.5 mb-2 flex w-[calc(100%-28px)] items-center gap-3 rounded-[14px] bg-surface-2 p-2 text-start edge">
+    <button type="button" onClick={() => go(to[0], to[1])} className="mx-3.5 mb-2 mt-2 flex w-[calc(100%-28px)] items-center gap-3 rounded-[14px] bg-surface-2 p-2 text-start edge">
       {prop ? <Photo k={prop.images[0]} className="size-12 shrink-0 rounded-[10px]" w={160} /> : <span className="grid size-12 place-items-center rounded-[10px] bg-brand-soft text-brand-ink"><Icon name="chart-pie" className="size-6" /></span>}
       <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{title}</span><span className="block truncate text-[12px] text-muted">{sub}</span></span>
       <Icon name="chevron-right" className="size-4 text-subtle rtl:rotate-180" />

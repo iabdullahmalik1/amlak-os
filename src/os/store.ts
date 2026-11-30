@@ -108,6 +108,9 @@ interface Actions {
   submitKyc: (personId: string) => void;
   decideKyc: (personId: string, status: "approved" | "rejected" | "info" | "review", by: string, note?: string) => void;
   sendMessage: (chatId: string, from: string, text: string, extra?: Partial<Message>) => Message;
+  /** A message that arrived from another device: kept once, with its conversation if this device has not seen it. */
+  ingestMessage: (m: Message, chat?: Chat) => boolean;
+  ingestRead: (chatId: string, by: string) => void;
   openChat: (kind: Chat["kind"], members: string[], title: string, extra?: Partial<Chat>) => Chat;
   react: (messageId: string, emoji: string, by: string) => void;
   markRead: (chatId: string, by: string) => void;
@@ -127,7 +130,9 @@ interface Actions {
   likePost: (id: string, by: string) => void;
   commentPost: (id: string, by: string, text: string) => void;
   sharePost: (id: string) => void;
-  addPost: (p: Pick<Post, "by" | "text" | "ref" | "tag" | "media">) => void;
+  addPost: (p: Pick<Post, "by" | "text" | "ref" | "tag" | "media" | "poll" | "clip">) => void;
+  votePoll: (postId: string, optionId: string, by: string) => void;
+  likeComment: (postId: string, commentId: string, by: string) => void;
   follow: (by: string, who: string) => void;
   setIntegration: (id: string, st: IntegrationState) => void;
   setProduct: (id: string, patch: Partial<FinProduct>) => void;
@@ -269,10 +274,17 @@ export const useOS = createWithEqualityFn<Store>()(
         get().log({ title: status === "approved" ? "KYC approved" : status === "info" ? "More information requested" : status === "rejected" ? "KYC declined" : "KYC in review", detail: p?.name ?? personId, tone: status === "approved" ? "success" : "warning", actors: ["customer", "compliance"], business: "os" });
       },
       sendMessage: (chatId, from, text, extra) => {
-        const m: Message = { id: nextId("m"), chatId, from, text, at: nowIso(), readBy: [from], ...extra };
+        const m: Message = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, chatId, from, text, at: nowIso(), readBy: [from], ...extra };
         set((s) => ({ messages: [...s.messages, m] }));
         return m;
       },
+      ingestMessage: (m, chat) => {
+        const st = get();
+        if (st.messages.some((x) => x.id === m.id)) return false;
+        set((s) => ({ chats: chat && !s.chats.some((c) => c.id === chat.id) ? [...s.chats, chat] : s.chats, messages: [...s.messages, m] }));
+        return true;
+      },
+      ingestRead: (chatId, by) => get().markRead(chatId, by),
       openChat: (kind, members, title, extra) => {
         const found = get().chats.find((c) => c.kind === kind && members.every((m) => c.members.includes(m)) && (!extra?.listingId || c.listingId === extra.listingId));
         if (found) return found;
@@ -394,6 +406,8 @@ export const useOS = createWithEqualityFn<Store>()(
       commentPost: (id, by, text) => set((s) => ({ posts: s.posts.map((p) => (p.id === id ? { ...p, comments: [...p.comments, { id: nextId("cm"), by, text, at: nowIso() }] } : p)) })),
       sharePost: (id) => set((s) => ({ posts: s.posts.map((p) => (p.id === id ? { ...p, shares: p.shares + 1 } : p)) })),
       addPost: (p) => set((s) => ({ posts: [{ ...p, id: nextId("po"), at: nowIso(), likes: [], comments: [], shares: 0 }, ...s.posts] })),
+      votePoll: (postId, optionId, by) => set((s) => ({ posts: s.posts.map((p) => (p.id === postId && p.poll ? { ...p, poll: { ...p.poll, options: p.poll.options.map((o) => ({ ...o, votes: o.id === optionId ? (o.votes.includes(by) ? o.votes.filter((x) => x !== by) : [...o.votes, by]) : o.votes.filter((x) => x !== by) })) } } : p)) })),
+      likeComment: (postId, commentId, by) => set((s) => ({ posts: s.posts.map((p) => (p.id === postId ? { ...p, comments: p.comments.map((c) => (c.id === commentId ? { ...c, likes: (c.likes ?? []).includes(by) ? (c.likes ?? []).filter((x) => x !== by) : [...(c.likes ?? []), by] } : c)) } : p)) })),
       follow: (by, who) => set((s) => { const cur = s.follows[by] ?? []; return { follows: { ...s.follows, [by]: cur.includes(who) ? cur.filter((x) => x !== who) : [...cur, who] } }; }),
       addApproval: (a) => {
         const ap: Approval = { ...a, id: nextId("ap"), createdAt: nowIso(), status: "pending" };
@@ -561,10 +575,13 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 4,
+      version: 5,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
-        return (from < 4 ? { role: p.role } : p) as Store;
+        if (from < 4) return { role: p.role } as Store;
+        // v5: posts gained polls and video; reload the seeded feed and keep everything else.
+        if (from < 5) { const { posts: _old, ...rest } = p; void _old; return rest as Store; }
+        return p as Store;
       },
       storage: createJSONStorage(() => splitStorage),
       partialize: (s) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as Partial<Store>,
@@ -701,6 +718,9 @@ export function resumeAuto() {
 /* -------------------------------- Selectors ------------------------------- */
 
 export const useRole = (): RoleDef => roleByKey(useOS((s) => s.role));
+/** The person whose view is open in this tab, outside React. */
+export const currentPersonId = () => { const s = useOS.getState(); return s.as ?? roleByKey(s.role).personId; };
+
 export const usePersona = (): Person => {
   const role = useRole();
   const as = useOS((s) => s.as);

@@ -1,4 +1,6 @@
 import * as React from "react";
+import { parseTermSheet, readPdfText, sampleTermSheet, type TermSheet } from "@/lib/autofill";
+import { sound } from "@/lib/sound";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
@@ -280,6 +282,38 @@ function Wizard({ open, onClose, onDone }: { open: boolean; onClose: () => void;
   const [q, setQ] = React.useState("");
   React.useEffect(() => { if (open) { setD(blank()); setStep(0); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
+  const [filled, setFilled] = React.useState<{ from: string; n: number } | null>(null);
+  const [undo, setUndo] = React.useState<Draft | null>(null);
+  React.useEffect(() => { if (open) { setFilled(null); setUndo(null); } }, [open]);
+  const applySheet = (ts: TermSheet, from: string) => {
+    setUndo(d);
+    const np = { ...d.np };
+    if (ts.building) np.building = ts.building;
+    if (ts.community) np.community = ts.community;
+    if (ts.type && ["Apartment", "Villa", "Townhouse", "Penthouse", "Office"].includes(ts.type)) np.type = ts.type as PropertyType;
+    if (ts.beds !== undefined) np.beds = ts.beds;
+    if (ts.area) np.area = ts.area;
+    if (ts.value) np.value = ts.value;
+    if (ts.rent) np.rent = ts.rent;
+    if (ts.serviceCharge) np.serviceCharge = ts.serviceCharge;
+    if (ts.titleDeed) np.titleDeed = ts.titleDeed;
+    if (ts.makani) np.makani = ts.makani;
+    const patch: Partial<Draft> = { np, titleChecked: false };
+    if (ts.building) { patch.fresh = true; patch.propertyId = undefined; }
+    if (ts.valuer) patch.valuer = ts.valuer;
+    if (ts.valuation) patch.valuation = ts.valuation;
+    if (ts.price) patch.price = ts.price;
+    if (ts.min) patch.min = ts.min;
+    if (ts.cap) patch.cap = Math.min(20, ts.cap);
+    if (ts.mgmt !== undefined) patch.mgmt = ts.mgmt;
+    if (ts.reserve !== undefined) patch.reserve = ts.reserve;
+    if (ts.growth !== undefined) patch.growth = ts.growth;
+    if (ts.days) patch.days = ts.days;
+    set(patch);
+    const n = Object.keys(ts).length;
+    setFilled({ from, n });
+    if (n) { sound("success"); if (step === 0) setStep(1); } else toast("No terms found in that file", { description: "Use a term sheet or valuation with labelled fields, or try the sample." });
+  };
   const p: Pick<Property, "community" | "building" | "type" | "beds" | "area" | "value" | "rent" | "serviceCharge" | "titleDeed" | "makani"> & { ownerId?: string; images: string[] } | undefined = d.fresh ? { ...d.np, images: ["c13"] } : props.find((x) => x.id === d.propertyId);
   const value = d.valuation || p?.value || 0;
   const supply = Math.round(value / d.price);
@@ -312,6 +346,12 @@ function Wizard({ open, onClose, onDone }: { open: boolean; onClose: () => void;
   return (
     <Drawer open={open} onOpenChange={(o) => !o && onClose()} width={980} title="Tokenize an asset" sub={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}
       footer={<div className="flex items-center gap-2"><Button variant="ghost" onClick={() => (step ? setStep(step - 1) : onClose())}>{step ? "Back" : "Cancel"}</Button><span className="me-auto" />{step < STEPS.length - 1 ? <Button iconRight="arrow-right" disabled={!ok} onClick={() => setStep(step + 1)}>Continue</Button> : <Button icon="send" onClick={submit}>Submit for approval</Button>}</div>}>
+      <FillBar tokens={tokens} filled={filled} onUndo={() => { if (undo) setD(undo); setFilled(null); }} onSheet={(ts, from) => applySheet(ts, from)} onCopy={(id) => {
+        const t = tokens.find((x) => x.id === id); if (!t) return;
+        setUndo(d);
+        set({ tpl: (t.template as Tpl) ?? d.tpl, price: t.price, min: t.minInvest, cap: t.maxShare, residentsOnly: t.residentsOnly ?? d.residentsOnly, growth: t.appreciation ?? d.growth });
+        setFilled({ from: `${t.symbol} terms`, n: 6 });
+      }} />
       <div className="mb-6 flex gap-1.5">{STEPS.map((s, i) => <button key={s} type="button" disabled={i > step} onClick={() => setStep(i)} className="flex-1 text-start"><span className={cn("block h-1 rounded-full", i <= step ? "bg-brand" : "bg-surface-3")} /><span className={cn("mt-1.5 block text-[12px]", i === step ? "font-semibold" : "text-muted")}>{s}</span></button>)}</div>
       <AnimatePresence mode="wait">
         <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}>
@@ -417,6 +457,42 @@ function Wizard({ open, onClose, onDone }: { open: boolean; onClose: () => void;
     </Drawer>
   );
 }
+
+function FillBar({ tokens, filled, onSheet, onCopy, onUndo }: { tokens: { id: string; symbol: string; name: string }[]; filled: { from: string; n: number } | null; onSheet: (t: TermSheet, from: string) => void; onCopy: (id: string) => void; onUndo: () => void }) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  const [reading, setReading] = React.useState(false);
+  const read = async (f?: File) => {
+    if (!f) return;
+    setReading(true);
+    try { onSheet(parseTermSheet(await readPdfText(f)), f.name); }
+    catch { toast.error("That file could not be read", { description: "Try a text PDF rather than a scan." }); }
+    finally { setReading(false); }
+  };
+  return (
+    <div className="mb-5 rounded-[16px] border border-dashed border-[var(--border-strong)] bg-surface-2 p-3"
+      onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void read(e.dataTransfer.files?.[0]); }}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="me-1 flex items-center gap-2 text-[13px] font-semibold"><span className="grid size-8 place-items-center rounded-[10px] bg-brand-soft text-brand-ink"><Icon name="wand-sparkles" className="size-4" /></span>Fill faster</span>
+        <input ref={ref} type="file" accept="application/pdf,.pdf,.txt" className="hidden" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ""; }} />
+        <Button size="sm" icon="file-up" loading={reading} onClick={() => ref.current?.click()}>Import a term sheet</Button>
+        <select value="" onChange={(e) => e.target.value && onCopy(e.target.value)} className="h-8 max-w-[230px] rounded-full bg-surface px-3 text-[13px] font-semibold outline-none hairline" aria-label="Copy terms from an existing offer">
+          <option value="">Copy terms from…</option>
+          {tokens.map((t) => <option key={t.id} value={t.id}>{t.symbol}, {t.name}</option>)}
+        </select>
+        <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onSheet(parseTermSheet(SAMPLE_TEXT), "the sample term sheet")}>Use the sample</Button>
+        <button type="button" onClick={() => void sampleTermSheet()} className="ms-auto text-[12.5px] font-semibold text-brand-ink">Download the sample PDF</button>
+      </div>
+      <AnimatePresence>{filled && filled.n > 0 && (
+        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+          <div className="mt-2.5 flex items-center gap-2 rounded-[10px] bg-success-soft px-3 py-2 text-[12.5px] text-success"><Icon name="circle-check" className="size-4" /><span className="flex-1">Filled {filled.n} fields from {filled.from}. Check each step before you submit.</span><button type="button" onClick={onUndo} className="font-semibold underline-offset-2 hover:underline">Undo</button></div>
+        </motion.div>
+      )}</AnimatePresence>
+      {!filled && <div className="mt-1.5 ps-10 text-[12px] text-muted">Drop a PDF here. It is read in this browser and never uploaded.</div>}
+    </div>
+  );
+}
+
+const SAMPLE_TEXT = ["Building  Delphine Tower", "Community  Dubai Marina", "Type  Apartment, 2 bed", "Built-up area  1,340 sq ft", "Title deed number  TD-2026-118407", "Makani number  16728 94031", "Service charge  19 AED per sq ft", "Valuer  ValuStrat", "Market value  AED 2,950,000", "Annual rent  AED 182,000", "Management fee  5% of rent", "Maintenance reserve  3% of rent", "Growth assumption  4% a year", "Token price  AED 100", "Minimum investment  AED 2,000", "Cap per investor  15% of supply", "Offer period  21 days"].join("\n");
 
 /** Three letters from the building name, plus its number: Marina Gate 1 gives MGA1, Cayan Tower gives CAY. */
 function autoSymbol(building: string) {

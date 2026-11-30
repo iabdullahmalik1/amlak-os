@@ -7,21 +7,23 @@ import { Icon } from "@/ui/icon";
 
 /* Building blocks for the business modules: a header with figures, tabs that live in the URL, tiles, a side drawer. */
 
-export function ModuleHeader({ icon, title, kpis, actions, tone = "brand" }: { icon: string; title: string; kpis?: [string, React.ReactNode, React.ReactNode?][]; actions?: React.ReactNode; tone?: "brand" | "gold" }) {
+export function ModuleHeader({ icon, title, kpis, actions, sub }: { icon: string; title: string; kpis?: [string, React.ReactNode, React.ReactNode?][]; actions?: React.ReactNode; tone?: "brand" | "gold"; sub?: string }) {
   return (
-    <div className="mb-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className={cn("grid size-11 place-items-center rounded-[14px]", tone === "gold" ? "bg-amlak-gold text-deep" : "bg-brand text-white")}><Icon name={icon} className="size-[22px]" /></span>
-        <h1 className="me-auto text-[28px] font-bold tracking-[-0.025em]">{title}</h1>
-        {actions}
+    <div className="mb-6 animate-enter">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="me-auto min-w-0">
+          <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.032em] md:text-[28px] md:leading-9">{title}</h1>
+          {sub && <p className="mt-1 text-[13.5px] text-muted">{sub}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {kpis && (
-        <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {kpis.map(([k, v, sub]) => (
-            <div key={k} className="rounded-[16px] bg-surface p-4 hairline">
-              <div className="truncate text-[12px] font-medium text-muted">{k}</div>
-              <div className="mt-1 truncate text-[22px] font-bold tracking-[-0.02em] tabular">{v}</div>
-              {sub && <div className="mt-0.5 truncate text-[12px] text-subtle">{sub}</div>}
+        <div className="mt-5 grid grid-cols-2 overflow-hidden rounded-[18px] border border-[var(--border)] bg-surface shadow-1 md:grid-flow-col md:auto-cols-fr md:grid-cols-none">
+          {kpis.map(([k, v, s2], i) => (
+            <div key={k} className={cn("min-w-0 p-4 md:p-5", i % 2 === 1 && "border-s border-[var(--border)]", i >= 2 && "border-t border-[var(--border)] md:border-t-0", i > 0 && "md:border-s")}>
+              <div className="flex items-center gap-1.5 truncate text-[12.5px] font-medium text-muted">{i === 0 && <Icon name={icon} className="size-4 text-brand-ink" />}{k}</div>
+              <div className="mt-1.5 truncate text-[22px] font-semibold leading-7 tracking-[-0.03em] tabular md:text-[26px] md:leading-8">{v}</div>
+              {s2 && <div className="mt-0.5 truncate text-[12px] text-subtle">{s2}</div>}
             </div>
           ))}
         </div>
@@ -39,21 +41,27 @@ export function useTab<T extends string>(def: T): [T, (t: T) => void] {
 
 export function Tabs<T extends string>({ value, onChange, tabs, className }: { value: T; onChange: (v: T) => void; tabs: [T, string, number?][]; className?: string }) {
   return (
-    <div className={cn("mb-5 flex gap-1 overflow-x-auto border-b border-[var(--border)] scrollbar-none max-md:fade-x", className)}>
-      {tabs.map(([v, l, n]) => (
-        <button key={v} type="button" onClick={() => onChange(v)} className={cn("relative h-11 shrink-0 px-3.5 text-[14px] font-semibold transition-colors", value === v ? "text-foreground" : "text-muted hover:text-foreground")}>
-          <span className="inline-flex items-center gap-2">{l}{n !== undefined && n > 0 && <span className="rounded-full bg-surface-3 px-1.5 text-[11px] tabular text-muted">{n}</span>}</span>
-          {value === v && <motion.span layoutId="mod-tab" className="absolute inset-x-2 -bottom-px h-[2.5px] rounded-full bg-brand" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-        </button>
-      ))}
+    <div className={cn("mb-5", className)}>
+      <div role="tablist" className="pill-tabs">
+        {tabs.map(([v, l, n]) => {
+          const on = value === v;
+          return (
+            <button key={v} role="tab" aria-selected={on} type="button" onClick={() => onChange(v)} className={cn("relative inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150", on ? "text-brand-fg" : "text-foreground hover:bg-surface")}>
+              {on && <motion.span layoutId="mod-tab" className="absolute inset-0 rounded-full bg-brand shadow-[0_4px_14px_-6px_color-mix(in_oklab,var(--brand)_70%,transparent)]" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+              <span className="relative">{l}</span>
+              {n !== undefined && <span className={cn("relative min-w-[22px] rounded-full px-1.5 text-center text-[11px] font-bold leading-[18px] tabular", on ? "bg-white/90 text-[#062818]" : "bg-foreground text-background")}>{n}</span>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 export function Panel({ title, action, children, className, pad = true }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={cn("rounded-[18px] bg-surface hairline", className)}>
-      {title && <div className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-3.5"><div className="me-auto text-[15px] font-semibold">{title}</div>{action}</div>}
+    <section className={cn("rounded-[16px] border border-[var(--border)] bg-surface shadow-1", className)}>
+      {title && <div className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-3.5"><div className="me-auto text-[14px] font-semibold">{title}</div>{action}</div>}
       <div className={pad ? "p-5" : ""}>{children}</div>
     </section>
   );
@@ -61,13 +69,13 @@ export function Panel({ title, action, children, className, pad = true }: { titl
 
 export function DataTable({ head, rows, onRow, empty = "Nothing here", align, className }: { head: string[]; rows: React.ReactNode[][]; onRow?: (i: number) => void; empty?: string; align?: ("l" | "r")[]; className?: string }) {
   return (
-    <div className={cn("overflow-x-auto rounded-[18px] bg-surface hairline", className)}>
-      <table className="w-full min-w-[720px] text-[13px]">
-        <thead><tr className="border-b border-[var(--border)] text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">{head.map((h, i) => <th key={i} className={cn("px-4 py-3 font-semibold", align?.[i] === "r" ? "text-end" : "text-start")}>{h}</th>)}</tr></thead>
+    <div className={cn("overflow-x-auto rounded-[16px] border border-[var(--border)] bg-surface shadow-1 scrollbar-thin", className)}>
+      <table className="w-full min-w-[720px] text-[13.5px]">
+        <thead><tr className="border-b border-[var(--border)] text-[12.5px] text-muted">{head.map((h, i) => <th key={i} className={cn("px-4 py-3 font-medium", align?.[i] === "r" ? "text-end" : "text-start")}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} onClick={onRow ? () => onRow(i) : undefined} className={cn("border-b border-[var(--border)] last:border-0", onRow && "cursor-pointer hover:bg-surface-2")}>
-              {r.map((c, j) => <td key={j} className={cn("px-4 py-3 align-middle", align?.[j] === "r" && "text-end tabular")}>{c}</td>)}
+            <tr key={i} onClick={onRow ? () => onRow(i) : undefined} className={cn("border-b border-[var(--border)] transition-colors last:border-0", onRow && "cursor-pointer hover:bg-surface-2")}>
+              {r.map((c, j) => <td key={j} className={cn("h-12 px-4 py-2.5 align-middle", align?.[j] === "r" && "text-end tabular")}>{c}</td>)}
             </tr>
           ))}
           {!rows.length && <tr><td colSpan={head.length} className="px-4 py-12 text-center text-muted">{empty}</td></tr>}

@@ -56,7 +56,7 @@ export function Card({ className, children, onClick, as: As = "div" }: { classNa
   return (
     <As
       onClick={onClick}
-      className={cn("rounded-[18px] bg-surface hairline shadow-1", onClick && "cursor-pointer text-start transition-[box-shadow,transform] duration-200 hover:shadow-2 active:scale-[0.995]", className)}
+      className={cn("rounded-[14px] border border-[var(--border)] bg-surface shadow-1", onClick && "cursor-pointer text-start transition-[box-shadow,transform] duration-200 hover:shadow-2 active:scale-[0.995]", className)}
     >
       {children}
     </As>
@@ -91,7 +91,7 @@ const TONE: Record<Tone, string> = {
 };
 export function Badge({ tone = "neutral", children, icon, dot, className }: { tone?: Tone; children: React.ReactNode; icon?: string; dot?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[12px] font-semibold", TONE[tone], className)}>
+    <span className={cn("inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[11.5px] font-medium", TONE[tone], className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" />}
       {icon && <Icon name={icon} className="size-3" />}
       {typeof children === "string" ? children.charAt(0).toUpperCase() + children.slice(1).replace(/-/g, " ") : children}
@@ -156,14 +156,14 @@ export function Photo({ k, alt = "", className, w = 1200, children, overlay }: {
 
 export function Stat({ label, value, sub, icon, tone = "brand", trend, className }: { label: string; value: React.ReactNode; sub?: React.ReactNode; icon?: string; tone?: Tone; trend?: number; className?: string }) {
   return (
-    <div className={cn("min-w-0 rounded-[18px] bg-surface p-4 hairline shadow-1", className)}>
-      <div className="flex items-center gap-2 text-[13px] font-medium text-muted">
-        {icon && <span className={cn("grid size-6 place-items-center rounded-[8px]", TONE[tone])}><Icon name={icon} className="size-3.5" /></span>}
+    <div className={cn("min-w-0 rounded-[14px] border border-[var(--border)] bg-surface p-4 shadow-1", className)}>
+      <div className="flex items-center gap-2 text-[12.5px] font-medium text-muted">
+        {icon && <Icon name={icon} className={cn("size-4", tone === "gold" || tone === "brand" ? "text-brand-ink" : "")} />}
         <span className="line-clamp-2 leading-tight sm:truncate">{label}</span>
       </div>
-      <div className="mt-2 truncate text-[24px] font-semibold leading-7 tracking-[-0.025em] tabular">{value}</div>
+      <div className="mt-1.5 truncate text-[24px] font-semibold leading-8 tracking-[-0.03em] tabular">{value}</div>
       {(sub || trend !== undefined) && (
-        <div className="mt-1 flex items-center gap-1.5 text-[12px] text-muted">
+        <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted">
           {trend !== undefined && <span className={cn("inline-flex items-center font-semibold", trend >= 0 ? "text-success" : "text-danger")}><Icon name={trend >= 0 ? "arrow-up-right" : "trending-down"} className="size-3.5" />{Math.abs(trend).toFixed(1)}%</span>}
           {sub && <span className="truncate">{sub}</span>}
         </div>
@@ -176,15 +176,15 @@ export function Stat({ label, value, sub, icon, tone = "brand", trend, className
 
 export function Segmented<T extends string>({ options, value, onChange, className, size = "md" }: { options: { value: T; label: string; icon?: string; count?: number }[]; value: T; onChange: (v: T) => void; className?: string; size?: "sm" | "md" }) {
   return (
-    <div role="tablist" className={cn("inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-surface-3 p-1 scrollbar-none", className)}>
+    <div role="tablist" className={cn("pill-tabs", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <button key={o.value} role="tab" aria-selected={on} type="button" onClick={() => onChange(o.value)}
-            className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-[background-color,color,box-shadow] duration-200", size === "sm" ? "h-7 px-3 text-[13px]" : "h-8 px-3.5 text-[13px]", on ? "bg-surface text-foreground shadow-1" : "text-muted hover:text-foreground")}>
+            className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,color,box-shadow] duration-150", size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-8 px-3.5 text-[13px]", on ? "bg-brand text-brand-fg shadow-[0_4px_14px_-6px_color-mix(in_oklab,var(--brand)_70%,transparent)]" : "text-foreground hover:bg-surface")}>
             {o.icon && <Icon name={o.icon} className="size-3.5" />}
             {o.label}
-            {o.count !== undefined && <span className={cn("tabular text-[11px]", on ? "text-brand-ink" : "text-subtle")}>{o.count}</span>}
+            {o.count !== undefined && <span className={cn("min-w-[22px] rounded-full px-1.5 text-center text-[11px] font-bold leading-[18px] tabular", on ? "bg-white/90 text-[#062818]" : "bg-foreground text-background")}>{o.count.toLocaleString("en-US")}</span>}
           </button>
         );
       })}
@@ -232,7 +232,7 @@ export function PageHeader({ eyebrow, title, sub, actions, className }: { eyebro
     <div className={cn("mb-5 flex flex-wrap items-end justify-between gap-3", className)}>
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-[13px] font-medium text-muted">{eyebrow}</div>}
-        <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.03em] md:text-[32px]">{title}</h1>
+        <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.032em] md:text-[28px] md:leading-9">{title}</h1>
         {sub && <p className="mt-1.5 max-w-2xl text-[14px] text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -245,7 +245,7 @@ export function Section({ title, action, children, className, sub }: { title: Re
     <section className={cn("mt-7", className)}>
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{title}</h2>
           {sub && <p className="mt-0.5 text-[13px] text-muted">{sub}</p>}
         </div>
         {action}
@@ -295,7 +295,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
   );
 }
 
-export const inputCls = "h-11 w-full rounded-[12px] bg-surface px-3.5 text-[15px] hairline outline-none transition-shadow focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_25%,transparent)]";
+export const inputCls = "h-10 w-full rounded-[10px] border border-[var(--border-strong)] bg-surface px-3 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-subtle hover:border-gray-8 focus:border-brand focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_20%,transparent)]";
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(inputCls, props.className)} />;

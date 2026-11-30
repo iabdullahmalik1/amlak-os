@@ -9,7 +9,7 @@ import { asset, reduced } from "../kit";
 /* ------------------------------------------------------------------------------------------------------------ */
 /** The top layer is the city as it looks; the pointer wipes it away in a soft, fluid trail to show the layer
     Amlak sees underneath. On touch screens the trail draws itself. */
-export function LiquidReveal({ video, poster, children, className }: { video: string; poster: string; children: React.ReactNode; className?: string }) {
+export function LiquidReveal({ video, poster, fallback, children, className }: { video: string; poster: string; fallback?: string; children: React.ReactNode; className?: string }) {
   const host = React.useRef<HTMLDivElement>(null);
   const cv = React.useRef<HTMLCanvasElement>(null);
   const vid = React.useRef<HTMLVideoElement>(null);
@@ -59,14 +59,14 @@ export function LiquidReveal({ video, poster, children, className }: { video: st
     <div ref={host} className={cn("relative overflow-hidden", className)}>
       {/* Underneath: the city as Amlak reads it, every building a record with a value and a title. */}
       <div className="absolute inset-0">
-        <video src={video} poster={poster} autoPlay muted loop playsInline className="size-full object-cover [filter:grayscale(1)_contrast(1.25)_brightness(0.8)]" />
+        <video poster={poster} autoPlay muted loop playsInline className="size-full object-cover [filter:grayscale(1)_contrast(1.25)_brightness(0.8)]"><source src={video} type="video/mp4" />{fallback && <source src={fallback} type="video/mp4" />}</video>
         <div className="absolute inset-0 bg-[#0C653A] mix-blend-color" />
         <div className="absolute inset-0 bg-[linear-gradient(rgb(223_196_43/0.14)_1px,transparent_1px),linear-gradient(90deg,rgb(223_196_43/0.14)_1px,transparent_1px)] bg-[size:48px_48px]" />
         {[["18%", "34%", "MG1 · AED 104.60", "+0.4% today"], ["62%", "26%", "Title verified", "Dubai REST"], ["44%", "62%", "Net yield 4.9%", "Rent paid monthly"], ["76%", "58%", "Escrow at Zand", "AED 2.4M held"], ["28%", "70%", "Pre-approved", "3 bank offers"]].map(([l, t, a, b]) => (
           <div key={a} className="absolute rounded-[10px] border border-[#DFC42B]/40 bg-[#001E20]/80 px-3 py-1.5 font-mono text-[11px] text-[#DFC42B] backdrop-blur" style={{ left: l, top: t }}><div className="font-semibold">{a}</div><div className="text-white/60">{b}</div></div>
         ))}
       </div>
-      <video ref={vid} src={video} poster={poster} autoPlay muted loop playsInline className="hidden" />
+      <video ref={vid} poster={poster} autoPlay muted loop playsInline className="hidden"><source src={video} type="video/mp4" />{fallback && <source src={fallback} type="video/mp4" />}</video>
       <canvas ref={cv} className="absolute inset-0 size-full" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(2_13_10/0.55)_0%,transparent_30%,transparent_60%,rgb(2_13_10/0.92)_100%)]" />
       <div className="relative">{children}</div>
@@ -86,13 +86,15 @@ export function useSectionProgress(ref: React.RefObject<HTMLElement | null>) {
 export function Flythrough({ pages }: { pages: { src: string; label: string }[] }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const p = useSectionProgress(ref);
-  const tilt = useTransform(p, [0, 0.35, 1], [0, 58, 64]);
-  const scale = useTransform(p, [0, 0.35, 1], [1, 0.62, 0.48]);
+  // Phones get a shorter run and a larger stack, so the screen never sits empty while scrolling.
+  const narrow = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+  const tilt = useTransform(p, [0, 0.35, 1], narrow ? [0, 42, 48] : [0, 58, 64]);
+  const scale = useTransform(p, [0, 0.35, 1], narrow ? [1, 0.9, 0.82] : [1, 0.62, 0.48]);
   const lift = useTransform(p, [0, 0.35, 1], ["0%", "6%", "-4%"]);
   return (
-    <div ref={ref} className="relative h-[320vh]">
+    <div ref={ref} className={narrow ? "relative h-[190vh]" : "relative h-[320vh]"}>
       <div className="sticky top-0 flex h-screen items-center justify-center overflow-hidden [perspective:1400px]">
-        <motion.div style={{ rotateX: tilt, scale, y: lift }} className="relative aspect-[16/10] w-[min(1100px,88vw)] [transform-style:preserve-3d]">
+        <motion.div style={{ rotateX: tilt, scale, y: lift }} className="relative aspect-[16/10] w-[min(1100px,94vw)] [transform-style:preserve-3d] md:w-[min(1100px,88vw)]">
           {pages.map((pg, i) => <FlyPage key={pg.src} pg={pg} i={i} n={pages.length} p={p} />)}
         </motion.div>
       </div>
@@ -101,10 +103,12 @@ export function Flythrough({ pages }: { pages: { src: string; label: string }[] 
 }
 
 function FlyPage({ pg, i, n, p }: { pg: { src: string; label: string }; i: number; n: number; p: MotionValue<number> }) {
+  // Each page flies past in turn; the last one stays, so the section ends on a screen.
+  const last = i === n - 1;
   const start = 0.32 + (i / n) * 0.55;
-  const z = useTransform(p, [0, 0.3, start, Math.min(1, start + 0.22)], [-i * 6, -i * 70, -i * 70, 900]);
-  const y = useTransform(p, [0, 0.3, start, Math.min(1, start + 0.22)], [0, i * 34, i * 34, -260]);
-  const o = useTransform(p, [start, Math.min(1, start + 0.22)], [1, 0]);
+  const z = useTransform(p, [0, 0.3, start, Math.min(1, start + 0.22)], [-i * 6, -i * 70, -i * 70, last ? -i * 70 : 900]);
+  const y = useTransform(p, [0, 0.3, start, Math.min(1, start + 0.22)], [0, i * 34, i * 34, last ? i * 34 : -260]);
+  const o = useTransform(p, [start, Math.min(1, start + 0.22)], [1, last ? 1 : 0]);
   return (
     <motion.figure style={{ z, y, opacity: o, zIndex: n - i }} className="absolute inset-0 overflow-hidden rounded-[18px] border border-white/10 bg-[#04130f] shadow-[0_40px_120px_-30px_rgb(0_0_0/0.8)]">
       <img src={pg.src} alt="" loading="lazy" className="size-full object-cover object-top" />
@@ -125,10 +129,11 @@ export function ProductFlip({ steps }: { steps: { word: string; title: string; t
   return (
     <div ref={ref} className="relative h-[300vh]">
       <div className="sticky top-0 grid h-screen items-center gap-10 overflow-hidden px-6 md:grid-cols-2 md:px-16">
+        <div className="absolute start-6 top-24 z-10 md:start-16 md:top-28"><div className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-[#DFC42B]"><span className="tabular opacity-60">04</span><span className="h-px w-10 bg-current opacity-40" />Own and earn</div></div>
         <div className="relative z-10 max-w-[520px]">
           {steps.map((s, i) => (
             <motion.div key={s.word} initial={false} animate={{ opacity: i === k ? 1 : 0, y: i === k ? 0 : i < k ? -30 : 30 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className={cn("absolute inset-x-0 top-1/2 -translate-y-1/2", i === k ? "pointer-events-auto" : "pointer-events-none")}>
-              <div className="text-[13px] font-semibold uppercase tracking-[0.22em] text-[#DFC42B]">0{i + 1} · {s.word}</div>
+              <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#DFC42B]">{steps.map((x, j) => <span key={x.word} className={cn("h-1 rounded-full transition-all", j === i ? "w-6 bg-[#DFC42B]" : "w-2 bg-white/25")} />)}<span className="ms-1">{s.word}</span></div>
               <h3 className="mt-3 text-[clamp(34px,5vw,64px)] font-bold leading-[1.02] tracking-[-0.035em] text-white">{s.title}</h3>
               <p className="mt-4 text-[17px] leading-relaxed text-white/65">{s.text}</p>
             </motion.div>
@@ -191,7 +196,7 @@ export function GenieList({ items }: { items: { title: string; text: string; img
 
 /* ------------------------------------------------------------------------------------------------------------ */
 /** A thin slit opens into a full-screen film as you scroll; words slide away from it. */
-export function ClipReveal({ video, poster, left, right }: { video: string; poster: string; left: string; right: string }) {
+export function ClipReveal({ video, poster, fallback, left, right }: { video: string; poster: string; fallback?: string; left: string; right: string }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const p = useSectionProgress(ref);
   const inset = useTransform(p, [0, 0.6], ["inset(46% 42% 46% 42% round 999px)", "inset(0% 0% 0% 0% round 0px)"]);
@@ -203,7 +208,7 @@ export function ClipReveal({ video, poster, left, right }: { video: string; post
     <div ref={ref} className="relative h-[260vh]">
       <div className="sticky top-0 h-screen overflow-hidden">
         <motion.div style={{ clipPath: inset }} className="absolute inset-0">
-          <video src={video} poster={poster} autoPlay muted loop playsInline className="size-full object-cover" />
+          <video poster={poster} autoPlay muted loop playsInline className="size-full object-cover"><source src={video} type="video/mp4" />{fallback && <source src={fallback} type="video/mp4" />}</video>
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,rgb(2_13_10/0.85))]" />
         </motion.div>
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-[18vw] text-[clamp(40px,8vw,128px)] font-bold tracking-[-0.045em] text-white">

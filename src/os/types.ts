@@ -524,8 +524,15 @@ export interface Message {
   from: ID;
   text: string;
   at: ISODate;
-  kind?: "text" | "file" | "system";
+  kind?: "text" | "file" | "system" | "image" | "voice" | "call";
   file?: { name: string; size: string };
+  /** Image or voice note as a data address, kept with the message so it travels between tabs and devices. */
+  media?: string;
+  /** Voice note length in seconds, with a waveform of 32 bars from 0 to 1. */
+  duration?: number;
+  wave?: number[];
+  replyTo?: ID;
+  call?: { video: boolean; secs: number; missed?: boolean; ai?: boolean };
   icon?: string;
   reactions?: Record<string, ID[]>;
   readBy: ID[];

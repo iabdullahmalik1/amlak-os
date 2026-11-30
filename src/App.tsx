@@ -1,4 +1,5 @@
 import * as React from "react";
+import { LiveLayer } from "@/chat/call";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, useRole, usePersona, resumeAuto } from "@/os/store";
 import { useRoute, go } from "@/lib/router";
@@ -59,6 +60,7 @@ export function App() {
           <MobileApp mobile={mobile} chrome={signedIn} screen={signedIn ? (Screen ? <Screen param={route.param} query={route.query} /> : null) : <SignIn key={me.id} />} />
         </PhoneStage>
         <RoleTransition />
+        {signedIn && <LiveLayer portal="app-portal" />}
         {boot === "intro" && <StartScreen onPlatform={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
       </Presenter>
     );
@@ -76,6 +78,7 @@ export function App() {
         </AnimatePresence>
       </WorkspaceShell>
       <RoleTransition />
+      <LiveLayer portal="frame-portal" />
       {boot === "intro" && <StartScreen onPlatform={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
     </Presenter>
   );

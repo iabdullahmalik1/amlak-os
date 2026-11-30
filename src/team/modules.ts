@@ -1,6 +1,7 @@
 /* Every business module of the team console, loaded together as one chunk. */
 export { KycModule } from "./kyc";
 export { CareInbox } from "./care";
+export { Crm } from "./crm";
 export { Integrations } from "./integrations";
 export { Tokenization } from "./tokenization";
 export { Markets, LiquidityProvider } from "./markets";

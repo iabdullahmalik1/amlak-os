@@ -9,6 +9,7 @@ import { usePresence } from "@/lib/live";
 import { Composer, Thread, useInbox } from "@/chat/thread";
 import { FLAG } from "@/lib/kyc-countries";
 import { ModuleHeader, Pairs } from "./ui";
+import { CallButtons } from "@/chat/call";
 
 /* Amlak Care: every customer conversation in one inbox, answered live by the team. */
 
@@ -59,7 +60,8 @@ export function CareInbox({ param }: { param?: string }) {
             <div className="flex h-[60px] shrink-0 items-center gap-3 border-b border-[var(--border)] px-4">
               <Avatar person={customer} size={36} />
               <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-semibold">{customer?.name}</div><div className="truncate text-[12px] text-muted">{customer?.email} · replying as Amlak Care</div></div>
-              <button type="button" onClick={() => go("o.customers")} className="h-8 rounded-full bg-surface-3 px-3 text-[12px] font-semibold">KYC file</button>
+              <CallButtons personId={customer?.id} chatId={chat.id} />
+              <button type="button" onClick={() => go("o.crm", customer?.id)} className="h-8 rounded-full bg-surface-3 px-3 text-[12px] font-semibold">Customer 360</button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 scrollbar-thin"><div className="mx-auto max-w-[720px]"><Thread chatId={chat.id} me={CARE_ID} /></div></div>
             <div className="shrink-0 border-t border-[var(--border)] p-3"><Composer chat={chat} me={CARE_ID} placeholder={`Reply to ${customer?.name.split(" ")[0] ?? ""}`} quick={[["Greeting", `Hi ${customer?.name.split(" ")[0] ?? ""} 👋 Thanks for your message, I'm looking into it now.`], ["Deposit times", "Card and Apple Pay arrive at once, UAE transfers in minutes, international transfers in one business day."], ["Verified", "Your account is verified 🎉 You can add money and invest now."], ["Need a document", "Could you upload a bank statement under three months that shows your address? You can do it from Account."]]} /></div>

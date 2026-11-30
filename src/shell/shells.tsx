@@ -4,7 +4,10 @@ import { useOS, usePersona, useRole } from "@/os/store";
 import { useRoute, go } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
-import { Avatar, OrgLogo, Sheet } from "@/ui/kit";
+import { Avatar, Sheet } from "@/ui/kit";
+import { Backdrop } from "@/ui/backdrop";
+import { AccountChip, Rail, RailTopbar } from "./rail";
+import { Copilot, useCopilotKey } from "@/team/copilot";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
 import { Notifications, SearchPalette, useBadge, useCommandK } from "./common";
 import { RoleList, RoleMark, switchRole, useIsMobile } from "./presenter";
@@ -133,127 +136,54 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const role = useRole();
   const route = useRoute();
+  const me = usePersona();
+  const org = useOS((s) => s.orgs.find((o) => o.id === me.orgId));
   const [mobileNav, setMobileNav] = React.useState(false);
   const [search, setSearch] = React.useState(false);
+  const [ai, setAi] = React.useState(false);
+  const [switching, setSwitching] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState(false);
   useCommandK(React.useCallback(() => setSearch(true), []));
+  useCopilotKey(React.useCallback(() => setAi(true), []));
   const scroller = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => { scroller.current?.scrollTo({ top: 0 }); setMobileNav(false); }, [route.screen, route.param]);
+  const isActive = (n: NavItem) => route.screen === n.id || (route.screen === "case" && n.id.endsWith("journeys"));
+  const sub = role.group === "amlak" ? "Operator console" : role.group === "government" ? "Supervisory view" : "Partner workspace";
+  const orgCard = org && role.group !== "amlak" ? { name: org.name, sub: org.licence ?? org.what, logo: org.logo, color: org.color, short: org.short } : undefined;
+  const rail = (c: boolean, toggle?: () => void) => <Rail nav={role.nav} role={role} product={role.product} sub={sub} collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} org={orgCard} isActive={isActive} />;
 
   return (
-    <div className="flex h-full">
-      <aside className={cn("relative hidden h-full shrink-0 flex-col bg-deep text-white transition-[width] duration-300 lg:flex", collapsed ? "w-[76px]" : "w-[268px]")}>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_40%_at_0%_0%,rgb(12_101_58/0.45),transparent_70%)]" />
-        <SideNav role={role} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+    <div className="relative flex h-full">
+      <aside className={cn("night-rail relative hidden h-full shrink-0 border-e border-white/[0.05] transition-[width] duration-300 ease-[var(--ease-standard)] lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>
+        {rail(collapsed, () => setCollapsed((c) => !c))}
       </aside>
-      <Sheet open={mobileNav} onOpenChange={setMobileNav} title={role.product} sub={role.label}>
-        <div className="-mx-5 -mb-5 bg-deep pb-5 text-white"><SideNav role={role} collapsed={false} mobile /></div>
-      </Sheet>
+      <AnimatePresence>
+        {mobileNav && (
+          <>
+            <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMobileNav(false)} />
+            <motion.aside key="r" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }} className="night-rail fixed inset-y-0 start-0 z-50 flex w-[288px] max-w-[85vw] flex-col shadow-3 lg:hidden">{rail(false)}</motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onMenu={() => setMobileNav(true)} onSearch={() => setSearch(true)} />
-        <div ref={scroller} id="scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin">
-          <main className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-5 md:px-6 md:pt-6 lg:px-8 lg:pb-16">{children}</main>
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <Backdrop />
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+          <RailTopbar onMenu={() => setMobileNav(true)} onSearch={() => setSearch(true)} onToggle={() => setCollapsed((c) => !c)} title={role.product}
+            right={<button type="button" onClick={() => setSwitching(true)} className="me-1 inline-flex h-9 items-center gap-2 rounded-full bg-surface-3 ps-1 pe-3 text-[13px] font-semibold md:hidden"><RoleMark role={role} size={28} /> Switch</button>}
+            account={<AccountChip sub={role.label} />} />
+          <div ref={scroller} id="scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin">
+            <main className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-5 md:px-6 md:pt-6 lg:px-8 lg:pb-16">{children}</main>
+          </div>
         </div>
         <WorkspaceTabs role={role} onMore={() => setMobileNav(true)} />
       </div>
       <SearchPalette open={search} onOpenChange={setSearch} />
-    </div>
-  );
-}
-
-function SideNav({ role, collapsed, onToggle, mobile }: { role: RoleDef; collapsed: boolean; onToggle?: () => void; mobile?: boolean }) {
-  const route = useRoute();
-  const me = usePersona();
-  const org = useOS((s) => s.orgs.find((o) => o.id === me.orgId));
-  let section = "";
-  return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      {!mobile && (
-        <div className={cn("flex h-[64px] shrink-0 items-center gap-2.5 px-5", collapsed && "justify-center px-0")}>
-          <AmlakTile size={30} />
-          {!collapsed && (
-            <span className="min-w-0 leading-none">
-              <span className="block truncate text-[16px] font-bold tracking-[-0.02em]">{role.product}</span>
-              <span className="mt-1 block text-[11px] font-medium uppercase tracking-[0.1em] text-white/45">{role.group === "amlak" ? "Operator console" : role.group === "government" ? "Read only, with sign-off" : "Connected to Amlak OS"}</span>
-            </span>
-          )}
-        </div>
-      )}
-      {!collapsed && org && role.group !== "amlak" && (
-        <div className="mx-3 mb-2 flex items-center gap-2.5 rounded-[14px] bg-white/[0.05] p-2.5 ring-1 ring-white/[0.06]">
-          <OrgLogo org={org} size={32} />
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[13px] font-semibold">{org.name}</span>
-            <span className="block truncate text-[11px] text-white/50">{org.licence ?? org.what}</span>
-          </span>
-        </div>
-      )}
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-none">
-        {role.nav.map((n) => {
-          const head = n.section && n.section !== section && !collapsed ? (section = n.section) : null;
-          const on = route.screen === n.id || (route.screen === "case" && n.id.endsWith("journeys"));
-          return (
-            <React.Fragment key={n.id}>
-              {head && <div className="px-3 pb-1.5 pt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">{head}</div>}
-              <NavButton item={n} role={role} on={on} collapsed={collapsed} />
-            </React.Fragment>
-          );
-        })}
-      </nav>
-      <div className={cn("shrink-0 border-t border-white/[0.07] p-3", collapsed && "px-2")}>
-        <div className={cn("flex items-center gap-2.5 rounded-[14px] p-1.5", collapsed && "justify-center")}>
-          <Avatar person={me} size={34} />
-          {!collapsed && <span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[13px] font-semibold">{me.name}</span><span className="block truncate text-[11px] text-white/50">{me.title}</span></span>}
-          {onToggle && !collapsed && <button type="button" onClick={onToggle} aria-label="Collapse" className="grid size-8 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><Icon name="panel-left" className="size-4" /></button>}
-        </div>
-        {collapsed && onToggle && <button type="button" onClick={onToggle} aria-label="Expand" className="mx-auto mt-1 grid size-8 place-items-center rounded-full text-white/50 hover:bg-white/10"><Icon name="panel-left" className="size-4" /></button>}
-        {!collapsed && <div className="mt-2 px-1.5"><PoweredByDao height={17} /></div>}
-      </div>
-    </div>
-  );
-}
-
-function NavButton({ item, role, on, collapsed }: { item: NavItem; role: RoleDef; on: boolean; collapsed: boolean }) {
-  const count = useBadge(item, role);
-  return (
-    <button type="button" onClick={() => go(item.id)} title={collapsed ? item.label : undefined}
-      className={cn("relative mb-0.5 flex h-10 w-full items-center gap-3 rounded-[12px] px-3 text-start text-[14px] font-medium transition-colors", collapsed && "justify-center px-0", on ? "bg-white/[0.1] text-white" : "text-white/65 hover:bg-white/[0.05] hover:text-white")}>
-      {on && <motion.span layoutId="wnav" className="absolute left-0 top-2 h-6 w-[3px] rounded-full bg-[#DFC42B]" transition={{ type: "spring", bounce: 0.2, duration: 0.4 }} />}
-      <Icon name={item.icon} className={cn("size-[18px] shrink-0", on && "text-[#ead567]")} />
-      {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
-      {count > 0 && (collapsed ? <span className="absolute right-2 top-2 size-2 rounded-full bg-[#DFC42B]" /> : <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#DFC42B] px-1.5 text-[11px] font-bold text-deep tabular">{count}</span>)}
-    </button>
-  );
-}
-
-function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
-  const role = useRole();
-  const me = usePersona();
-  const theme = useOS((s) => s.theme);
-  const setTheme = useOS((s) => s.setTheme);
-  const [switching, setSwitching] = React.useState(false);
-  return (
-    <header className="glass z-20 flex h-[60px] shrink-0 items-center gap-2 border-b border-[var(--border)] px-3 md:px-5">
-      <button type="button" onClick={onMenu} aria-label="Menu" className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-3 lg:hidden"><Icon name="layout-grid" className="size-[18px]" /></button>
-      <span className="flex items-center gap-2 lg:hidden"><AmlakTile size={24} /><span className="text-[15px] font-bold tracking-[-0.02em]">{role.product}</span></span>
-      <button type="button" onClick={onSearch} className="hidden h-9 w-[min(380px,40vw)] items-center gap-2 rounded-full bg-surface-3 px-3.5 text-[14px] text-subtle transition-colors hover:text-muted lg:flex">
-        <Icon name="search" className="size-4" /> Search screens, homes and journeys <kbd className="ms-auto rounded bg-surface px-1.5 text-[11px] text-muted">⌘K</kbd>
-      </button>
-      <div className="ms-auto flex items-center gap-1">
-        <button type="button" onClick={() => setSwitching(true)} className="me-1 inline-flex h-9 items-center gap-2 rounded-full bg-surface-3 ps-1 pe-3 text-[13px] font-semibold md:hidden"><RoleMark role={role} size={28} /> Switch</button>
-        <button type="button" onClick={onSearch} aria-label="Search" className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-3 lg:hidden"><Icon name="search" className="size-[18px]" /></button>
-        <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Appearance" className="hidden size-9 place-items-center rounded-full text-muted hover:bg-surface-3 hover:text-foreground md:grid"><Icon name={theme === "dark" ? "sun" : "moon"} className="size-[18px]" /></button>
-        <Notifications />
-        <div className="ms-1 hidden items-center gap-2.5 ps-1 md:flex">
-          <Avatar person={me} size={34} />
-          <span className="hidden leading-tight xl:block"><span className="block text-[13px] font-semibold">{me.name}</span><span className="block text-[12px] text-muted">{role.label}</span></span>
-        </div>
-      </div>
+      <Copilot open={ai} onClose={() => setAi(false)} />
       <Sheet open={switching} onOpenChange={setSwitching} title="View as" sub="Choose any stakeholder of Amlak OS">
         <RoleList onPick={(k) => { setSwitching(false); switchRole(k); }} />
       </Sheet>
-    </header>
+    </div>
   );
 }
 

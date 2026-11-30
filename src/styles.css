@@ -1,30 +1,29 @@
 /*
-  Amlak OS v2: design direction
+  Amlak OS v5: design direction, matched to the Fasset Infinity console and set in Amlak colours
   ---------------------------------------------------------------------------
-  Type:     The Apple system sans: SF Pro on Apple devices, Segoe UI Variable on Windows, Roboto on Android.
-            System fonts are hinted for each screen, so text stays sharp. Arabic uses SF Arabic or Segoe UI,
-            with IBM Plex Sans Arabic as the fallback. References use the system monospace.
-  Colour:   Amlak Green #0C653A carries the brand, Amlak Gold #DFC42B is the single accent,
-            deep green #001E20 for the presenter frame and dark surfaces. Neutrals follow the
-            Apple grey ramp, tinted a touch toward green so the brand sits naturally on it.
-  Shape:    10px controls, 16px cards, 22px panels, pill primary buttons. Concentric radii.
-  Depth:    Surface tiers first (background, card, raised), then three soft shadows.
-  Material: Translucent bars with backdrop blur, as on iOS and macOS.
-  Motion:   Material 3 easing tokens. State 150ms, enter 250ms, panels 400ms.
-  Living:   One aurora band behind the splash and the hero cards, tinted green and gold.
+  Type:     DM Sans (variable, optical sizes) for every screen, 14px base, headings tracked in at -0.025em,
+            tabular figures in data. DM Mono for references, hashes and amounts in tables. Noto Kufi Arabic
+            for Arabic. One family, used with weight and size for hierarchy.
+  Icons:    Lucide line icons on a 24px grid (2px stroke in controls, 1.75 at feature size), as in Fasset Infinity.
+  Colour:   Dark first. A deep green-black canvas from Amlak's logo green, Amlak Gold as the single brand hue
+            (fills carry Amlak Green text), sage neutrals. The navigation rail is a night panel in both themes.
+            In light appearance the brand hue is Amlak Green with white text.
+  Shape:    8px controls, 14px cards, 18px panels, 22px frame, pill buttons and pill tabs.
+  Motion:   Material 3 easing tokens. State 150ms, enter 250ms, panels 400ms. Reduced motion respected.
+  Motif:    Small gold glints that twinkle over a faint grid and a slow glow, the living backdrop of every console.
 */
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
-@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
-@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
-@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "@fontsource-variable/dm-sans/standard.css";
+@import "@fontsource/dm-mono/400.css";
+@import "@fontsource/dm-mono/500.css";
+@import "@fontsource-variable/noto-kufi-arabic/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, "IBM Plex Sans Arabic", sans-serif;
-  --font-ar: -apple-system, BlinkMacSystemFont, "SF Arabic", "Segoe UI Variable Text", "Segoe UI", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --font-code: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", "Segoe UI Mono", Consolas, Menlo, monospace;
+  --font-ui: "DM Sans Variable", "Noto Kufi Arabic Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-ar: "Noto Kufi Arabic Variable", "DM Sans Variable", "Segoe UI", system-ui, sans-serif;
+  --font-code: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* brand */
   --amlak-green: #0c653a;
@@ -33,60 +32,71 @@
   --amlak-gold: #dfc42b;
   --amlak-lime: #d8cc20;
   --amlak-yellow: #fde428;
+  --frame: #dfc42b;
 
   --brand: #0c653a;
   --brand-hover: #0a5530;
   --brand-fg: #ffffff;
-  --brand-soft: #e7f0eb;
+  --brand-soft: #e2f0e8;
   --brand-ink: #0c653a;
   --gold: #c7a90f;
   --gold-soft: #f7f3cf;
-  --gold-ink: #7a6608;
+  --gold-ink: #6e5c06;
 
-  /* Apple grey ramp, leaning green */
-  --gray-1: #fbfbfc;
-  --gray-2: #f5f5f7;
-  --gray-3: #efeff2;
-  --gray-4: #e8e8ed;
-  --gray-5: #dedee3;
-  --gray-6: #d2d2d7;
-  --gray-7: #c7c7cc;
-  --gray-8: #aeaeb2;
-  --gray-9: #8e8e93;
-  --gray-10: #76767c;
-  --gray-11: #6e6e73;
-  --gray-12: #1d1d1f;
+  /* sage neutrals */
+  --gray-1: #fbfcfb;
+  --gray-2: #f5f8f6;
+  --gray-3: #eef2ef;
+  --gray-4: #e6ebe7;
+  --gray-5: #dde3df;
+  --gray-6: #d2d9d4;
+  --gray-7: #c3cbc5;
+  --gray-8: #a8b1aa;
+  --gray-9: #7f8981;
+  --gray-10: #6f7871;
+  --gray-11: #4e5852;
+  --gray-12: #04140d;
 
-  --background: #f5f5f7;
-  --foreground: #1d1d1f;
+  /* night rail, the same in both appearances */
+  --night-1: #010a07;
+  --night-2: #04110c;
+  --night-3: #0a1a13;
+  --night-4: #12251c;
+  --night-line: rgb(255 255 255 / 0.07);
+  --night-text: #c8d1cb;
+  --night-muted: #7d8a82;
+  --night-brand: #e9cf33;
+
+  --background: #f4f7f5;
+  --foreground: #04140d;
   --surface: #ffffff;
-  --surface-2: #fafafb;
-  --surface-3: #f2f2f5;
-  --muted: #6e6e73;
-  --subtle: #8e8e93;
-  --border: rgb(0 0 0 / 0.08);
-  --border-strong: rgb(0 0 0 / 0.14);
+  --surface-2: #f8faf9;
+  --surface-3: #eef2ef;
+  --muted: #4e5852;
+  --subtle: #7b847e;
+  --border: #e1e7e3;
+  --border-strong: #cbd3cd;
   --ring: #0c653a;
 
-  --success: #1f8a4c;
-  --success-soft: #e4f4ea;
-  --warning: #b26a00;
-  --warning-soft: #fff2db;
-  --danger: #d1343b;
-  --danger-soft: #fde8e8;
-  --info: #0a6ad6;
-  --info-soft: #e5f0fd;
+  --success: #0f8a5c;
+  --success-soft: #e1f5ec;
+  --warning: #a8670c;
+  --warning-soft: #fdf1dc;
+  --danger: #cc3333;
+  --danger-soft: #fbe8e8;
+  --info: #1f6f8b;
+  --info-soft: #e3f1f5;
 
   --chart-1: #0c653a;
-  --chart-2: #dfc42b;
-  --chart-3: #3a8f6a;
+  --chart-2: #c7a90f;
+  --chart-3: #1b8f7f;
   --chart-4: #7fb89a;
   --chart-5: #005a50;
-  --chart-6: #b9a224;
+  --chart-6: #9aa39c;
 
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.03);
-  --shadow-2: 0 10px 30px -12px rgb(0 30 32 / 0.18), 0 2px 6px -2px rgb(0 30 32 / 0.06);
-  --shadow-3: 0 30px 80px -20px rgb(0 30 32 / 0.35), 0 10px 24px -10px rgb(0 30 32 / 0.15);
+  --shadow-1: 0 1px 2px rgb(0 20 10 / 0.05), 0 1px 1px rgb(0 20 10 / 0.03);
+  --shadow-2: 0 8px 24px -8px rgb(0 20 10 / 0.14), 0 2px 6px -2px rgb(0 20 10 / 0.06);
+  --shadow-3: 0 28px 64px -14px rgb(0 20 10 / 0.3), 0 8px 20px -8px rgb(0 20 10 / 0.12);
 
   --bar: rgb(255 255 255 / 0.86);
   --tabbar: rgb(255 255 255 / 0.95);
@@ -98,60 +108,60 @@
 }
 
 .dark {
-  --brand: #1fa463;
-  --brand-hover: #26b971;
-  --brand-fg: #ffffff;
-  --brand-soft: #0d2a1f;
-  --brand-ink: #4fd18e;
-  --gold: #e2c93a;
-  --gold-soft: #2b260a;
-  --gold-ink: #ead567;
+  --brand: #e5cb2e;
+  --brand-hover: #f0d73f;
+  --brand-fg: #062818;
+  --brand-soft: #1b2410;
+  --brand-ink: #ecd458;
+  --gold: #e5cb2e;
+  --gold-soft: #262109;
+  --gold-ink: #ecd458;
 
-  --gray-1: #0b0f0e;
-  --gray-2: #111615;
-  --gray-3: #161c1b;
-  --gray-4: #1c2321;
-  --gray-5: #232b29;
-  --gray-6: #2c3533;
-  --gray-7: #39433f;
-  --gray-8: #4f5a56;
-  --gray-9: #6d7874;
-  --gray-10: #86908c;
-  --gray-11: #a3ada9;
-  --gray-12: #f2f4f3;
+  --gray-1: #030d09;
+  --gray-2: #08140f;
+  --gray-3: #0e1b15;
+  --gray-4: #14231c;
+  --gray-5: #1a2b23;
+  --gray-6: #24362d;
+  --gray-7: #304439;
+  --gray-8: #45594d;
+  --gray-9: #67766d;
+  --gray-10: #7b877f;
+  --gray-11: #aab4ad;
+  --gray-12: #f1f5f2;
 
-  --background: #040c0b;
-  --foreground: #eef3f1;
-  --surface: #0b1614;
-  --surface-2: #0f1c19;
-  --surface-3: #15241f;
-  --muted: #a3ada9;
-  --subtle: #7c8783;
-  --border: rgb(255 255 255 / 0.075);
-  --border-strong: rgb(255 255 255 / 0.13);
-  --ring: #4fd18e;
+  --background: #010c08;
+  --foreground: #f1f5f2;
+  --surface: #07140e;
+  --surface-2: #0b1a13;
+  --surface-3: #12231b;
+  --muted: #aab4ad;
+  --subtle: #7b877f;
+  --border: #1a2b22;
+  --border-strong: #26392f;
+  --ring: #ecd458;
 
-  --success: #46c27e;
-  --success-soft: #0f2a1c;
-  --warning: #f0b14a;
-  --warning-soft: #2d220c;
-  --danger: #ff6b6f;
-  --danger-soft: #341516;
-  --info: #6aa8ff;
-  --info-soft: #11223a;
+  --success: #3fd49a;
+  --success-soft: #0c2a1e;
+  --warning: #f0b45a;
+  --warning-soft: #2e2311;
+  --danger: #ff6b6b;
+  --danger-soft: #361515;
+  --info: #5fc7d9;
+  --info-soft: #0f2a30;
 
-  --chart-1: #2fa36b;
-  --chart-2: #e2c93a;
-  --chart-3: #5cc994;
+  --chart-1: #e5cb2e;
+  --chart-2: #3fd49a;
+  --chart-3: #2fb3a0;
   --chart-4: #9fd9bb;
-  --chart-5: #1b7f73;
-  --chart-6: #c9b445;
+  --chart-5: #c9a227;
+  --chart-6: #6f7d74;
 
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-2: 0 12px 30px -12px rgb(0 0 0 / 0.7);
+  --shadow-2: 0 10px 28px -10px rgb(0 0 0 / 0.7);
   --shadow-3: 0 30px 80px -16px rgb(0 0 0 / 0.85);
-  --bar: rgb(6 16 14 / 0.86);
-  --tabbar: rgb(6 16 14 / 0.95);
+  --bar: rgb(1 12 8 / 0.86);
+  --tabbar: rgb(1 12 8 / 0.95);
   color-scheme: dark;
 }
 
@@ -198,6 +208,20 @@
   --color-gray-9: var(--gray-9);
   --color-gray-11: var(--gray-11);
   --color-gray-12: var(--gray-12);
+  --color-gray-7: var(--gray-7);
+  --color-gray-10: var(--gray-10);
+  --color-night-1: var(--night-1);
+  --color-night-2: var(--night-2);
+  --color-night-3: var(--night-3);
+  --color-night-4: var(--night-4);
+  --color-night-line: var(--night-line);
+  --color-night-text: var(--night-text);
+  --color-night-muted: var(--night-muted);
+  --color-night-brand: var(--night-brand);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --shadow-1: var(--shadow-1);
   --shadow-2: var(--shadow-2);
   --shadow-3: var(--shadow-3);
@@ -212,8 +236,9 @@
     margin: 0;
     font-family: var(--font-ui);
     font-size: 14px;
-    line-height: 1.45;
-    background: #020a09;
+    line-height: 1.5;
+    font-optical-sizing: auto;
+    background: #010c08;
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -224,7 +249,8 @@
   [dir="rtl"] body, [dir="rtl"] { font-family: var(--font-ar); }
   [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4 { letter-spacing: 0; }
   [dir="rtl"] .tabular, [dir="rtl"] .font-mono { font-family: var(--font-ui); }
-  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.015em; }
+  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.025em; }
+  table, input[type="number"], output, time { font-variant-numeric: tabular-nums; }
   p { text-wrap: pretty; }
   button, [role="button"], a { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   /* Press feedback on every control: a quick sink while held, released on a spring-like curve. */
@@ -257,12 +283,12 @@
 }
 
 /* Living backdrop behind the workspaces: night green, a slow gold and green glow, a faint grid. */
-.app-backdrop { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.app-backdrop { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--background); }
 .app-backdrop::before { content: ""; position: absolute; inset: -20%;
   background:
-    radial-gradient(34% 38% at 82% 0%, color-mix(in oklab, var(--brand) 13%, transparent), transparent 70%),
-    radial-gradient(26% 30% at 6% 100%, rgb(223 196 43 / 0.06), transparent 70%),
-    radial-gradient(40% 28% at 45% 110%, color-mix(in oklab, var(--brand) 7%, transparent), transparent 70%);
+    radial-gradient(38% 42% at 80% -2%, color-mix(in oklab, var(--amlak-gold) 13%, transparent), transparent 70%),
+    radial-gradient(34% 38% at 6% 100%, rgb(12 101 58 / 0.22), transparent 70%),
+    radial-gradient(60% 36% at 45% 112%, color-mix(in oklab, var(--amlak-gold) 6%, transparent), transparent 70%);
   animation: backdrop-drift 46s ease-in-out infinite alternate; }
 .app-backdrop::after { content: ""; position: absolute; inset: 0;
   background-image: linear-gradient(to right, color-mix(in oklab, var(--foreground) 2.5%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 2.5%, transparent) 1px, transparent 1px);
@@ -304,11 +330,33 @@
 .ping-soft { animation: ping-soft 1.6s var(--ease-standard) infinite; }
 .flow-dash { stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
 
-/* Presenter frame */
+/* Presenter: the Amlak OS bar and the framed platform, as in Fasset Infinity */
 .presenter-canvas { background:
-  radial-gradient(1100px 520px at 12% -12%, rgb(12 101 58 / 0.30), transparent 60%),
-  radial-gradient(800px 420px at 100% 0%, rgb(223 196 43 / 0.08), transparent 60%),
-  #020a09; }
+  radial-gradient(80% 60% at 50% -10%, color-mix(in oklab, var(--frame) 8%, transparent), transparent 60%),
+  radial-gradient(60% 50% at 0% 110%, rgb(12 101 58 / 0.22), transparent 60%),
+  #010805;
+  box-shadow: inset 0 0 0 1px rgb(223 196 43 / 0.18); }
+.presenter-frame { border: 1.5px solid var(--frame);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--frame) 7%, transparent), 0 30px 90px -40px color-mix(in oklab, var(--frame) 45%, transparent);
+  transition: border-radius 300ms var(--ease-standard), border-width 300ms var(--ease-standard); }
+
+/* Text on a brand fill follows --brand-fg, so the gold of the dark appearance carries Amlak Green text. */
+.bg-brand.text-white, .bg-brand .text-white, .bg-brand > .text-white, .ai-gradient.text-white { color: var(--brand-fg); }
+.dark .bg-brand.text-white svg, .dark .bg-brand .text-white svg { color: var(--brand-fg); }
+
+/* Night rail */
+.night-rail { background: var(--night-2); color: var(--night-text);
+  background-image: radial-gradient(120% 40% at 0% 0%, color-mix(in oklab, var(--night-brand) 8%, transparent), transparent 70%); }
+
+/* Gold glints: tiny four-point sparkles that twinkle slowly over the backdrop. */
+.glints { position: absolute; inset: 0; pointer-events: none; color: color-mix(in oklab, var(--amlak-gold) 75%, white); }
+.glints > svg { position: absolute; animation: glint var(--tw-dur, 6s) ease-in-out infinite; animation-delay: var(--tw-delay, 0s); will-change: opacity, transform; }
+:root:not(.dark) .glints { opacity: 0.55; color: var(--amlak-green); }
+@keyframes glint { 0%, 100% { opacity: var(--tw-lo, 0.12); transform: scale(0.8); } 50% { opacity: var(--tw-hi, 0.75); transform: scale(1); } }
+
+/* Pill tabs with counts, the active one filled */
+.pill-tabs { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; overflow-x: auto; border-radius: 999px; background: var(--surface-3); padding: 4px; scrollbar-width: none; }
+.pill-tabs::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

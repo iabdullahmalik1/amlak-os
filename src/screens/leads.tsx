@@ -2,6 +2,7 @@ import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { Composer, Thread } from "@/chat/thread";
+import { CallButtons } from "@/chat/call";
 import { usePresence, useTyping } from "@/lib/live";
 import { useOS, usePersona, useRole } from "@/os/store";
 import type { Lead, LeadStage, Listing, Person, Property } from "@/os/types";
@@ -129,7 +130,7 @@ function Conversation({ r, onBack }: { r: Row; onBack: () => void }) {
         <Avatar person={r.person} size={36} />
         <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-semibold">{r.person?.name}</div><div className="truncate text-[12px] text-muted">{typing.length ? <span className="font-medium text-brand-ink">typing…</span> : <>{r.person?.residency === "overseas" ? r.person.city : "Dubai"} · {r.l.source}</>}</div></div>
         <Badge tone={TONE[r.l.stage]}>{r.l.stage}</Badge>
-        <button type="button" onClick={() => toast("Calling through Amlak, both numbers masked")} className="grid size-9 place-items-center rounded-full hover:bg-surface-3" aria-label="Call"><Icon name="phone" className="size-[18px]" /></button>
+        <CallButtons personId={r.person?.id} chatId={r.chatId} />
         <button type="button" onClick={() => setProfile(!profile)} className="grid size-9 place-items-center rounded-full hover:bg-surface-3 2xl:hidden" aria-label="Details"><Icon name="panel-left" className="size-[18px] rotate-180" /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 scrollbar-thin" style={{ backgroundImage: "radial-gradient(color-mix(in oklab, var(--foreground) 4%, transparent) 1px, transparent 1px)", backgroundSize: "18px 18px" }}>

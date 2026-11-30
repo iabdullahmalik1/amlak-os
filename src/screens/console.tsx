@@ -553,7 +553,7 @@ export function Customers() {
         <Table head={["Customer", "Segment", "Residency", "Verified with", "Risk", "KYC", ""]}>
           {list.map((p) => (
             <tr key={p.id}>
-              <td><div className="flex items-center gap-3"><Avatar person={p} size={30} /><div><div className="font-semibold">{p.name}</div><div className="text-[12px] text-muted">{p.email}</div></div></div></td>
+              <td><button type="button" onClick={() => go("o.crm", p.id)} className="flex items-center gap-3 text-start"><Avatar person={p} size={30} /><div><div className="font-semibold hover:text-brand-ink">{p.name}</div><div className="text-[12px] text-muted">{p.email}</div></div></button></td>
               <td>{p.segment}</td>
               <td>{p.residency === "overseas" ? `Overseas, ${p.city}` : "UAE"}</td>
               <td className="text-muted">{p.uaePass ? "UAE Pass" : "Passport, uqudo"}</td>

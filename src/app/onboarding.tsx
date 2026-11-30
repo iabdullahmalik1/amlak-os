@@ -108,11 +108,12 @@ function About({ d, patch }: P) {
   const country = d.country ?? "AE";
   return (
     <>
+      <QuickFill d={d} patch={patch} />
       <div className="grid grid-cols-2 gap-3">
         <F label="First name"><input className={input} value={d.firstName ?? ""} onChange={(e) => patch({ firstName: e.target.value })} autoComplete="given-name" /></F>
         <F label="Last name"><input className={input} value={d.lastName ?? ""} onChange={(e) => patch({ lastName: e.target.value })} autoComplete="family-name" /></F>
       </div>
-      <F label="Date of birth" hint="You must be 18 or over."><input type="date" className={input} value={d.dob ?? ""} max={new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10)} onChange={(e) => patch({ dob: e.target.value })} /></F>
+      <F label="Date of birth" hint="You must be 18 or over."><input type="date" autoComplete="bday" className={input} value={d.dob ?? ""} max={new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10)} onChange={(e) => patch({ dob: e.target.value })} /></F>
       <F label="Nationality"><Select value={d.nationality} onChange={(v) => patch({ nationality: v })} options={SIGNUP_COUNTRIES.map(([c, n]) => [c, `${FLAG(c)}  ${n}`])} /></F>
       <F label="Country of residence"><Select value={country} onChange={(v) => patch({ country: v, residency: v === "AE" ? "resident" : "overseas", taxCountry: v })} options={SIGNUP_COUNTRIES.map(([c, n]) => [c, `${FLAG(c)}  ${n}`])} /></F>
       <F label="Mobile number">
@@ -121,6 +122,58 @@ function About({ d, patch }: P) {
           <input className={input} inputMode="tel" autoComplete="tel-national" value={d.phone?.replace(/^\+\d+\s*/, "") ?? ""} onChange={(e) => patch({ phone: `${DIAL[country] ?? "+"} ${e.target.value.replace(/[^\d ]/g, "")}` })} placeholder="50 123 4567" />
         </span>
       </F>
+    </>
+  );
+}
+
+/** Fill the form from a government digital ID (UAE Pass, Nafath, Singpass) or the Amlak profile, with the customer's consent. */
+function QuickFill({ d, patch }: P) {
+  const me = usePersona();
+  const country = d.country ?? "AE";
+  const digital = kycFor(country).ids.find((x) => x.digital)?.digital;
+  const [open, setOpen] = React.useState(false);
+  const [st, setSt] = React.useState<"ask" | "wait" | "ok">("ask");
+  const [from, setFrom] = React.useState<string | null>(null);
+  const complete = !!(d.firstName && d.lastName && d.dob && d.nationality && d.phone);
+  const source = digital?.name ?? "your Amlak profile";
+  const fill = () => {
+    const [first, ...rest] = me.name.split(" ");
+    const nat = SIGNUP_COUNTRIES.find(([, n]) => n.toLowerCase() === (me.nationality ?? "").toLowerCase())?.[0] ?? country;
+    const local = me.phone?.replace(/^\+\d+\s*/, "") ?? "50 412 7781";
+    patch({
+      firstName: d.firstName || first, lastName: d.lastName || rest.join(" "), dob: d.dob || "1989-03-14", nationality: d.nationality || nat, phone: d.phone || `${DIAL[country] ?? "+"} ${local}`,
+      city: d.city || me.city || (country === "AE" ? "Dubai" : undefined),
+      ...(digital ? { idType: digital.name, digitalId: digital.provider, idNumber: country === "AE" ? `784-1989-${String(4000000 + (me.id.length * 7919) % 5000000)}-1` : undefined, idExpiry: "2029-03-13" } : {}),
+    });
+    setFrom(source);
+  };
+  if (from) return <div className="flex items-center gap-2.5 rounded-[14px] bg-success-soft px-4 py-3 text-[14px] text-success"><Icon name="circle-check" className="size-5 shrink-0" /><span className="flex-1">Filled from {from}{digital ? ", identity included" : ""}. Change anything that is not right.</span></div>;
+  if (complete) return null;
+  return (
+    <>
+      <button type="button" onClick={() => { if (digital) { setSt("ask"); setOpen(true); } else fill(); }} className="flex w-full items-center gap-3 rounded-[18px] bg-[#111] p-4 text-start text-white dark:bg-white dark:text-black">
+        <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-white/10 dark:bg-black/10"><Icon name={digital ? "fingerprint" : "wand-sparkles"} className="size-6" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">Fill with {source}</span><span className="block text-[13px] opacity-70">{digital ? "Name, date of birth, nationality, mobile and ID in one step" : "Use the details already on your account"}</span></span>
+        <Icon name="chevron-right" className="size-5 opacity-60 rtl:rotate-180" />
+      </button>
+      <div className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle"><span className="h-px flex-1 bg-[var(--border)]" />or type them<span className="h-px flex-1 bg-[var(--border)]" /></div>
+      {digital && (
+        <AppSheet open={open} onOpenChange={setOpen} title={digital.name}>
+          {st === "ask" ? (
+            <div className="space-y-4 pb-2">
+              <p className="text-[15px] text-muted">{digital.name} will share these details with Amlak to open your account. You can change them before you submit.</p>
+              <div className="rounded-[16px] bg-surface p-4 edge">{["Full name", "Date of birth", "Nationality", "Mobile number", "ID number and expiry"].map((x) => <div key={x} className="flex items-center gap-2 py-1 text-[14px]"><Icon name="check" className="size-4 text-brand-ink" />{x}</div>)}</div>
+              <Btn className="w-full !bg-[#111] text-white dark:!bg-white dark:text-black" icon="fingerprint" onClick={() => { setSt("wait"); setTimeout(() => setSt("ok"), 1800); setTimeout(() => { fill(); setOpen(false); }, 2500); }}>Continue with {digital.name}</Btn>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center py-8 text-center">
+              {st === "wait" ? <span className="size-12 animate-spin rounded-full border-[3px] border-brand border-r-transparent" /> : <span className="grid size-14 place-items-center rounded-full bg-brand text-white"><Icon name="check" className="size-8" /></span>}
+              <div className="mt-4 text-[17px] font-semibold">{st === "wait" ? `Approve the request in ${digital.name}` : "Details received"}</div>
+              <div className="mt-1 text-[14px] text-muted">{st === "wait" ? "We've sent a notification to your phone." : "Filling the form"}</div>
+            </div>
+          )}
+        </AppSheet>
+      )}
     </>
   );
 }

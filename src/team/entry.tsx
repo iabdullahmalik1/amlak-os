@@ -1,7 +1,8 @@
 import * as React from "react";
+import { LiveLayer } from "@/chat/call";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
-import { roleByKey, TEAM_NAV, type NavItem } from "@/os/roles";
+import { roleByKey, TEAM_NAV } from "@/os/roles";
 import { useRoute, go } from "@/lib/router";
 import { useAuth, writeSession, clearSession, readSession } from "@/lib/otp";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,10 @@ import { Avatar } from "@/ui/kit";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
 import { LivingBackground, OpeningScreen } from "@/brand/start";
 import { EmailCodeFlow } from "@/auth/auth";
-import { Notifications, SearchPalette, useBadge, useCommandK } from "@/shell/common";
+import { SearchPalette, useCommandK } from "@/shell/common";
+import { AccountChip, Rail, RailTopbar } from "@/shell/rail";
+import { Backdrop } from "@/ui/backdrop";
+import { Video } from "@/ui/video";
 import { SCREENS } from "@/screens";
 import { AiBrief, Copilot, useCopilotKey } from "./copilot";
 
@@ -51,7 +55,7 @@ function TeamSignIn() {
   };
   return (
     <div className="dark fixed inset-0 overflow-y-auto bg-[#020d0a] text-white">
-      <video src={`${import.meta.env.BASE_URL}video/dubai-hero.mp4`} autoPlay muted loop playsInline className="absolute inset-0 size-full object-cover opacity-25 [filter:saturate(0.6)]" />
+      <Video clip="skyline" lazy={false} className="absolute inset-0 size-full opacity-30 [filter:saturate(0.7)]" />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,#020d0a_30%,rgb(2_13_10/0.6))]" />
       <LivingBackground className="opacity-70" density={60} />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgb(12_101_58/0.35),transparent_60%)]" />
@@ -86,124 +90,84 @@ function ScreenSkeleton() {
   );
 }
 
+const CARE_EXTRA = ["p_care"];
+
 function TeamShell() {
   const route = useRoute();
   const [menu, setMenu] = React.useState(false);
   const [search, setSearch] = React.useState(false);
   const [ai, setAi] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(false);
   useCommandK(() => setSearch(true));
   useCopilotKey(React.useCallback(() => setAi(true), []));
   const ok = !!SCREENS[route.screen] && (TEAM_NAV.some((n) => n.id === route.screen) || route.screen === "case" || route.screen === "property");
   React.useEffect(() => { if (!ok) go("o.home"); }, [ok]);
   React.useEffect(() => setMenu(false), [route.screen]);
   const Screen = ok ? SCREENS[route.screen] : SCREENS["o.home"];
+  const role = roleByKey("osadmin");
+  const title = TEAM_NAV.find((n) => n.id === route.screen)?.label ?? (route.screen === "case" ? "Case" : "");
+  const rail = (c: boolean, toggle?: () => void) => <Rail nav={TEAM_NAV} role={role} product="Amlak OS" sub="Team console" collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} />;
   return (
     <div className="flex h-dvh bg-background text-foreground">
-      <aside className="hidden w-[264px] shrink-0 border-e border-[var(--border)] bg-surface-2 lg:flex lg:flex-col"><Rail /></aside>
+      <aside className={cn("night-rail hidden shrink-0 border-e border-white/[0.05] transition-[width] duration-300 ease-[var(--ease-standard)] lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>{rail(collapsed, () => setCollapsed((x) => !x))}</aside>
       <AnimatePresence>
         {menu && (
           <>
-            <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setMenu(false)} />
-            <motion.aside key="r" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }} className="fixed inset-y-0 start-0 z-50 flex w-[284px] flex-col bg-surface-2 shadow-3 lg:hidden"><Rail /></motion.aside>
+            <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenu(false)} />
+            <motion.aside key="r" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }} className="night-rail fixed inset-y-0 start-0 z-50 flex w-[288px] max-w-[85vw] flex-col shadow-3 lg:hidden">{rail(false)}</motion.aside>
           </>
         )}
       </AnimatePresence>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} onAi={() => setAi(true)} />
-        <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-          <div className="mx-auto max-w-[1520px] px-4 py-6 md:px-8 md:py-8">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={`${route.screen}:${route.param ?? ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-                {route.screen === "o.home" && <AiBrief onAsk={() => setAi(true)} />}
-                <React.Suspense fallback={<ScreenSkeleton />}>{Screen ? <Screen param={route.param} query={route.query} /> : null}</React.Suspense>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </main>
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <Backdrop />
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+          <RailTopbar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} onToggle={() => setCollapsed((x) => !x)} title={title} right={<LivePill />} account={<TeamAccount />} />
+          <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+            <div className="mx-auto max-w-[1520px] px-4 py-6 md:px-8 md:py-7">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={`${route.screen}:${route.param ?? ""}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+                  {route.screen === "o.home" && <AiBrief onAsk={() => setAi(true)} />}
+                  <React.Suspense fallback={<ScreenSkeleton />}>{Screen ? <Screen param={route.param} query={route.query} /> : null}</React.Suspense>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </main>
+        </div>
       </div>
       <SearchPalette open={search} onOpenChange={setSearch} />
       <Copilot open={ai} onClose={() => setAi(false)} />
       <div id="frame-portal" />
+      <LiveLayer extra={CARE_EXTRA} />
     </div>
   );
 }
 
-function Rail() {
-  const route = useRoute();
-  const groups = TEAM_NAV.reduce<[string, NavItem[]][]>((a, n) => {
-    const sec = n.section ?? "Overview";
-    const g = a.find((x) => x[0] === sec);
-    if (g) g[1].push(n); else a.push([sec, [n]]);
-    return a;
-  }, []);
-  return (
-    <>
-      <div className="flex h-16 shrink-0 items-center gap-2.5 px-5"><AmlakTile size={32} className="rounded-[9px]" /><span className="text-[16px] font-semibold tracking-[-0.02em]">Amlak <span className="text-muted">Team</span></span></div>
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 scrollbar-none">
-        {groups.map(([sec, items]) => (
-          <div key={sec} className="mt-4 first:mt-1">
-            <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle">{sec}</div>
-            {items.map((n) => <RailItem key={n.id} n={n} active={route.screen === n.id} />)}
-          </div>
-        ))}
-      </nav>
-      <div className="border-t border-[var(--border)] px-5 py-4"><DaoMark /></div>
-    </>
-  );
+function LivePill() {
+  const [pulse, setPulse] = React.useState(0);
+  // Flash when another tab, device or the app changes the shared data.
+  React.useEffect(() => { const f = (e: StorageEvent) => { if (e.key === "amlak-os.v1") setPulse((n) => n + 1); }; window.addEventListener("storage", f); return () => window.removeEventListener("storage", f); }, []);
+  return <span key={pulse} className="me-1 hidden items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-[12px] font-semibold text-success sm:inline-flex"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60" /><span className="relative size-2 rounded-full bg-success" /></span>Live</span>;
 }
 
-function DaoMark() {
-  const theme = useOS((s) => s.theme);
-  const dark = theme === "dark" || (theme === "system" && typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches);
-  return <PoweredByDao tone={dark ? "light" : "dark"} height={18} className="opacity-80" />;
-}
-
-function RailItem({ n, active }: { n: NavItem; active: boolean }) {
-  const role = roleByKey("osadmin");
-  const count = useBadge(n, role);
-  return (
-    <button type="button" onClick={() => go(n.id)} className={cn("relative flex h-9 w-full items-center gap-3 rounded-[10px] px-3 text-[14px] transition-colors", active ? "font-semibold text-foreground" : "text-muted hover:bg-surface-3 hover:text-foreground")}>
-      {active && <motion.span layoutId="team-rail" className="absolute inset-0 rounded-[10px] bg-surface shadow-1 hairline" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-      <Icon name={n.icon} className={cn("relative size-[18px]", active && "text-brand-ink")} />
-      <span className="relative flex-1 truncate text-start">{n.label}</span>
-      {count > 0 && <span className={cn("relative min-w-5 rounded-full px-1.5 text-center text-[11px] font-bold tabular", n.badge === "kyc" || n.badge === "inbox" ? "bg-brand text-white" : "bg-surface-3 text-muted")}>{count}</span>}
-    </button>
-  );
-}
-
-function TopBar({ onMenu, onSearch, onAi }: { onMenu: () => void; onSearch: () => void; onAi: () => void }) {
+function TeamAccount() {
   const me = usePersona();
   const auth = useAuth("team");
-  const theme = useOS((s) => s.theme);
-  const setTheme = useOS((s) => s.setTheme);
-  const route = useRoute();
   const [open, setOpen] = React.useState(false);
-  const [pulse, setPulse] = React.useState(0);
-  const title = TEAM_NAV.find((n) => n.id === route.screen)?.label ?? (route.screen === "case" ? "Case" : "");
-  // Flash the live indicator when another tab or the app changes the shared data.
-  React.useEffect(() => { const f = (e: StorageEvent) => { if (e.key === "amlak-os.v1") setPulse((n) => n + 1); }; window.addEventListener("storage", f); return () => window.removeEventListener("storage", f); }, []);
   const left = auth ? Math.max(0, Math.round((auth.exp - Date.now()) / 60000)) : 0;
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-background/80 px-4 backdrop-blur-xl md:px-8">
-      <button type="button" onClick={onMenu} className="grid size-9 place-items-center rounded-[10px] hover:bg-surface-3 lg:hidden" aria-label="Menu"><Icon name="panel-left" className="size-5" /></button>
-      <div className="me-auto min-w-0 truncate text-[15px] font-semibold">{title}</div>
-      <button type="button" onClick={onSearch} className="hidden h-9 w-72 items-center gap-2 whitespace-nowrap rounded-[10px] bg-surface-3 px-3 text-[13px] text-muted md:flex"><Icon name="search" className="size-4 shrink-0" /><span className="truncate">Search people, cases, tokens</span><kbd className="ms-auto rounded bg-surface px-1.5 font-sans text-[11px]">⌘K</kbd></button>
-      <span key={pulse} className="hidden items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand-ink sm:inline-flex"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-brand opacity-60" /><span className="relative size-2 rounded-full bg-brand" /></span>Live</span>
-      <button type="button" onClick={onAi} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white ai-gradient"><Icon name="sparkles" className="size-4" weight="fill" /><span className="hidden sm:inline">Ask AI</span></button>
-      <Notifications />
       <div className="relative">
-        <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-full p-0.5 pe-2 hover:bg-surface-3"><Avatar person={me} size={32} /><span className="hidden text-[13px] font-semibold md:inline">{me.name.split(" ")[0]}</span><Icon name="chevron-down" className="size-3.5 text-muted" /></button>
+        <AccountChip sub={me.title ?? "Amlak team"} onClick={() => setOpen(!open)} />
         <AnimatePresence>
           {open && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-              <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }} className="absolute end-0 top-11 z-50 w-72 overflow-hidden rounded-[16px] bg-surface shadow-3 hairline">
+              <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }} className="absolute end-0 top-12 z-50 w-72 overflow-hidden rounded-[16px] border border-[var(--border)] bg-surface shadow-3">
                 <div className="flex items-center gap-3 border-b border-[var(--border)] p-4"><Avatar person={me} size={40} /><div className="min-w-0"><div className="truncate text-[14px] font-semibold">{me.name}</div><div className="truncate text-[12px] text-muted">{auth?.email}</div></div></div>
-                <div className="p-1.5 text-[14px]">
+                <div className="p-1.5 text-[13.5px]">
                   <div className="flex items-center justify-between px-3 py-2 text-muted"><span>Session</span><span className="tabular">{Math.floor(left / 60)}h {left % 60}m left</span></div>
-                  <button type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name={theme === "light" ? "moon" : "sun"} className="size-4" />{theme === "light" ? "Dark appearance" : "Light appearance"}</button>
                   <a href={`${import.meta.env.BASE_URL}app/`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="smartphone" className="size-4" />Open the Amlak app</a>
                   <a href={`${import.meta.env.BASE_URL}demo/`} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="layout-grid" className="size-4" />Platform views</a>
+                  <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="globe" className="size-4" />Public site</a>
                   <button type="button" onClick={() => { clearSession("team"); useOS.setState({ as: null }); }} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-danger hover:bg-surface-2"><Icon name="log-out" className="size-4" />Sign out</button>
                 </div>
               </motion.div>
@@ -211,6 +175,5 @@ function TopBar({ onMenu, onSearch, onAi }: { onMenu: () => void; onSearch: () =
           )}
         </AnimatePresence>
       </div>
-    </header>
   );
 }

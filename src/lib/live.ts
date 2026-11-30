@@ -15,12 +15,17 @@ const seen = new Map<string, number>();
 local.add((s) => { if (s.type === "presence") seen.set(s.by, s.at); });
 
 export const pingTyping = (chatId: string, by: string) => emit({ type: "typing", chatId, by, at: Date.now() });
+/** Clear the typing dots at once, when the message they announced arrives. */
+export const stopTyping = (chatId: string, by: string) => emit({ type: "typing", chatId, by, at: 0 });
 
 /** Who else is typing in a conversation right now. */
 export function useTyping(chatId: string | undefined, me: string) {
   const [who, setWho] = React.useState<Record<string, number>>({});
   React.useEffect(() => {
-    const f = (s: Signal) => { if (s.type === "typing" && s.chatId === chatId && s.by !== me) setWho((w) => ({ ...w, [s.by]: s.at })); };
+    const f = (s: Signal) => {
+      if (s.type !== "typing" || s.chatId !== chatId || s.by === me) return;
+      setWho((w) => { if (!s.at) { const n = { ...w }; delete n[s.by]; return n; } return { ...w, [s.by]: s.at }; });
+    };
     local.add(f);
     const t = setInterval(() => setWho((w) => Object.fromEntries(Object.entries(w).filter(([, at]) => Date.now() - at < 3500))), 1000);
     return () => { local.delete(f); clearInterval(t); };

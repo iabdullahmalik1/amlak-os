@@ -6,3 +6,20 @@
 */
 window.AMLAK_OTP_URL = "";
 window.AMLAK_TEAM_FALLBACK_URL = "https://script.google.com/macros/s/AKfycbxr05ME2uKN71mpTHM-FkCVJOwW49lrazYCakKNFRBIGXr-5htl7jX5t9GIwfJr7uvW7A/exec";
+
+/*
+  Live chat between devices. Messages, photos and voice notes are encrypted in the browser
+  (AES-GCM) and passed through an ntfy relay. The prototype uses the public ntfy.sh service.
+  For a pilot, run Amlak's own ntfy server and set its URL here, with a private topic and key.
+  Set AMLAK_RELAY_URL = "" to keep every conversation on the one device.
+*/
+// window.AMLAK_RELAY_URL = "https://ntfy.amlak.example";
+// window.AMLAK_RELAY_TOPIC = "amlak-chat-pilot";
+// window.AMLAK_RELAY_KEY = "change-this-shared-secret";
+
+/*
+  Voice and video calls. Calls connect browser to browser (WebRTC). The prototype finds the
+  other person through the public PeerJS signalling service. For a pilot, run a PeerJS server
+  and a TURN server inside Amlak's network and set the host here.
+*/
+// window.AMLAK_PEER_HOST = "peer.amlak.example";

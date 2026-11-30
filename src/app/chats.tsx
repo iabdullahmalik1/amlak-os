@@ -9,6 +9,7 @@ import { Avatar, OrgLogo } from "@/ui/kit";
 import { usePresence } from "@/lib/live";
 import { Composer, Thread, useInbox, useThread } from "@/chat/thread";
 import { Screen } from "./ui";
+import { CallButtons } from "@/chat/call";
 
 const when = (iso: string) => {
   const d = new Date(iso);
@@ -67,7 +68,7 @@ export function ChatScreen({ param }: { param?: string }) {
           <button type="button" onClick={() => go("c.chats")} className="grid size-9 place-items-center rounded-full text-brand-ink" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
           {support ? <span className="grid size-9 place-items-center rounded-full bg-brand text-white"><Icon name="headphones" className="size-5" /></span> : <Avatar person={other} size={36} />}
           <div className="min-w-0 flex-1"><div className="truncate text-[16px] font-semibold">{support ? "Amlak Care" : other?.name}</div><div className="flex items-center gap-1.5 truncate text-[12px] text-muted"><span className="size-1.5 rounded-full bg-[#30d158]" />{support ? `${other?.name} · replies in minutes` : `${org?.name ?? ""} · ${chat.title}`}</div></div>
-          {!support && <button type="button" className="grid size-9 place-items-center rounded-full text-brand-ink" aria-label="Call"><Icon name="phone" className="size-5" /></button>}
+          <CallButtons personId={other?.id} chatId={chat.id} voiceOnly={support} />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2 scrollbar-none"><Thread chatId={chat.id} me={me.id} /></div>

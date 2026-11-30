@@ -1,5 +1,7 @@
-/* Touch feel for the whole interface: an ink ripple from the press point on buttons and cards, and a short
-   vibration on phones that support it. One listener on the document, so every control gets it. */
+import { sound } from "./sound";
+
+/* Touch feel for the whole interface: an ink ripple from the press point on buttons and cards, a soft tick from the
+   sound set, and a short vibration on phones that support it. One listener on the document, so every control gets it. */
 
 let on = false;
 
@@ -11,6 +13,7 @@ export function startFeel() {
     const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("button, [role=button], a[href]");
     if (!el || (el as HTMLButtonElement).disabled || el.dataset.noRipple !== undefined) return;
     if (e.pointerType === "touch") { try { navigator.vibrate?.(6); } catch { /* not supported */ } }
+    if (el.dataset.silent === undefined) sound(el.getAttribute("role") === "tab" || el.getAttribute("aria-expanded") !== null ? "tick" : "tap");
     if (reduce) return;
     const cs = getComputedStyle(el);
     if (cs.position === "static") el.style.position = "relative";

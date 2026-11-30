@@ -46,7 +46,7 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
     "o.partners": "Partners", "o.ledger": "Ledger", "o.compliance": "Compliance", "o.sharia": "Sharia", "o.access": "Access", "o.activity": "Activity",
   }),
   ...from(team, {
-    "o.kyc": "KycModule", "o.care": "CareInbox", "o.partners": "Integrations", "o.tokenization": "Tokenization", "o.liquidity": "Markets", "l.home": "LiquidityProvider",
+    "o.kyc": "KycModule", "o.care": "CareInbox", "o.crm": "Crm", "o.partners": "Integrations", "o.tokenization": "Tokenization", "o.liquidity": "Markets", "l.home": "LiquidityProvider",
     "o.portal": "PortalDesk", "o.financing": "FinancingDesk", "o.investment": "FundsDesk", "o.payments": "Payments", "o.reports": "Reports", "o.access": "TeamAccess",
   }),
   ...from(telco, { "t.home": "TelcoHome", "t.miniapp": "TelcoMiniApp", "t.rent": "TelcoRent", "t.checks": "TelcoChecks", "t.plans": "TelcoPlans" }),

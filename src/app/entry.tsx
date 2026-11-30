@@ -1,4 +1,6 @@
 import * as React from "react";
+import { LiveLayer } from "@/chat/call";
+import { Video } from "@/ui/video";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
 import { useRoute, go } from "@/lib/router";
@@ -48,6 +50,7 @@ export function CustomerApp() {
   return (
     <div className="fixed inset-0">
       <PhoneStage mobile={mobile} left={<AppPanel />} right={<ActivityPanel />}>{content}</PhoneStage>
+      {signedIn && <LiveLayer portal="app-portal" />}
       <AnimatePresence>{opening && <OpeningScreen key="o" title="Amlak" onDone={() => { sessionStorage.setItem("amlak-app.opened", "1"); setOpening(false); }} />}</AnimatePresence>
     </div>
   );
@@ -67,7 +70,7 @@ function Welcome() {
   };
   return (
     <div className="relative h-full overflow-hidden bg-[#03110d] text-white" style={{ paddingTop: "var(--status-h)" }}>
-      <video src={`${import.meta.env.BASE_URL}video/reel-marina.mp4`} poster={`${import.meta.env.BASE_URL}video/reel-marina.jpg`} autoPlay muted loop playsInline className="absolute inset-0 size-full object-cover" />
+      <Video clip="p-marina" lazy={false} className="absolute inset-0 size-full" />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(3_17_13/0.35)_0%,rgb(3_17_13/0.7)_45%,#03110d_72%)]" />
       <div className="relative flex h-full flex-col px-6 pb-[34px]">
         <div className="mt-6 flex items-center gap-2.5"><AmlakTile size={34} /><span className="text-[20px] font-semibold tracking-[-0.02em]">Amlak</span></div>
