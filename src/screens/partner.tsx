@@ -70,7 +70,7 @@ export function PartnerHome() {
         <Stat label="Waiting for you" value={tasks.length} icon="inbox" tone="gold" sub="steps you can take now" />
         {K.map((k) => <Stat key={k.label} label={k.label} value={k.value} icon={k.icon} tone={k.tone ?? "brand"} sub={k.sub} />)}
       </div>
-      <Section title="Waiting for you" sub="Each item is a step on a live journey; finishing it moves the deal for every other party">
+      <Section title="Waiting for you">
         <CaseList cases={tasks} columns={3} empty="Nothing waiting. New requests arrive here the moment Amlak OS routes them." />
       </Section>
       <div className="mt-7 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
@@ -169,11 +169,11 @@ export function Integration() {
   const events = ["case.step.activated", "case.step.completed", "consent.granted", "consent.revoked", "ledger.settled"];
   return (
     <div>
-      <PageHeader title="Connection" sub="One agreement and one gateway for every Amlak business. Tested in the sandbox before any customer data flows." />
+      <PageHeader title="Connection" />
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           <Card>
-            <CardHeader icon="key-round" title="Access" sub="OAuth 2.0 client credentials, mutual TLS, keys rotated every 90 days" />
+            <CardHeader icon="key-round" title="Access" />
             <div className="px-5 pb-5">
               <KV rows={[["Client", `${org?.short?.toLowerCase().replace(/[^a-z]/g, "")}-prod`], ["Environment", "Production, UAE region"], ["Key", "amk_live_••••••••••••7f3a"], ["Rotates", date(new Date(Date.now() + 41 * 864e5).toISOString())]]} />
               <div className="mt-4 text-[13px] font-semibold">Scopes</div>
@@ -181,7 +181,7 @@ export function Integration() {
             </div>
           </Card>
           <Card>
-            <CardHeader icon="send" title="Webhooks" sub="Signed with HMAC SHA-256; retried with backoff for 24 hours" />
+            <CardHeader icon="send" title="Webhooks" />
             <div className="divide-y divide-[var(--border)]">{events.map((e, i) => <div key={e} className="flex items-center gap-3 px-5 py-2.5 text-[13px]"><Dot tone="success" /><span className="flex-1 font-mono">{e}</span><span className="text-muted">{[412, 388, 96, 4, 520][i]} today</span></div>)}</div>
           </Card>
           <Card>
@@ -219,7 +219,7 @@ export function Statements() {
   const vals = [12, 18, 21, 26, 31, 37].map((v) => v * 1000 + (org?.name.length ?? 5) * 913);
   return (
     <div>
-      <PageHeader title="Statements" sub="Fees, revenue shares and settlements between you and Amlak, from the platform ledger." actions={<Button variant="outline" icon="download" onClick={() => toast("Statement prepared", { description: "November 2026, PDF and CSV" })}>November statement</Button>} />
+      <PageHeader title="Statements" actions={<Button variant="outline" icon="download" onClick={() => toast("Statement prepared", { description: "November 2026, PDF and CSV" })}>November statement</Button>} />
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
         <Card><CardHeader icon="chart-column" title="Settled each month" /><div className="px-5 pb-5"><Bars data={vals} labels={months} format={(v) => aed(v)} height={160} /></div></Card>
         <Card className="p-5"><KV rows={[["Billing entity", "Amlak OS Platform"], ["Settlement", "Monthly, by the 5th, through the ledger"], ["Currency", "AED"], ["VAT", "5% where applicable, on tax invoices"], ["Disputes", "Raised in the app within 30 days"]]} /></Card>
@@ -239,7 +239,7 @@ export function BankApplications() {
   const rows = orgCases.filter((c) => tab === "all" ? true : tab === "action" ? c.status === "active" && canAct(role, c, people) : tab === "home" ? c.journey === "homefin" : tab === "rent" ? c.journey === "rentfin" : c.journey === "devfin" || c.journey === "supplier");
   return (
     <div>
-      <PageHeader title="Applications" sub="Each arrives with verified identity, consented income proof, AECB report and the property record. Amlak is paid the same by every bank, so customers see every offer side by side." />
+      <PageHeader title="Applications" />
       <Segmented value={tab} onChange={setTab} className="mb-4" options={[{ value: "action", label: "Needs you", count: orgCases.filter((c) => c.status === "active" && canAct(role, c, people)).length }, { value: "home", label: "Home finance" }, { value: "rent", label: "Monthly rent" }, { value: "dev", label: "Construction and supply" }, { value: "all", label: "All" }]} />
       <CaseTable cases={rows} />
     </div>
@@ -291,7 +291,7 @@ export function BankBook() {
   const vals = [18.2, 24.6, 31.9, 36.4, 41.8, 47.3];
   return (
     <div>
-      <PageHeader title="Financing book" sub="Accounts you financed through Amlak, serviced on Amlak OS." />
+      <PageHeader title="Financing book" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Outstanding" value="AED 312M" icon="book-open" />
         <Stat label="Accounts" value="168" icon="users" tone="info" />
@@ -299,7 +299,7 @@ export function BankBook() {
         <Stat label="Collected on time" value="99.2%" icon="check" tone="success" sub="by direct debit" />
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <Card><CardHeader icon="chart-column" title="New financing each month" sub="AED millions, through the marketplace" /><div className="px-5 pb-5"><Bars data={vals} labels={months} format={(v) => `AED ${v}M`} height={180} /></div></Card>
+        <Card><CardHeader icon="chart-column" title="New financing each month" /><div className="px-5 pb-5"><Bars data={vals} labels={months} format={(v) => `AED ${v}M`} height={180} /></div></Card>
         <Card><CardHeader icon="chart-pie" title="By product" /><div className="space-y-3 px-5 pb-5">{[["Ijara", 61], ["Diminishing musharaka", 27], ["Monthly rent", 7], ["Construction", 5]].map(([k, v]) => <div key={k as string}><div className="flex justify-between text-[13px]"><span>{k}</span><span className="font-semibold">{v}%</span></div><Progress value={v as number} className="mt-1.5" thin /></div>)}</div></Card>
       </div>
     </div>
@@ -314,7 +314,7 @@ export function ManagedHomes() {
   const tokens = useOS((s) => s.tokens);
   return (
     <div>
-      <PageHeader title="Managed homes" sub="Homes managed for token holders and owners. Rent flows through the Kaizen collection account and the Amlak ledger." />
+      <PageHeader title="Managed homes" />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {tenancies.map((t) => {
           const p = properties.find((x) => x.id === t.propertyId)!;
@@ -338,7 +338,7 @@ export function Collections() {
   const pay = useOS((s) => s.payRent);
   return (
     <div>
-      <PageHeader title="Rent collection" sub="Monthly plans collect by direct debit; cheques are presented on the due date. Every receipt posts to the ledger." />
+      <PageHeader title="Rent collection" />
       <Card>
         <Table head={["Home", "Tenant", "Plan", "Due this month", "Collected", ""]}>
           {tenancies.map((t) => {
@@ -370,7 +370,7 @@ export function Distributions() {
   const me = usePersona();
   return (
     <div>
-      <PageHeader title="Token income" sub="Each month: rent collected, less service charge, management and a maintenance reserve, paid to holders on the register at the record date. Treasury releases the payout." />
+      <PageHeader title="Token income" />
       <div className="grid gap-4 lg:grid-cols-2">
         {tokens.map((t) => {
           const ten = tenancies.find((x) => x.propertyId === t.propertyId);
@@ -408,7 +408,7 @@ export function Maintenance() {
   const setTicket = useOS((s) => s.setTicket);
   return (
     <div>
-      <PageHeader title="Maintenance" sub="Requests from residents, with the visit slot and the cost charged to the right owner or reserve." />
+      <PageHeader title="Maintenance" />
       <Card>
         <Table head={["Request", "Home", "Resident", "Raised", "Status", ""]}>
           {tickets.map((t) => (
@@ -435,7 +435,7 @@ export function EscrowAccounts() {
   const tokens = useOS((s) => s.tokens.filter((t) => t.status === "Offer open"));
   return (
     <div>
-      <PageHeader title="Escrow accounts" sub="RERA project escrow and token offer escrow. Nothing leaves without certified evidence." />
+      <PageHeader title="Escrow accounts" />
       <Section title="Project escrow" className="mt-0">
         <div className="grid gap-4 md:grid-cols-2">
           {projects.map((p) => (
@@ -462,7 +462,7 @@ export function TokenRegister() {
   const [run, setRun] = React.useState(false);
   return (
     <div>
-      <PageHeader title="Token register" sub="Register, Amlak ledger and the DLD record are reconciled three ways every day." actions={<Button variant="outline" icon="refresh-cw" loading={run} onClick={() => { setRun(true); setTimeout(() => { setRun(false); toast.success("Reconciled: 0 breaks", { description: "Register, ledger and DLD agree for every token." }); }, 1400); }}>Reconcile now</Button>} />
+      <PageHeader title="Token register" actions={<Button variant="outline" icon="refresh-cw" loading={run} onClick={() => { setRun(true); setTimeout(() => { setRun(false); toast.success("Reconciled: 0 breaks", { description: "Register, ledger and DLD agree for every token." }); }, 1400); }}>Reconcile now</Button>} />
       <Card>
         <Table head={["Token", "Property", "Supply", "Issued", "Holders", "DLD certificate", "Status"]}>
           {tokens.map((t) => {
@@ -491,7 +491,7 @@ export function NavScreen() {
   const funds = useOS((s) => s.funds);
   return (
     <div>
-      <PageHeader title="NAV" sub="Valuations from the panel valuers, closing prices from the resale market, cash from Zand. Released by the fund manager." />
+      <PageHeader title="NAV" />
       <div className="grid gap-4 lg:grid-cols-3">
         {funds.map((f) => (
           <Card key={f.id} className="p-5">
@@ -523,7 +523,7 @@ export function InstitutionHome() {
   const committed = sum(pools.flatMap((p) => p.tranches.filter((t) => t.investorId === me.orgId)), (t) => t.size);
   return (
     <div>
-      <PageHeader eyebrow="Al Noura Family Office" title="Overview" sub="Property tokens, funds and financing pool tranches, under one mandate and one register." actions={<Button icon="layers" onClick={() => go("n.pools")}>Pool tranches</Button>} />
+      <PageHeader eyebrow="Al Noura Family Office" title="Overview" actions={<Button icon="layers" onClick={() => go("n.pools")}>Pool tranches</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Property tokens" value={aed(tok, { compact: true })} icon="coins" tone="gold" />
         <Stat label="Funds" value={aed(fnd, { compact: true })} icon="chart-pie" />
@@ -531,7 +531,7 @@ export function InstitutionHome() {
         <Stat label="Cash at Zand" value={aed(wallet, { compact: true })} icon="wallet" tone="success" />
       </div>
       {approvals.length > 0 && <Card className="mt-5 flex items-center gap-3 p-4"><Icon name="clock" className="size-5 text-warning" /><span className="flex-1 text-[14px]"><b>{approvals[0].title}</b> is waiting for Amlak treasury and compliance.</span><Badge tone="warning">Second check</Badge></Card>}
-      <Section title="Mandate limits" sub="Checked live against holdings before any order is accepted">
+      <Section title="Mandate limits">
         <Card className="space-y-4 p-5">
           {[["Single property", 12, 20], ["Tokens in one community", 31, 40], ["Construction finance", 18, 25], ["Cash minimum", 26, 10]].map(([k, v, l]) => <div key={k as string}><div className="flex justify-between text-[13px]"><span>{k}</span><span className="tabular"><b>{v}%</b> <span className="text-muted">limit {l}%</span></span></div><Progress value={((v as number) / (l as number)) * 100 > 100 ? 100 : ((v as number) / (l as number)) * 100} tone={(v as number) > (l as number) && k !== "Cash minimum" ? "danger" : "brand"} className="mt-1.5" thin /></div>)}
         </Card>
@@ -558,7 +558,7 @@ export function MarketMaking() {
   const [spread, setSpread] = React.useState<Record<string, number>>({});
   return (
     <div>
-      <PageHeader eyebrow="Al Mal Capital" title="Market making" sub="Quote both sides inside the daily band set by Amlak Liquidity. Licensed providers only; property title is never traded on the book." />
+      <PageHeader eyebrow="Al Mal Capital" title="Market making" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Inventory value" value={aed(sum(holdings, (h) => h.units * (tokens.find((t) => t.id === h.assetId)?.lastPrice ?? 100)), { compact: true })} icon="layers" />
         <Stat label="Quote uptime today" value="99.4%" icon="activity" tone="success" />
@@ -586,7 +586,7 @@ export function MarketMaking() {
           </Table>
         </Card>
       </Section>
-      <Section title="Sell orders from investors" sub="Fill at your bid; settlement is cash against tokens on the XRP Ledger">
+      <Section title="Sell orders from investors">
         <Card className="divide-y divide-[var(--border)]">
           {orders.filter((o) => o.kind === "sell" && o.personId !== "p_rami").map((o) => {
             const t = tokens.find((x) => x.id === o.assetId);

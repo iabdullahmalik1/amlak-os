@@ -67,7 +67,7 @@ export function GovHome() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{kpis[role.key]}</div>
 
       {role.key === "dld" && (
-        <Section title="Waiting for DLD" sub="Certificates and registrations raised by Amlak OS">
+        <Section title="Waiting for DLD">
           <CaseList cases={tasks} columns={3} empty="Nothing waiting. Requests arrive the moment Amlak OS files them." />
         </Section>
       )}
@@ -75,7 +75,7 @@ export function GovHome() {
       <div className="mt-7 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         {role.key === "cbuae" ? <FinancingByBank /> : role.key === "vara" ? <OffersCard /> : (
           <Card>
-            <CardHeader icon="badge-check" title="Listing checks" sub="Every listing is checked against the permit and title before it goes live" />
+            <CardHeader icon="badge-check" title="Listing checks" />
             <div className="grid grid-cols-2 gap-3 px-5 pb-5 md:grid-cols-4">
               {[["Licence", 99.8], ["Permit", 99.2], ["Title", 99.6], ["Photos", 98.7]].map(([k, v]) => <div key={k as string} className="rounded-[14px] bg-surface-2 p-3 hairline"><div className="text-[12px] text-muted">{k}</div><div className="text-[20px] font-bold tabular">{v}%</div><Progress value={v as number} thin tone="success" className="mt-2" /></div>)}
             </div>
@@ -83,7 +83,7 @@ export function GovHome() {
           </Card>
         )}
         <Card>
-          <CardHeader icon="activity" title="Filed with you" sub="As it happens" />
+          <CardHeader icon="activity" title="Filed with you" />
           <div className="max-h-[360px] divide-y divide-[var(--border)] overflow-y-auto scrollbar-thin">
             {events.filter((e) => role.key === "cbuae" ? e.business === "financing" : role.key === "vara" ? e.business === "tokenization" || e.business === "liquidity" : e.actors.includes("dld") || e.business === "tokenization").slice(0, 12).map((e) => (
               <div key={e.id} className="flex gap-3 px-5 py-2.5">
@@ -104,7 +104,7 @@ function OffersCard() {
   const properties = useOS((s) => s.properties);
   return (
     <Card>
-      <CardHeader icon="coins" title="Primary offers" sub="Open to UAE residents; no investor above 20% of one property" />
+      <CardHeader icon="coins" title="Primary offers" />
       <div className="divide-y divide-[var(--border)]">
         {tokens.map((t) => {
           const p = properties.find((x) => x.id === t.propertyId)!;
@@ -126,7 +126,7 @@ function FinancingByBank() {
   const rows: [string, number, number][] = [["ei", 71.2, 4.29], ["dib", 63.4, 4.39], ["adib", 41.8, 4.49], ["mashreq", 37.6, 4.35]];
   return (
     <Card>
-      <CardHeader icon="landmark" title="Arranged by bank, month" sub="Each bank is financier of record and decides every application" />
+      <CardHeader icon="landmark" title="Arranged by bank, month" />
       <div className="space-y-3 px-5 pb-5">
         {rows.map(([id, v, r]) => {
           const o = orgs.find((x) => x.id === id);
@@ -155,7 +155,7 @@ export function GovRegister() {
   const [open, setOpen] = React.useState<TokenAsset | null>(null);
   return (
     <div>
-      <PageHeader title="Property token register" sub="Each token is a share of a title registered with DLD. Ctrl Alt keeps the register on the XRP Ledger; Amlak OS reconciles it with the DLD record every hour." actions={<Button variant="outline" icon="download" onClick={() => toast.success("Register exported", { description: "Holders, units and certificates as at now." })}>Export</Button>} />
+      <PageHeader title="Property token register" actions={<Button variant="outline" icon="download" onClick={() => toast.success("Register exported", { description: "Holders, units and certificates as at now." })}>Export</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Registered properties" value={tokens.length} icon="building-2" />
         <Stat label="Holders" value={num(sum(tokens, (t) => t.investors))} icon="users" tone="info" />
@@ -223,7 +223,7 @@ export function GovPermits() {
   const C = ({ ok }: { ok: boolean }) => (ok ? <Icon name="circle-check" className="size-4 text-success" /> : <Icon name="circle-x" className="size-4 text-danger" />);
   return (
     <div>
-      <PageHeader title="Listings and permits" sub="Each advert carries its DLD advertising permit. Amlak checks the broker licence, permit, title and photos before it goes live." />
+      <PageHeader title="Listings and permits" />
       <Segmented value={tab} onChange={setTab} className="mb-4" options={[{ value: "held", label: "Held or returned", count: listings.filter((l) => l.status === "checks" || l.status === "rejected").length }, { value: "live", label: "Live", count: listings.filter((l) => l.status === "live").length }]} />
       <Card>
         <Table head={["Listing", "Agency", "Permit", "Licence", "Permit check", "Title", "Photos", "Note"]}>
@@ -277,7 +277,7 @@ export function GovReports() {
   const rows = REPORTS[role.key] ?? REPORTS.dld;
   return (
     <div>
-      <PageHeader title="Reports" sub="Filed by Amlak OS from the ledger and the registers, signed off by the Amlak MLRO or the responsible officer." />
+      <PageHeader title="Reports" />
       <Card>
         <Table head={["Report", "Period", "Filed", "Status", ""]}>
           {rows.map((r, i) => (
@@ -303,14 +303,14 @@ export function GovMarket() {
   const properties = useOS((s) => s.properties);
   return (
     <div>
-      <PageHeader title="Resale market" sub="Trading inside a daily band of 5% either side of the reference price, with a licensed liquidity provider quoting both sides and settlement of cash against tokens." />
+      <PageHeader title="Resale market" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Volume, month" value={`AED ${last(SERIES.resale)}M`} icon="repeat" />
         <Stat label="Trades, month" value={num(3164)} icon="arrow-left-right" tone="info" />
         <Stat label="Band breaches" value="0" icon="shield-check" tone="success" sub="orders outside the band are refused" />
         <Stat label="Halts this year" value="2" icon="pause" tone="warning" sub="both under 40 minutes" />
       </div>
-      <Section title="Monthly volume" sub="AED millions">
+      <Section title="Monthly volume">
         <Card className="p-5"><Bars data={SERIES.resale.slice(-12)} labels={SERIES.months.slice(-12)} height={150} format={(n) => n.toFixed(1)} color="var(--amlak-gold)" /></Card>
       </Section>
       <div className="mt-7 grid gap-5 lg:grid-cols-2">
@@ -348,7 +348,7 @@ export function GovFinancing() {
   const ltv = [4, 11, 19, 27, 31, 8];
   return (
     <div>
-      <PageHeader title="Financing" sub="Amlak checks affordability and loan-to-value before any bank sees an application. Each bank decides and funds as financier of record." />
+      <PageHeader title="Financing" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Arranged since launch" value={`AED ${num(sum(SERIES.financing, (v) => v))}M`} icon="landmark" />
         <Stat label="Accounts serviced" value={num(sum(pools, (p) => p.accounts))} icon="users" tone="info" sub="across the pools" />
@@ -382,14 +382,14 @@ export function GovConsents() {
   const people = useOS((s) => s.people);
   return (
     <div>
-      <PageHeader title="Open Finance consents" sub="Customers share bank and payroll data with a named party, for one purpose, for a set time. They can withdraw it at any moment from the Amlak app." />
+      <PageHeader title="Open Finance consents" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Active consents" value={num(48210)} icon="shield-check" />
         <Stat label="Proof only, no raw data" value="62%" icon="eye-off" tone="success" sub="income band or balance proof" />
         <Stat label="Withdrawn by customers" value="3.1%" icon="undo-2" tone="info" sub="last 90 days" />
         <Stat label="Median duration" value="30 days" icon="timer" />
       </div>
-      <Section title="Recent consents" sub="Names shown to the regulator under the supervisory access agreement">
+      <Section title="Recent consents">
         <Card>
           <Table head={["Customer", "Shared with", "Purpose", "Data", "Granted", "Expires", "Status"]}>
             {consents.map((c) => {

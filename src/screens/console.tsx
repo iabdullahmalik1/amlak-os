@@ -132,11 +132,11 @@ export function ConsoleHome() {
 
       <div className="mt-5 grid gap-5 2xl:grid-cols-[1.5fr_1fr]">
         <Card className="overflow-hidden">
-          <CardHeader icon="layers" title="Amlak OS" sub="Shared identity, ledger, rules and connections" action={<Badge tone="success" dot>All systems normal</Badge>} />
+          <CardHeader icon="layers" title="Amlak OS" action={<Badge tone="success" dot>All systems normal</Badge>} />
           <OsMap />
         </Card>
         <Card>
-          <CardHeader icon="activity" title="Live activity" sub="Every step on every journey" />
+          <CardHeader icon="activity" title="Live activity" />
           <div className="max-h-[420px] divide-y divide-[var(--border)] overflow-y-auto scrollbar-thin">
             {feed.slice(0, 14).map((e) => (
               <button key={e.id} type="button" onClick={() => e.link && (window.location.hash = e.link)} className="flex w-full gap-3 px-5 py-2.5 text-start hover:bg-surface-2">
@@ -150,7 +150,7 @@ export function ConsoleHome() {
       </div>
 
       {(tasks.length > 0 || myApprovals.length > 0) && (
-        <Section title="Needs you" sub="Steps and second signatures only your role can give">
+        <Section title="Needs you">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {myApprovals.slice(0, 3).map((a) => <ApprovalCard key={a.id} a={a} />)}
             {tasks.slice(0, 6).map((c) => <CaseCard key={c.id} c={c} />)}
@@ -158,7 +158,7 @@ export function ConsoleHome() {
         </Section>
       )}
 
-      <Section title="Businesses" sub="Each runs as its own company on the shared OS">
+      <Section title="Businesses">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((t) => {
             const m = BUSINESS_META[t.b];
@@ -176,7 +176,7 @@ export function ConsoleHome() {
         </div>
       </Section>
 
-      <Section title="Growth since launch" sub="Registered and verified users, by month">
+      <Section title="Growth since launch">
         <Card className="p-5">
           <div className="flex flex-wrap gap-5 text-[13px]"><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--chart-1)]" />Registered</span><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--chart-2)]" />Verified</span></div>
           <div className="relative mt-3 h-[180px]">
@@ -238,7 +238,7 @@ export function Approvals() {
   const sel = approvals.find((a) => a.id === open);
   return (
     <div>
-      <PageHeader title="Approvals" sub="Maker and checker on every payout, mint, fee change, partner and product. No one approves their own request." />
+      <PageHeader title="Approvals" />
       <Segmented value={tab} onChange={setTab} className="mb-4" options={[{ value: "me", label: "For me", count: mine.length }, { value: "others", label: "Waiting for others", count: approvals.filter((a) => a.status === "pending" && !mine.includes(a)).length }, { value: "raised", label: "Raised by me" }, { value: "done", label: "Done" }]} />
       {list.length ? (
         <>
@@ -276,7 +276,7 @@ export function AllJourneys() {
   const byJourney = Object.values(JOURNEYS).map((j) => ({ j, n: cases.filter((c) => c.journey === j.id && c.status === "active").length })).filter((x) => x.n);
   return (
     <div>
-      <PageHeader title="Journeys" sub="Every deal on the platform, step by step, with who holds it now. Amlak OS runs the steps it owns; people run the rest." />
+      <PageHeader title="Journeys" />
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none md:mx-0 md:px-0">
         {byJourney.map(({ j, n }) => <Card key={j.id} className="flex shrink-0 items-center gap-2.5 px-3.5 py-2.5"><Icon name={j.icon} className="size-4 text-brand-ink" /><span className="text-[13px] font-semibold">{j.name}</span><Badge tone="neutral">{n}</Badge></Card>)}
       </div>
@@ -303,7 +303,7 @@ export function PortalOps() {
   const agencies = orgs.filter((o) => o.kind === "brokerage");
   return (
     <div>
-      <PageHeader title="Portal" sub="Verified listings from licensed agents, leads routed with response times tracked, and hand-offs to finance and tokens." />
+      <PageHeader title="Portal" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="Live listings" value={compact(last(SERIES.listings))} icon="list-checks" trend={growth(SERIES.listings)} />
         <Stat label="Agencies active" value={num(last(SERIES.agencies))} icon="briefcase-business" tone="info" sub="of 9,785 Dubai offices (DLD)" />
@@ -311,7 +311,7 @@ export function PortalOps() {
         <Stat label="Median first reply" value="11 min" icon="timer" tone="success" />
         <Stat label="Hand-offs to finance" value="18.4%" icon="landmark" sub="of qualified leads" />
       </div>
-      <Section title="Waiting for review" sub="Flags from the licence, permit, title and image checks">
+      <Section title="Waiting for review">
         {cases.length ? (
           <div className="grid gap-3 lg:grid-cols-3">
             {cases.map((c) => {
@@ -370,7 +370,7 @@ export function FinancingOps() {
   const mine = cases.filter((c) => c.status === "active" && canAct(role, c, people));
   return (
     <div>
-      <PageHeader title="Financing" sub="Amlak originates and arranges; partner banks decide and fund as financier of record; pools are placed at par. Profit and rent pass to the funders." />
+      <PageHeader title="Financing" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="Arranged this month" value={`AED ${last(SERIES.financing)}M`} icon="landmark" trend={growth(SERIES.financing)} />
         <Stat label="Applications open" value={num(cases.filter((c) => c.status === "active").length + 312)} icon="file-text" tone="info" />
@@ -378,8 +378,8 @@ export function FinancingOps() {
         <Stat label="Decision time" value="2.6 days" icon="timer" tone="success" sub="consent to final offer" />
         <Stat label="Arrears over 30 days" value="0.4%" icon="triangle-alert" tone="warning" sub="Home Ijara Pool 2026-A" />
       </div>
-      {mine.length > 0 && <Section title="Route to banks" sub="Applications ready for the partner banks"><CaseList cases={mine} columns={3} /></Section>}
-      <Section title="Home finance pipeline" sub="Applications by the step they are on">
+      {mine.length > 0 && <Section title="Route to banks"><CaseList cases={mine} columns={3} /></Section>}
+      <Section title="Home finance pipeline">
         <Card className="p-5">
           <div className="grid grid-cols-3 gap-2 md:grid-cols-6 xl:grid-cols-12">
             {hf.map((s, i) => <div key={s.key} className="rounded-[12px] bg-surface-2 p-2.5 hairline"><div className="text-[18px] font-bold tabular">{counts[i] + [0, 14, 0, 0, 6, 21, 9, 12, 8, 5, 7, 0][i]}</div><div className="mt-0.5 line-clamp-2 text-[11px] leading-tight text-muted">{s.label}</div></div>)}
@@ -422,7 +422,7 @@ export function TokenizationOps() {
   const mine = cases.filter((c) => c.status === "active" && canAct(role, c, people));
   return (
     <div>
-      <PageHeader title="Tokenization" sub="Properties go from title to DLD-recorded tokens: verified owner, independent valuation, terms, Sharia review, compliance, mint by Ctrl Alt and the DLD certificate." />
+      <PageHeader title="Tokenization" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Tokenized this month" value={`AED ${last(SERIES.tokenized)}M`} icon="coins" tone="gold" trend={growth(SERIES.tokenized)} />
         <Stat label="Investors" value={num(last(SERIES.investors))} icon="users" trend={growth(SERIES.investors)} />
@@ -468,14 +468,14 @@ export function InvestmentOps() {
   const aum = funds.map((f) => f.nav * f.units);
   return (
     <div>
-      <PageHeader title="Investment" sub="Sharia property funds that hold homes, tokens and financing pools. Apex administers; Zand holds the cash; the Sharia committee supervises." />
+      <PageHeader title="Investment" />
       <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
         <Card className="flex items-center gap-5 p-5">
           <Donut parts={aum.map((v, i) => ({ value: v, color: colors[i] }))} size={140} thickness={16} center={<div><div className="text-[17px] font-bold tabular">{aed(sum(aum, (v) => v), { compact: true }).replace("AED ", "")}</div><div className="text-[11px] text-muted">AED in funds</div></div>} />
           <div className="min-w-0 flex-1 space-y-2.5">{funds.map((f, i) => <div key={f.id} className="flex items-center gap-2 text-[13px]"><span className="size-2.5 shrink-0 rounded-full" style={{ background: colors[i] }} /><span className="min-w-0 flex-1 truncate">{f.short}</span><span className="font-semibold tabular">{aed(aum[i], { compact: true })}</span></div>)}</div>
         </Card>
         <Card>
-          <CardHeader icon="arrow-left-right" title="Dealing this cycle" sub="Subscriptions waiting for allotment at the next NAV" />
+          <CardHeader icon="arrow-left-right" title="Dealing this cycle" />
           <div className="divide-y divide-[var(--border)]">{orders.map((o) => <div key={o.id} className="flex items-center gap-3 px-5 py-2.5"><Avatar person={people.find((p) => p.id === o.personId)} size={28} /><span className="min-w-0 flex-1 text-[14px]"><b>{people.find((p) => p.id === o.personId)?.name}</b> <span className="text-muted">· {funds.find((f) => f.id === o.assetId)?.short}</span></span><span className="font-semibold tabular">{aed(o.amount, { compact: true })}</span><Badge tone={o.status === "settled" ? "success" : "warning"}>{o.status === "settled" ? "Allotted" : "Pending"}</Badge></div>)}</div>
         </Card>
       </div>
@@ -498,7 +498,7 @@ export function LiquidityOps() {
   const [halted, setHalted] = React.useState<Record<string, boolean>>({});
   return (
     <div>
-      <PageHeader title="Liquidity" sub="The resale market for DLD property tokens: daily price bands, licensed liquidity providers, surveillance, and settlement of cash against tokens on the XRP Ledger." />
+      <PageHeader title="Liquidity" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Volume this month" value={`AED ${last(SERIES.resale)}M`} icon="repeat" trend={growth(SERIES.resale)} />
         <Stat label="Median time to sell" value="38 min" icon="timer" tone="success" sub="inside the band" />
@@ -541,7 +541,7 @@ export function Customers() {
   const list = tab === "review" ? people.filter((p) => p.kyc === "review" || p.kyc === "pending") : people;
   return (
     <div>
-      <PageHeader title="Customers" sub="One verified identity per person, reused with consent by every business and partner." />
+      <PageHeader title="Customers" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Verified" value={compact(last(SERIES.verified))} icon="badge-check" tone="success" />
         <Stat label="With UAE Pass" value="91%" icon="fingerprint" sub="the rest by passport and face check" />
@@ -579,7 +579,7 @@ export function Partners() {
   const groups = Object.entries(orgs.reduce<Record<string, typeof orgs>>((a, o) => { (a[o.kind] ??= []).push(o); return a; }, {}));
   return (
     <div>
-      <PageHeader title="Partners and connectors" sub="Each partner and each government system connects once. Every business reuses the connection." />
+      <PageHeader title="Partners and connectors" />
       <Segmented value={tab} onChange={setTab} className="mb-5" options={[{ value: "connectors", label: "Connections", count: connectors.length }, { value: "partners", label: "Partners", count: orgs.length }]} />
       {tab === "connectors" ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -619,7 +619,7 @@ export function Ledger() {
   const rows = ledger.filter((l) => biz === "all" || l.business === biz);
   return (
     <div>
-      <PageHeader title="Ledger and payments" sub="The books of the platform: every balance, payment and token movement recorded once. The blockchain represents tokens; the ledger stays the books." actions={<Button variant="outline" icon="refresh-cw" onClick={() => toast.success("Reconciled", { description: "Client money at Zand matches wallets to the fils." })}>Reconcile</Button>} />
+      <PageHeader title="Ledger and payments" actions={<Button variant="outline" icon="refresh-cw" onClick={() => toast.success("Reconciled", { description: "Client money at Zand matches wallets to the fils." })}>Reconcile</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Client money at Zand" value={aed(sum(Object.values(wallets), (v) => v) + 4180000, { compact: true })} icon="wallet" sub="segregated" />
         <Stat label="Token offer escrow" value="AED 13.1M" icon="vault" tone="gold" />
@@ -664,14 +664,14 @@ export function Compliance() {
   ];
   return (
     <div>
-      <PageHeader title="Compliance" sub="Screening, rules applied at every step, and the reports each regulator receives." />
+      <PageHeader title="Compliance" />
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
         <Card>
           <CardHeader icon="shield-check" title="Alerts and second checks" />
           <div className="divide-y divide-[var(--border)]">{approvals.filter((a) => a.status === "pending").map((a) => <ApprovalRow key={a.id} a={a} />)}</div>
         </Card>
         <Card>
-          <CardHeader icon="list-checks" title="Rules in force" sub="Applied by Amlak OS before each step can complete" />
+          <CardHeader icon="list-checks" title="Rules in force" />
           <div className="px-5 pb-4"><KV rows={rules.map(([k, v]) => [k, v])} /></div>
         </Card>
       </div>
@@ -712,7 +712,7 @@ export function Sharia() {
   ];
   return (
     <div>
-      <PageHeader title="Sharia" sub="The Internal Sharia Supervision Committee approves every structure before launch and audits how it runs. Each partner bank's own Sharia board approves its product." />
+      <PageHeader title="Sharia" />
       {approvals.filter((a) => a.status === "pending").length > 0 && <Section title="For the committee" className="mt-0"><div className="grid gap-3 md:grid-cols-2">{approvals.filter((a) => a.status === "pending").map((a) => <ApprovalCard key={a.id} a={a} />)}</div></Section>}
       <Section title="Product register">
         <Card>
@@ -743,7 +743,7 @@ export function Access() {
   };
   return (
     <div>
-      <PageHeader title="Roles and access" sub="Each person sees only what their role allows. Partners and regulators see their own cases and the data customers consented to share." />
+      <PageHeader title="Roles and access" />
       <Card>
         <Table head={["Role", "Product", ...perms]}>
           {ROLES.map((r) => (
@@ -763,7 +763,7 @@ export function Activity() {
   const events = useOS((s) => s.events);
   return (
     <div>
-      <PageHeader title="Activity log" sub="Every step, signature and system action, in order. Kept for audit." />
+      <PageHeader title="Activity log" />
       <Card className="divide-y divide-[var(--border)]">
         {events.map((e) => (
           <div key={e.id} className="flex gap-3 px-5 py-3">

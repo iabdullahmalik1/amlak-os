@@ -50,7 +50,7 @@ export function ProHome() {
         <Stat label="Commission in deals" value={aed(pipeline, { compact: true })} icon="handshake" tone="brand" sub="2% of agreed prices" />
       </div>
 
-      {tasks.length > 0 && <Section title="Waiting for you" sub="Steps on live deals that only you can take"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{tasks.map((c) => <CaseCard key={c.id} c={c} />)}</div></Section>}
+      {tasks.length > 0 && <Section title="Waiting for you"><div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{tasks.map((c) => <CaseCard key={c.id} c={c} />)}</div></Section>}
 
       <div className="mt-7 grid gap-5 lg:grid-cols-2">
         <Card>
@@ -61,7 +61,7 @@ export function ProHome() {
           </div>
         </Card>
         <Card>
-          <CardHeader icon="sparkles" title="Ready to move" sub="Budget proven through Open Finance" action={<Button size="sm" variant="ghost" onClick={() => go("p.leads")}>Leads</Button>} />
+          <CardHeader icon="sparkles" title="Ready to move" action={<Button size="sm" variant="ghost" onClick={() => go("p.leads")}>Leads</Button>} />
           <div className="divide-y divide-[var(--border)]">{hot.map((l) => <LeadRow key={l.id} l={l} />)}</div>
         </Card>
       </div>
@@ -111,7 +111,7 @@ export function Leads({ param }: ScreenProps) {
   const sel = leads.find((l) => l.id === open);
   return (
     <div>
-      <PageHeader title="Leads" sub="Every lead comes from a verified person. Budget proofs come from their bank through Open Finance." actions={<Segmented value={view} onChange={setView} options={[{ value: "board", label: "Board", icon: "layout-grid" }, { value: "list", label: "List", icon: "list" }]} />} />
+      <PageHeader title="Leads" actions={<Segmented value={view} onChange={setView} options={[{ value: "board", label: "Board", icon: "layout-grid" }, { value: "list", label: "List", icon: "list" }]} />} />
       {view === "board" ? (
         <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-3 scrollbar-thin md:mx-0 md:px-0">
           {cols.map((st) => {
@@ -200,7 +200,7 @@ export function ProListings({ param }: ScreenProps) {
   const rows = listings.filter((l) => (tab === "all" ? true : tab === "checks" ? l.status === "checks" || l.status === "rejected" : l.status === "live" || l.status === "offer"));
   return (
     <div>
-      <PageHeader title={isAgency ? "Listings" : "My listings"} sub="Publish once. Amlak OS checks the licence, the Trakheesi permit and the title with DLD before a listing goes live." actions={<Button icon="plus" onClick={() => setCreate(true)}>New listing</Button>} />
+      <PageHeader title={isAgency ? "Listings" : "My listings"} actions={<Button icon="plus" onClick={() => setCreate(true)}>New listing</Button>} />
       <Segmented value={tab} onChange={setTab} className="mb-4" options={[{ value: "live", label: "Live", count: listings.filter((l) => l.status === "live").length }, { value: "checks", label: "In checks", count: listings.filter((l) => l.status === "checks" || l.status === "rejected").length }, { value: "all", label: "All", count: listings.length }]} />
       <Card>
         <Table head={["Property", "Price", "Permit", "Agent", "Views", "Leads", "Status"]}>
@@ -248,7 +248,7 @@ export function Viewings() {
   const days = Array.from({ length: 6 }, (_, i) => new Date(Date.now() + i * 864e5));
   return (
     <div>
-      <PageHeader title="Viewings" sub="Booked by buyers in the app or by you. Addresses are shared after you confirm." />
+      <PageHeader title="Viewings" />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {days.map((d) => {
           const items = leads.filter((l) => new Date(l.viewingAt!).toDateString() === d.toDateString());
@@ -275,7 +275,7 @@ export function Deals() {
   const list = cases.filter((c) => c.status === (tab === "active" ? "active" : "done") && !mine.includes(c));
   return (
     <div>
-      <PageHeader title="Deals" sub="Sales, rentals and the finance you referred, step by step with every party." />
+      <PageHeader title="Deals" />
       {mine.length > 0 && <Section title="Your step" className="mt-0"><CaseList cases={mine} columns={3} /></Section>}
       <Segmented value={tab} onChange={setTab} className="mt-6" options={[{ value: "active", label: "In progress", count: cases.filter((c) => c.status === "active").length - mine.length }, { value: "done", label: "Closed", count: cases.filter((c) => c.status === "done").length }]} />
       <div className="mt-4"><CaseList cases={list} columns={3} empty="No deals here" /></div>
@@ -300,9 +300,9 @@ export function Performance() {
         <Stat label="Commission closed" value="AED 1.42M" icon="handshake" tone="brand" trend={12.7} />
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <Card><CardHeader icon="chart-column" title="Leads per week" sub="Twelve weeks" /><div className="px-5 pb-5"><Bars data={weeks} labels={weeks.map((_, i) => `W${i + 1}`)} format={(v) => `${v} leads`} height={180} /></div></Card>
+        <Card><CardHeader icon="chart-column" title="Leads per week" /><div className="px-5 pb-5"><Bars data={weeks} labels={weeks.map((_, i) => `W${i + 1}`)} format={(v) => `${v} leads`} height={180} /></div></Card>
         <Card>
-          <CardHeader icon="filter" title="From lead to close" sub="Share of leads reaching each stage" />
+          <CardHeader icon="filter" title="From lead to close" />
           <div className="space-y-3 px-5 pb-5">
             {funnel.map(([k, v]) => <div key={k}><div className="flex justify-between text-[13px]"><span className="font-medium">{k}</span><span className="font-semibold tabular">{v}%</span></div><Progress value={v} tone={k === "Closed" ? "success" : "brand"} className="mt-1.5" /></div>)}
           </div>
@@ -321,7 +321,7 @@ export function Team() {
   const listings = useOS((s) => s.listings);
   return (
     <div>
-      <PageHeader title="Team" sub="Each agent's RERA card is checked with DLD every day. An expired card pauses their listings." actions={<Button icon="plus" variant="outline" onClick={() => toast("Invitation sent", { description: "The agent signs in with UAE Pass; their broker card is read from Dubai REST." })}>Invite agent</Button>} />
+      <PageHeader title="Team" actions={<Button icon="plus" variant="outline" onClick={() => toast("Invitation sent", { description: "The agent signs in with UAE Pass; their broker card is read from Dubai REST." })}>Invite agent</Button>} />
       <Card>
         <Table head={["Agent", "Broker card", "Listings", "Leads", "Median reply", "Status"]}>
           {people.map((p, i) => (
@@ -353,7 +353,7 @@ export function Billing() {
   const listings = useOS((s) => s.listings.filter((l) => l.agencyId === agencyId && l.status === "live"));
   return (
     <div>
-      <PageHeader title="Plan and billing" sub="Priced for small and mid-sized agencies. Pay monthly by card or direct debit." />
+      <PageHeader title="Plan and billing" />
       <div className="grid gap-4 md:grid-cols-3">
         {PLANS.map((p) => (
           <Card key={p.id} className={cn("p-5", p.id === "growth" && "ring-2 ring-brand")}>

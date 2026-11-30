@@ -8,6 +8,7 @@ import { Avatar, Badge, Bars, Button, Card, CardHeader, Empty, Field, Input, KV,
 import { CaseCard, CaseList, PartyMark, PartyName } from "@/ui/domain";
 import type { ScreenProps } from "./shared";
 import { JOURNEYS } from "@/os/journeys";
+import { Inventory } from "./inventory";
 
 function useDev() {
   const me = usePersona();
@@ -72,7 +73,7 @@ export function Projects({ param }: ScreenProps) {
   const orgs = useOS((s) => s.orgs);
   if (!p) return (
     <div>
-      <PageHeader title="Projects" sub="Registered with DLD, each with its own RERA escrow account." />
+      <PageHeader title="Projects" />
       <div className="grid gap-4 md:grid-cols-2">{projects.map((x) => <ProjectCard key={x.id} id={x.id} />)}</div>
     </div>
   );
@@ -90,18 +91,10 @@ export function Projects({ param }: ScreenProps) {
           {[["Units", num(p.units)], ["Sold", num(p.sold)], ["Reserved", num(p.reserved)], ["Available", num(avail)], ["Escrow", aed(p.escrowBalance, { compact: true })]].map(([k, v]) => <div key={k}><div className="text-[12px] text-muted">{k}</div><div className="text-[20px] font-bold tabular">{v}</div></div>)}
         </div>
       </Card>
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1fr]">
+      <div className="mt-5"><Inventory p={p} /></div>
+      <div className="mt-5">
         <Card>
-          <CardHeader icon="building-2" title="Inventory" sub="Levels 1 to 10 shown. Reservations hold for 72 hours." />
-          <div className="space-y-1 px-5 pb-5">
-            {floors.map((row, f) => (
-              <div key={f} className="flex items-center gap-1"><span className="w-8 text-[11px] text-subtle">L{10 - f}</span>{row.map((st, u) => <span key={u} className={cn("h-6 flex-1 rounded-[6px]", st === "sold" ? "bg-brand" : st === "reserved" ? "bg-amlak-gold" : "bg-surface-3 hairline")} title={st} />)}</div>
-            ))}
-            <div className="mt-3 flex gap-4 text-[12px] text-muted"><span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-brand" />Sold</span><span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-amlak-gold" />Reserved</span><span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-surface-3 hairline" />Available</span></div>
-          </div>
-        </Card>
-        <Card>
-          <CardHeader icon="vault" title="Escrow and stages" sub={`Escrow bank: ${orgs.find((o) => o.id === p.escrowBankId)?.name}. Releases need a consultant certificate.`} />
+          <CardHeader icon="vault" title="Escrow and stages" sub={orgs.find((o) => o.id === p.escrowBankId)?.name} />
           <div className="space-y-3 px-5 pb-5">
             {p.milestones.map((m) => (
               <div key={m.name} className="flex items-center gap-3">
@@ -124,7 +117,7 @@ export function DevSales() {
   const mine = sales.filter((c) => c.status === "active" && canAct(role, c, people));
   return (
     <div>
-      <PageHeader title="Sales and Oqood" sub="Reservations from agencies and buyers on Amlak, registered in Oqood against the project. Deposits go only into the project escrow." />
+      <PageHeader title="Sales and Oqood" />
       {mine.length > 0 && <Section title="Register in Oqood" className="mt-0"><CaseList cases={mine} columns={2} /></Section>}
       <Section title="All sales">
         <Card>
@@ -156,7 +149,7 @@ export function DevFinance() {
   const fin = cases.filter((c) => c.journey === "devfin" || c.journey === "supplier");
   return (
     <div>
-      <PageHeader title="Construction finance" sub="Istisna'a stage funding and early payment for suppliers, released only on certified stages and confirmed deliveries." />
+      <PageHeader title="Construction finance" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Facility" value="AED 250M" icon="landmark" sub="Construction Istisna'a Pool 2026-1" />
         <Stat label="Drawn" value="AED 96M" icon="arrow-down-left" tone="info" />
@@ -184,7 +177,7 @@ export function DevTokenize() {
   const tk = cases.filter((c) => c.journey === "tokenize");
   return (
     <div>
-      <PageHeader title="Tokenize" sub="Sell completed units in small shares to UAE residents through the DLD Real Estate Tokenization Project. Ctrl Alt issues; DLD records the certificate; Kaizen manages." actions={<Button icon="plus" variant="gold" onClick={() => setOpen(true)}>Submit units</Button>} />
+      <PageHeader title="Tokenize" actions={<Button icon="plus" variant="gold" onClick={() => setOpen(true)}>Submit units</Button>} />
       <div className="grid gap-3 md:grid-cols-3">
         {[["Sell completed stock at full value", "Residents buy from AED 2,000. You keep the units you do not offer."], ["Paid when the offer closes", "Investor cash is held in escrow at Zand and released to you after DLD records the certificate."], ["Your buyers, your brand", "Show the offer to your own customer list; Amlak handles onboarding, KYC and servicing."]].map(([t, d]) => <Card key={t} className="p-4"><div className="text-[14px] font-semibold">{t}</div><p className="mt-1 text-[13px] text-muted">{d}</p></Card>)}
       </div>
@@ -206,7 +199,7 @@ export function DevBrokers() {
   const vals = [11, 9, 7, 6, 5, 4, 3];
   return (
     <div>
-      <PageHeader title="Broker channel" sub="Agencies selling your projects on Amlak, with commission released automatically when the Oqood registration completes." />
+      <PageHeader title="Broker channel" />
       <Card>
         <Table head={["Agency", "Units sold, 90 days", "Value", "Commission due", "Status"]}>
           {orgs.map((o, i) => <tr key={o.id}><td><div className="flex items-center gap-3"><OrgLogo org={o} size={30} /><span className="font-semibold">{o.name}</span></div></td><td className="tabular">{vals[i] ?? 2}</td><td className="tabular">{aed((vals[i] ?? 2) * 1680000, { compact: true })}</td><td className="font-semibold tabular">{aed((vals[i] ?? 2) * 1680000 * 0.04, { compact: true })}</td><td><Badge tone="success" dot>Active</Badge></td></tr>)}

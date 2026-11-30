@@ -15,6 +15,8 @@ const partner = () => import("./partner") as Promise<Mod>;
 const developer = () => import("./developer") as Promise<Mod>;
 const consoleMod = () => import("./console") as Promise<Mod>;
 const gov = () => import("./gov") as Promise<Mod>;
+const leads = () => import("./leads") as Promise<Mod>;
+const loanfile = () => import("./loanfile") as Promise<Mod>;
 const from = (load: () => Promise<Mod>, names: Record<string, string>) =>
   Object.fromEntries(Object.entries(names).map(([id, name]) => [id, lazy(load, name)]));
 
@@ -25,10 +27,12 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   "c.home": ConsumerHome, "c.explore": Explore, "c.property": PropertyDetail, "c.finance": Finance, "c.invest": Invest,
   "c.asset": AssetDetail, "c.fund": FundDetail, "c.portfolio": Portfolio, "c.wallet": Wallet, "c.journeys": Journeys,
   "c.profile": Profile, "c.rent": MyHome, "c.owner": MyProperties,
-  ...from(pro, { "p.home": "ProHome", "p.listings": "ProListings", "p.leads": "Leads", "p.viewings": "Viewings", "p.deals": "Deals", "p.performance": "Performance", "p.team": "Team", "p.billing": "Billing" }),
+  ...from(pro, { "p.home": "ProHome", "p.listings": "ProListings", "p.viewings": "Viewings", "p.deals": "Deals", "p.performance": "Performance", "p.team": "Team", "p.billing": "Billing" }),
+  ...from(leads, { "p.leads": "LeadsInbox" }),
+  ...from(loanfile, { "b.applications": "BankQueue", "b.file": "LoanFile" }),
   ...from(partner, {
     "x.home": "PartnerHome", "x.tasks": "PartnerTasks", "x.integration": "Integration", "x.statements": "Statements",
-    "b.applications": "BankApplications", "b.pools": "BankPools", "b.book": "BankBook",
+    "b.pools": "BankPools", "b.book": "BankBook",
     "m.portfolio": "ManagedHomes", "m.collections": "Collections", "m.distributions": "Distributions", "m.maintenance": "Maintenance",
     "e.accounts": "EscrowAccounts", "i.register": "TokenRegister", "f.nav": "NavScreen",
     "n.home": "InstitutionHome", "n.pools": "InstitutionPools", "l.home": "MarketMaking",

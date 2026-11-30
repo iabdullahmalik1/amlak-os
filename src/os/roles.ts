@@ -155,7 +155,7 @@ export const ACTOR_ROLE: Partial<Record<Actor, string>> = {
 };
 
 /** Detail screens open from any role that can see the record; list screens follow the role's navigation. */
-const DETAIL = new Set(["case", "property", "c.property", "c.asset", "c.fund"]);
+const DETAIL = new Set(["case", "property", "c.property", "c.asset", "c.fund", "b.file"]);
 export function canOpen(role: { all?: boolean; app: string; nav: { id: string }[] }, screen: string): boolean {
   if (!screen) return false;
   if (role.all || DETAIL.has(screen)) return true;

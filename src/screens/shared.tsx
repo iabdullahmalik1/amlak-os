@@ -76,21 +76,21 @@ export function CaseScreen({ param }: ScreenProps) {
           {c.finance && <OffersCard c={c} />}
 
           <Card>
-            <CardHeader icon="route" title="Journey" sub="Every party sees the same steps and the same record." />
+            <CardHeader icon="route" title="Journey" />
             <div className="px-5 pb-5"><JourneyTrack c={c} /></div>
           </Card>
         </div>
 
         <div className="space-y-5">
           <Card>
-            <CardHeader icon="users" title="Parties" sub="Each connects once to Amlak OS" />
+            <CardHeader icon="users" title="Parties" />
             <div className="divide-y divide-[var(--border)] px-5 pb-3">
               {Object.entries(c.parties).filter(([, v]) => v).map(([k, v]) => <PartyRow key={k} role={k} id={v!} />)}
             </div>
           </Card>
           {property && (
             <Card>
-              <CardHeader icon="house" title="Property record" sub="One record, shared by every party" />
+              <CardHeader icon="house" title="Property record" />
               <div className="px-5 pb-4">
                 <KV rows={[["Title deed", property.titleDeed], ["Makani", property.makani], ["Area", `${num(property.area)} sq ft`], ["Market value", aed(property.value)], ["Service charge", `AED ${property.serviceCharge} a sq ft`]]} />
               </div>
