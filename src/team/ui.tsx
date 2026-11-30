@@ -39,7 +39,7 @@ export function useTab<T extends string>(def: T): [T, (t: T) => void] {
 
 export function Tabs<T extends string>({ value, onChange, tabs, className }: { value: T; onChange: (v: T) => void; tabs: [T, string, number?][]; className?: string }) {
   return (
-    <div className={cn("mb-5 flex gap-1 overflow-x-auto border-b border-[var(--border)] scrollbar-none", className)}>
+    <div className={cn("mb-5 flex gap-1 overflow-x-auto border-b border-[var(--border)] scrollbar-none max-md:fade-x", className)}>
       {tabs.map(([v, l, n]) => (
         <button key={v} type="button" onClick={() => onChange(v)} className={cn("relative h-11 shrink-0 px-3.5 text-[14px] font-semibold transition-colors", value === v ? "text-foreground" : "text-muted hover:text-foreground")}>
           <span className="inline-flex items-center gap-2">{l}{n !== undefined && n > 0 && <span className="rounded-full bg-surface-3 px-1.5 text-[11px] tabular text-muted">{n}</span>}</span>

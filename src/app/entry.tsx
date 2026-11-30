@@ -6,7 +6,7 @@ import { useT, useAgo } from "@/lib/i18n";
 import { useAuth, writeSession, clearSession } from "@/lib/otp";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
-import { Avatar, Photo } from "@/ui/kit";
+import { Avatar } from "@/ui/kit";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
 import { OpeningScreen } from "@/brand/start";
 import { useIsMobile } from "@/shell/presenter";
@@ -67,7 +67,7 @@ function Welcome() {
   };
   return (
     <div className="relative h-full overflow-hidden bg-[#03110d] text-white" style={{ paddingTop: "var(--status-h)" }}>
-      <Photo k="c9" className="absolute inset-0" w={900} />
+      <video src={`${import.meta.env.BASE_URL}video/reel-marina.mp4`} poster={`${import.meta.env.BASE_URL}video/reel-marina.jpg`} autoPlay muted loop playsInline className="absolute inset-0 size-full object-cover" />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(3_17_13/0.35)_0%,rgb(3_17_13/0.7)_45%,#03110d_72%)]" />
       <div className="relative flex h-full flex-col px-6 pb-[34px]">
         <div className="mt-6 flex items-center gap-2.5"><AmlakTile size={34} /><span className="text-[20px] font-semibold tracking-[-0.02em]">Amlak</span></div>

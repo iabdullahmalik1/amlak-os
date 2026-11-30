@@ -51,6 +51,8 @@ function TeamSignIn() {
   };
   return (
     <div className="dark fixed inset-0 overflow-y-auto bg-[#020d0a] text-white">
+      <video src={`${import.meta.env.BASE_URL}video/dubai-hero.mp4`} autoPlay muted loop playsInline className="absolute inset-0 size-full object-cover opacity-25 [filter:saturate(0.6)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,#020d0a_30%,rgb(2_13_10/0.6))]" />
       <LivingBackground className="opacity-70" density={60} />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgb(12_101_58/0.35),transparent_60%)]" />
       <div className="relative mx-auto grid min-h-full max-w-[1100px] items-center gap-12 px-6 py-12 lg:grid-cols-[1fr_440px]">

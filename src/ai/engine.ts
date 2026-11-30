@@ -1,5 +1,6 @@
 import { useOS } from "@/os/store";
 import { COMMUNITIES } from "@/os/seed/properties";
+import { JOURNEYS } from "@/os/journeys";
 
 /* Amlak AI: answers questions from the platform's own data. It reads the question for intent and figures
    (beds, budget, area, salary, a token symbol), queries the live store, and replies with text, cards and next
@@ -131,6 +132,13 @@ export function answer(question: string, personId: string): Answer {
   // Rent
   if (has(q, "rent") && has(q, "pay", "my", "due", "next")) {
     const ten = st.tenancies.find((t) => t.tenantId === personId);
+    const rc = st.cases.find((c) => c.journey === "rent" && c.status === "active" && c.parties.customer === personId);
+    if (!ten && rc) {
+      const step = rc.steps.find((x) => x.status === "active");
+      const p = st.properties.find((x) => x.id === rc.propertyId);
+      const plan = String(rc.data?.plan ?? "Monthly");
+      return { text: `Your rental at ${p?.building ?? rc.title} is in progress. ${rc.amount ? `Rent is ${aed(rc.amount / 12)} a month on the ${plan.toLowerCase()} plan, ` : ""}and the first payment is due when the tenancy starts. Next: ${(JOURNEYS.rent.steps.find((x) => x.key === step?.key)?.label ?? "Signs the tenancy contract").toLowerCase()}.`, actions: [{ label: "Open the rental", to: ["c.deal", rc.id] }] };
+    }
     if (!ten) return { text: "You don't have a tenancy on Amlak yet. When you rent through Amlak you can pay monthly from your wallet instead of cheques.", actions: [{ label: "Homes to rent", to: ["c.explore"] }] };
     return { text: `Your rent is ${aed(ten.rent / 12)} a month on the ${ten.plan.toLowerCase()} plan. You've paid ${aed(ten.paid)} so far this tenancy. Payments go out from your wallet on the due date, and the landlord is paid on time either way.`, actions: [{ label: "My home", to: ["c.rent"] }] };
   }
@@ -206,4 +214,15 @@ export async function ask(question: string, personId: string, mode: "app" | "tea
     const j = (await r.json()) as { text?: string };
     return j.text ? { ...local, text: j.text } : local;
   } catch { return local; }
+}
+
+/** Replies suggested from the last message received, shown above the keyboard. */
+export function smartReplies(last: string | undefined, support: boolean): [string, string][] {
+  const q = (last ?? "").toLowerCase();
+  if (has(q, "viewing", "show it", "slot", "saturday", "thursday", "tomorrow")) return [["Saturday works", "Saturday at 11am works for me."], ["Video viewing", "Could we do a video viewing first?"], ["Other times", "Do you have anything on a weekday evening?"]];
+  if (has(q, "offer", "price", "owner", "negotiat")) return [["Make an offer", "I'd like to offer AED 3.2M, subject to finance."], ["Best price", "What's the lowest the owner would accept?"], ["Service charge", "What is the service charge per year?"]];
+  if (has(q, "document", "upload", "statement", "proof")) return [["Uploading now", "Uploading it now, thank you."], ["Which document?", "Which document works best?"], ["Done", "Done, I've uploaded it."]];
+  if (has(q, "payout", "distribution", "rent", "paid")) return [["Thanks 👍", "Thanks, that's clear 👍"], ["How much?", "How much should I expect this month?"], ["Statement", "Where can I see the statement?"]];
+  if (has(q, "verified", "approved", "welcome")) return [["Add money", "Great, how do I add money?"], ["Invest", "Which offers are open right now?"], ["Thank you 🙏", "Thank you 🙏"]];
+  return support ? [["Deposit times", "How long does a deposit take?"], ["Fees", "What fees do you charge?"], ["Verification", "Where is my verification?"]] : [["Viewing", "Can I view it this Saturday?"], ["Offer", "Would the owner consider an offer?"], ["Floor plan", "Could you send the floor plan?"]];
 }

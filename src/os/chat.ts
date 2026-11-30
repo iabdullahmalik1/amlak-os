@@ -4,7 +4,7 @@ import type { Chat, Lead, Listing, Message, Person, Property } from "./types";
 
 export const CARE_ID = "p_care";
 export const CARE: Person = {
-  id: CARE_ID, name: "Mariam Haddad", avatar: "mariam-haddad", orgId: "amlak", title: "Amlak Care", email: "care@amlakfinance.com",
+  id: CARE_ID, name: "Mariam Haddad", avatar: undefined, orgId: "amlak", title: "Amlak Care", email: "care@amlakfinance.com",
   kyc: "verified", joined: "2025-11-01", segment: "Staff",
 };
 

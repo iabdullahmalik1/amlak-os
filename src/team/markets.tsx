@@ -53,7 +53,7 @@ export function Markets({ who = "desk" }: { who?: "desk" | "lp" }) {
 function TokenStrip({ tokens, sel, onSel }: { tokens: TokenAsset[]; sel: string; onSel: (id: string) => void }) {
   const halted = useOS((s) => s.market.halted);
   return (
-    <div className="mb-5 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+    <div className="fade-x mb-5 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
       {tokens.map((t) => {
         const prev = t.history[t.history.length - 2] ?? t.lastPrice;
         const ch = (t.lastPrice / prev - 1) * 100;

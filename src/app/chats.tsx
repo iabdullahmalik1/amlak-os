@@ -1,4 +1,5 @@
 import * as React from "react";
+import { smartReplies } from "@/ai/engine";
 import { useOS, usePersona } from "@/os/store";
 import { useT } from "@/lib/i18n";
 import { go } from "@/lib/router";
@@ -56,6 +57,7 @@ export function ChatScreen({ param }: { param?: string }) {
   const orgs = useOS((s) => s.orgs);
   const other = people.find((p) => p.id === chat?.members.find((m) => m !== me.id));
   const org = orgs.find((o) => o.id === other?.orgId);
+  const lastIn = useOS((s) => [...s.messages].reverse().find((m) => m.chatId === param && m.from !== me.id)?.text);
   if (!chat) return <Screen title="" backTo="c.chats"><div /></Screen>;
   const support = chat.kind === "support";
   return (
@@ -70,7 +72,7 @@ export function ChatScreen({ param }: { param?: string }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2 scrollbar-none"><Thread chatId={chat.id} me={me.id} /></div>
       <div className="shrink-0 border-t border-[var(--border)] bg-background px-2 pb-[30px] pt-2">
-        <Composer chat={chat} me={me.id} quick={support ? [["Deposit", "How long does a deposit take?"], ["Fees", "What fees do you charge?"], ["Verification", "Where is my verification?"]] : [["Viewing", "Can I view it this Saturday?"], ["Offer", "Would the owner consider an offer?"], ["Floor plan", "Could you send the floor plan?"]]} />
+        <Composer chat={chat} me={me.id} quick={smartReplies(lastIn, support)} />
       </div>
     </div>
   );
