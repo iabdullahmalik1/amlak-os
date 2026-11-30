@@ -80,23 +80,23 @@ export function JourneyTrack({ c, compact: small }: { c: Case; compact?: boolean
             <div className={cn("min-w-0 flex-1", isActive && !small && "rounded-[16px] bg-gold-soft/60 p-3 -mt-1 ring-1 ring-[color-mix(in_oklab,var(--amlak-gold)_35%,transparent)]")}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className={cn("text-[14px] font-semibold leading-snug", !done && !isActive && "text-muted")}>{s.label}</span>
-                {s.connector && <Badge tone="neutral" icon="cable" className="h-5 text-[10.5px]">{CONNECTORS[s.connector].short}</Badge>}
+                {s.connector && <Badge tone="neutral" icon="cable" className="h-5 text-[11px]">{CONNECTORS[s.connector].short}</Badge>}
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
                 {owner && owner !== "os" ? <span className="inline-flex items-center gap-1.5"><PartyMark id={owner === "amlak" ? "amlak" : owner} size={16} />{owner === "amlak" ? ACTOR_LABEL[s.actor] : <PartyName id={owner} />}</span> : <span>{ACTOR_LABEL[s.actor]}</span>}
                 {st.at && (done || isActive) && <span>· {done ? ago(st.at) : `since ${ago(st.at)}`}</span>}
               </div>
-              {!small && (isActive || done) && <p className="mt-1 text-[12.5px] leading-snug text-subtle">{s.rule}</p>}
+              {!small && (isActive || done) && <p className="mt-1 text-[13px] leading-snug text-subtle">{s.rule}</p>}
               {isActive && !small && !s.auto && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   {mine ? (
                     <Button size="sm" variant="primary" icon="arrow-right" onClick={() => setActing(true)}>{s.action ?? "Complete step"}</Button>
                   ) : handover ? (
                     <>
-                      <span className="text-[12.5px] text-muted">Waiting for {handover.label.toLowerCase()}</span>
+                      <span className="text-[13px] text-muted">Waiting for {handover.label.toLowerCase()}</span>
                       <Button size="sm" variant="outline" icon="arrow-left-right" onClick={() => switchRole(handover.key, "case", c.id)}>Open as {handover.label}</Button>
                     </>
-                  ) : <span className="text-[12.5px] text-muted">Waiting for {ACTOR_LABEL[s.actor].toLowerCase()}</span>}
+                  ) : <span className="text-[13px] text-muted">Waiting for {ACTOR_LABEL[s.actor].toLowerCase()}</span>}
                 </div>
               )}
               {isActive && s.auto && !small && <div className="mt-1.5 text-[12px] font-medium text-gold-ink">Running now on Amlak OS…</div>}
@@ -172,10 +172,10 @@ export function StepAction({ c, open, onOpenChange }: { c: Case; open: boolean; 
               const org = orgs.find((x) => x.id === o.bankId);
               const on = (pickBank || offers[0]?.bankId) === o.bankId;
               return (
-                <button key={o.bankId} type="button" onClick={() => setPickBank(o.bankId)} className={cn("flex w-full items-center gap-3 rounded-[16px] p-3 text-left transition", on ? "bg-brand-soft ring-2 ring-brand" : "bg-surface hairline")}>
+                <button key={o.bankId} type="button" onClick={() => setPickBank(o.bankId)} className={cn("flex w-full items-center gap-3 rounded-[16px] p-3 text-start transition", on ? "bg-brand-soft ring-2 ring-brand" : "bg-surface hairline")}>
                   <OrgLogo org={org} size={36} />
-                  <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{org?.short}</span><span className="block text-[12.5px] text-muted">{o.rate.toFixed(2)}% fixed {o.fixedYears} years · fee {o.fee}%</span></span>
-                  <span className="text-right"><span className="block text-[15px] font-semibold tabular">{aed(o.monthly)}</span><span className="block text-[11.5px] text-muted">a month</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{org?.short}</span><span className="block text-[13px] text-muted">{o.rate.toFixed(2)}% fixed {o.fixedYears} years · fee {o.fee}%</span></span>
+                  <span className="text-end"><span className="block text-[15px] font-semibold tabular">{aed(o.monthly)}</span><span className="block text-[12px] text-muted">a month</span></span>
                 </button>
               );
             })}
@@ -209,14 +209,14 @@ export function CaseCard({ c, className }: { c: Case; className?: string }) {
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-[12px]", c.status === "done" ? "bg-success-soft text-success" : "bg-brand-soft text-brand-ink")}><Icon name={c.status === "done" ? "circle-check" : def.icon} className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate text-[14.5px] font-semibold">{c.title}</span>
+            <span className="truncate text-[15px] font-semibold">{c.title}</span>
           </div>
-          <div className="mt-0.5 text-[12.5px] text-muted">{def.name} · {c.ref}</div>
+          <div className="mt-0.5 text-[13px] text-muted">{def.name} · {c.ref}</div>
         </div>
         {mine ? <Badge tone="gold" dot>Your step</Badge> : <Badge tone={meta.tone === "dark" ? "neutral" : meta.tone}>{meta.label}</Badge>}
       </div>
       <Progress value={(doneN / c.steps.length) * 100} thin className="mt-3.5" tone={c.status === "done" ? "success" : "brand"} />
-      <div className="mt-2 flex items-center justify-between gap-2 text-[12.5px]">
+      <div className="mt-2 flex items-center justify-between gap-2 text-[13px]">
         <span className="min-w-0 truncate text-muted">{c.status === "done" ? "Complete" : <>Next: <span className="font-medium text-foreground">{a?.def.label}</span></>}</span>
         <span className="shrink-0 text-subtle">{ago(c.updatedAt)}</span>
       </div>
@@ -234,7 +234,7 @@ export function ListingCard({ listing, property, onOpen, compactView }: { listin
   const token = useOS((s) => s.tokens.find((t) => t.propertyId === property.id && (t.status === "Offer open" || t.status === "Live")));
   return (
     <div className="group overflow-hidden rounded-[20px] bg-surface hairline shadow-1 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-2">
-      <button type="button" onClick={onOpen} className="block w-full text-left">
+      <button type="button" onClick={onOpen} className="block w-full text-start">
         <Photo k={property.images[0]} className={compactView ? "aspect-[16/10]" : "aspect-[4/3]"} w={700} overlay>
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             <span className="inline-flex h-6 items-center gap-1 rounded-full bg-white/92 px-2 text-[11px] font-bold text-deep backdrop-blur"><Icon name="badge-check" className="size-3.5 text-[#0c653a]" /> Verified</span>
@@ -251,14 +251,14 @@ export function ListingCard({ listing, property, onOpen, compactView }: { listin
         <button type="button" aria-label={saved ? "Remove from saved" : "Save"} onClick={() => toggle(me.id, listing.id)} className="absolute -top-5 right-3 grid size-10 place-items-center rounded-full bg-surface shadow-2 hairline transition active:scale-90">
           <Icon name="heart" className={cn("size-[18px]", saved ? "fill-[#d1343b] text-[#d1343b]" : "text-muted")} />
         </button>
-        <button type="button" onClick={onOpen} className="block w-full text-left">
-          <div className="truncate pr-10 text-[14.5px] font-semibold">{property.building}</div>
-          <div className="truncate text-[12.5px] text-muted">{property.community}</div>
-          <div className="mt-2.5 flex items-center gap-3 text-[12.5px] text-muted">
+        <button type="button" onClick={onOpen} className="block w-full text-start">
+          <div className="truncate pe-10 text-[15px] font-semibold">{property.building}</div>
+          <div className="truncate text-[13px] text-muted">{property.community}</div>
+          <div className="mt-2.5 flex items-center gap-3 text-[13px] text-muted">
             <span className="inline-flex items-center gap-1"><Icon name="bed-double" className="size-3.5" />{property.beds === 0 ? "Studio" : property.beds}</span>
             <span className="inline-flex items-center gap-1"><Icon name="bath" className="size-3.5" />{property.baths}</span>
             <span className="inline-flex items-center gap-1"><Icon name="ruler" className="size-3.5" />{num(property.area)} sq ft</span>
-            <span className="ml-auto"><OrgLogo org={agency} size={22} /></span>
+            <span className="ms-auto"><OrgLogo org={agency} size={22} /></span>
           </div>
         </button>
       </div>
@@ -270,7 +270,7 @@ export function TokenCard({ t, onOpen }: { t: TokenAsset; onOpen: () => void }) 
   const p = useOS((s) => s.properties.find((x) => x.id === t.propertyId))!;
   const funded = (t.sold / t.supply) * 100;
   return (
-    <button type="button" onClick={onOpen} className="group block overflow-hidden rounded-[20px] bg-surface text-left hairline shadow-1 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-2">
+    <button type="button" onClick={onOpen} className="group block overflow-hidden rounded-[20px] bg-surface text-start hairline shadow-1 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-2">
       <Photo k={p.images[0]} className="aspect-[16/10]" w={700} overlay>
         <div className="absolute left-3 top-3 flex gap-1.5">
           <span className={cn("inline-flex h-6 items-center rounded-full px-2 text-[11px] font-bold", t.status === "Offer open" ? "bg-[#DFC42B] text-deep" : t.status === "Live" ? "bg-white/92 text-deep" : "bg-black/45 text-white")}>{t.status === "Live" ? "Trading" : t.status}</span>
@@ -288,11 +288,11 @@ export function TokenCard({ t, onOpen }: { t: TokenAsset; onOpen: () => void }) 
           <Metric label="Property" value={aed(p.value, { compact: true }).replace("AED ", "")} />
         </div>
         {t.status === "Offer open" ? (
-          <div className="mt-3"><Progress value={funded} tone="gold" thin /><div className="mt-1.5 flex justify-between text-[11.5px] text-muted"><span>{funded.toFixed(0)}% funded · {num(t.investors)} investors</span><span>{t.closesAt ? `closes ${ago(t.closesAt)}` : ""}</span></div></div>
+          <div className="mt-3"><Progress value={funded} tone="gold" thin /><div className="mt-1.5 flex justify-between text-[12px] text-muted"><span>{funded.toFixed(0)}% funded · {num(t.investors)} investors</span><span>{t.closesAt ? `closes ${ago(t.closesAt)}` : ""}</span></div></div>
         ) : t.status === "Live" ? (
-          <div className="mt-3 flex items-center justify-between text-[11.5px] text-muted"><span>{num(t.investors)} holders · income monthly</span><span className={cn("font-semibold", t.lastPrice >= 100 ? "text-success" : "text-danger")}>{t.lastPrice >= 100 ? "+" : ""}{(t.lastPrice - 100).toFixed(1)}% since issue</span></div>
+          <div className="mt-3 flex items-center justify-between text-[12px] text-muted"><span>{num(t.investors)} holders · income monthly</span><span className={cn("font-semibold", t.lastPrice >= 100 ? "text-success" : "text-danger")}>{t.lastPrice >= 100 ? "+" : ""}{(t.lastPrice - 100).toFixed(1)}% since issue</span></div>
         ) : (
-          <div className="mt-3 text-[11.5px] text-muted">{t.opensAt ? `Opens ${ago(t.opensAt)}` : "In review"} · from AED {num(t.minInvest)}</div>
+          <div className="mt-3 text-[12px] text-muted">{t.opensAt ? `Opens ${ago(t.opensAt)}` : "In review"} · from AED {num(t.minInvest)}</div>
         )}
       </div>
     </button>
@@ -311,15 +311,15 @@ export function Metric({ label, value, className }: { label: string; value: Reac
 /* ---------------------------------- Lists ---------------------------------- */
 
 export function CaseList({ cases, empty = "Nothing here yet", columns = 2 }: { cases: Case[]; empty?: string; columns?: number }) {
-  if (!cases.length) return <Card><div className="px-6 py-10 text-center text-[13.5px] text-muted">{empty}</div></Card>;
+  if (!cases.length) return <Card><div className="px-6 py-10 text-center text-[14px] text-muted">{empty}</div></Card>;
   return <div className={cn("grid gap-3", columns === 3 ? "md:grid-cols-2 xl:grid-cols-3" : columns === 2 ? "md:grid-cols-2" : "")}>{cases.map((c) => <CaseCard key={c.id} c={c} />)}</div>;
 }
 
 export function MoneyLine({ label, value, strong, sub }: { label: React.ReactNode; value: React.ReactNode; strong?: boolean; sub?: React.ReactNode }) {
   return (
-    <div className={cn("flex items-start justify-between gap-4 py-2 text-[13.5px]", strong && "border-t border-[var(--border)] pt-3 text-[15px] font-semibold")}>
-      <span className={strong ? "" : "text-muted"}>{label}{sub && <span className="block text-[11.5px] text-subtle">{sub}</span>}</span>
-      <span className="text-right tabular">{value}</span>
+    <div className={cn("flex items-start justify-between gap-4 py-2 text-[14px]", strong && "border-t border-[var(--border)] pt-3 text-[15px] font-semibold")}>
+      <span className={strong ? "" : "text-muted"}>{label}{sub && <span className="block text-[12px] text-subtle">{sub}</span>}</span>
+      <span className="text-end tabular">{value}</span>
     </div>
   );
 }

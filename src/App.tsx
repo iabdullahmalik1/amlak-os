@@ -1,12 +1,17 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useOS, useRole, resumeAuto } from "@/os/store";
+import { useOS, useRole, usePersona, resumeAuto } from "@/os/store";
 import { useRoute, go } from "@/lib/router";
 import { canOpen } from "@/os/roles";
 import { Presenter } from "@/shell/presenter";
-import { ConsumerShell, RoleTransition, WorkspaceShell } from "@/shell/shells";
+import { RoleTransition, WorkspaceShell } from "@/shell/shells";
 import { Splash } from "@/brand/brand";
 import { SCREENS } from "@/screens";
+import { APP_SCREENS } from "@/app";
+import { PhoneStage } from "@/app/phone";
+import { MobileApp } from "@/app/shell";
+import { SignIn } from "@/app/signin";
+import { useIsMobile } from "@/shell/presenter";
 
 function useThemeClass() {
   const theme = useOS((s) => s.theme);
@@ -30,22 +35,38 @@ function ScreenSkeleton() {
 export function App() {
   useThemeClass();
   const role = useRole();
+  const me = usePersona();
   const route = useRoute();
+  const mobile = useIsMobile();
+  const signedIn = useOS((s) => s.signedIn.includes(me.id));
+  const consumer = role.app === "consumer";
+  const table = consumer ? APP_SCREENS : SCREENS;
   const [boot, setBoot] = React.useState(() => (sessionStorage.getItem("amlak-os.intro") ? "ready" : "intro"));
 
   React.useEffect(() => { resumeAuto(); }, []);
   // Every role has a home. An empty route, or a screen outside the role's access, opens the role's first screen.
-  const allowed = !!SCREENS[route.screen] && canOpen(role, route.screen);
+  const allowed = !!table[route.screen] && canOpen(role, route.screen);
   React.useEffect(() => {
     if (!allowed) go(role.nav[0].id);
   }, [allowed, role.key]);
 
-  const Screen = allowed ? SCREENS[route.screen] : SCREENS[role.nav[0].id];
-  const Shell = role.app === "consumer" ? ConsumerShell : WorkspaceShell;
+  const Screen = allowed ? table[route.screen] : table[role.nav[0].id];
+
+  if (consumer) {
+    return (
+      <Presenter>
+        <PhoneStage mobile={mobile}>
+          <MobileApp mobile={mobile} chrome={signedIn} screen={signedIn ? (Screen ? <Screen param={route.param} query={route.query} /> : null) : <SignIn key={me.id} />} />
+        </PhoneStage>
+        <RoleTransition />
+        {boot === "intro" && <Splash onDone={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
+      </Presenter>
+    );
+  }
 
   return (
     <Presenter>
-      <Shell>
+      <WorkspaceShell>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${role.key}:${route.screen}:${route.param ?? ""}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}>
             <React.Suspense fallback={<ScreenSkeleton />}>
@@ -53,7 +74,7 @@ export function App() {
             </React.Suspense>
           </motion.div>
         </AnimatePresence>
-      </Shell>
+      </WorkspaceShell>
       <RoleTransition />
       {boot === "intro" && <Splash onDone={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
     </Presenter>

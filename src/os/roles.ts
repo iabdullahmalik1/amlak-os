@@ -61,13 +61,18 @@ const CONSOLE_PLATFORM: NavItem[] = [
 ];
 const pickNav = (ids: string[]) => [...CONSOLE_CORE, ...CONSOLE_BUSINESS, ...CONSOLE_PLATFORM].filter((n) => ids.includes(n.id));
 
-const CONSUMER_NAV: NavItem[] = [
-  { id: "c.home", label: "Home", icon: "house" },
-  { id: "c.explore", label: "Explore", icon: "search" },
-  { id: "c.finance", label: "Finance", icon: "landmark" },
-  { id: "c.invest", label: "Invest", icon: "trending-up" },
-  { id: "c.wallet", label: "Wallet", icon: "wallet" },
-];
+const T = {
+  home: { id: "c.home", label: "Home", icon: "house" },
+  search: { id: "c.explore", label: "Search", icon: "search" },
+  mortgage: { id: "c.finance", label: "Mortgage", icon: "landmark" },
+  saved: { id: "c.saved", label: "Saved", icon: "heart" },
+  account: { id: "c.profile", label: "Account", icon: "circle-user-round" },
+  rent: { id: "c.rent", label: "My home", icon: "key-round" },
+  owner: { id: "c.owner", label: "Properties", icon: "building-2" },
+  invest: { id: "c.invest", label: "Invest", icon: "trending-up" },
+  portfolio: { id: "c.portfolio", label: "Portfolio", icon: "chart-pie" },
+  wallet: { id: "c.wallet", label: "Wallet", icon: "wallet" },
+} satisfies Record<string, NavItem>;
 
 const PARTNER_TAIL: NavItem[] = [
   { id: "x.integration", label: "Connection", icon: "cable", section: "Amlak OS" },
@@ -88,11 +93,11 @@ export const ROLES: RoleDef[] = [
   { key: "treasury", group: "amlak", label: "Treasury", sub: "Payouts, escrow, settlement and pools", personId: "p_priya", app: "workspace", product: "Amlak OS", actors: ["treasury"], nav: pickNav(["o.home", "o.approvals", "o.ledger", "o.financing", "o.liquidity"]) },
 
   // Customers
-  { key: "buyer", group: "customers", label: "Home buyer", sub: "Aisha, buying her first home with finance", personId: "p_aisha", app: "consumer", product: "Amlak", actors: ["customer"], nav: CONSUMER_NAV },
-  { key: "tenant", group: "customers", label: "Tenant", sub: "Grace, renting in JVC with monthly rent", personId: "p_grace", app: "consumer", product: "Amlak", actors: ["customer"], nav: [CONSUMER_NAV[0], CONSUMER_NAV[1], { id: "c.rent", label: "My home", icon: "key-round" }, CONSUMER_NAV[3], CONSUMER_NAV[4]] },
-  { key: "landlord", group: "customers", label: "Property owner", sub: "Ahmed, renting, selling and tokenizing homes", personId: "p_ahmed", app: "consumer", product: "Amlak", actors: ["customer", "landlord"], nav: [CONSUMER_NAV[0], { id: "c.owner", label: "My properties", icon: "building" }, CONSUMER_NAV[1], CONSUMER_NAV[3], CONSUMER_NAV[4]] },
-  { key: "investor", group: "customers", label: "Resident investor", sub: "Omar, holding property tokens and funds", personId: "p_omars", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [CONSUMER_NAV[0], CONSUMER_NAV[3], { id: "c.portfolio", label: "Portfolio", icon: "chart-pie" }, CONSUMER_NAV[1], CONSUMER_NAV[4]] },
-  { key: "overseas", group: "customers", label: "Overseas investor", sub: "James in London, buying and investing remotely", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [CONSUMER_NAV[0], CONSUMER_NAV[1], CONSUMER_NAV[3], { id: "c.portfolio", label: "Portfolio", icon: "chart-pie" }, CONSUMER_NAV[4]] },
+  { key: "buyer", group: "customers", label: "Home buyer", sub: "Aisha, buying her first home with finance", personId: "p_aisha", app: "consumer", product: "Amlak", actors: ["customer"], nav: [T.home, T.search, T.mortgage, T.saved, T.account] },
+  { key: "tenant", group: "customers", label: "Tenant", sub: "Grace, renting in JVC with monthly rent", personId: "p_grace", app: "consumer", product: "Amlak", actors: ["customer"], nav: [T.home, T.rent, T.search, T.wallet, T.account] },
+  { key: "landlord", group: "customers", label: "Property owner", sub: "Ahmed, renting, selling and tokenizing homes", personId: "p_ahmed", app: "consumer", product: "Amlak", actors: ["customer", "landlord"], nav: [T.home, T.owner, T.invest, T.wallet, T.account] },
+  { key: "investor", group: "customers", label: "Resident investor", sub: "Omar, holding property tokens and funds", personId: "p_omars", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [T.home, T.invest, T.portfolio, T.wallet, T.account] },
+  { key: "overseas", group: "customers", label: "Overseas investor", sub: "James in London, buying and investing remotely", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [T.home, T.search, T.invest, T.wallet, T.account] },
 
   // Property services
   { key: "agency", group: "market", label: "Agency manager", sub: "haus & haus: team, listings and billing", personId: "p_lucas", app: "workspace", product: "Amlak Pro", actors: ["agent"], nav: [

@@ -50,7 +50,7 @@ export function Finance({ query }: ScreenProps) {
         <div className="grid gap-5 lg:grid-cols-[400px_1fr]">
           <Card className="p-5 lg:sticky lg:top-0 lg:self-start">
             <div className="text-[15px] font-semibold">Your numbers</div>
-            {property && <div className="mt-2 rounded-[12px] bg-brand-soft px-3 py-2 text-[12.5px] font-medium text-brand-ink">For {property.title}</div>}
+            {property && <div className="mt-2 rounded-[12px] bg-brand-soft px-3 py-2 text-[13px] font-medium text-brand-ink">For {property.title}</div>}
             <div className="mt-4 space-y-4">
               <Slider label="Property price" value={price} min={500000} max={10000000} step={50000} onChange={setPrice} fmt={(v) => aed(v)} />
               <Slider label="Down payment" value={dp} min={100 - maxLtv} max={60} step={1} onChange={setDown} fmt={(v) => `${v}% · ${aed(price * v / 100, { compact: true })}`} />
@@ -59,9 +59,9 @@ export function Finance({ query }: ScreenProps) {
               <Field label="You are"><Select value={nat} onChange={(e) => setNat(e.target.value as "resident" | "national")}><option value="resident">A UAE resident, first home</option><option value="national">A UAE national, first home</option></Select></Field>
             </div>
             <div className="mt-5 rounded-[16px] bg-deep p-4 text-white">
-              <div className="text-[12.5px] text-white/60">You could finance</div>
+              <div className="text-[13px] text-white/60">You could finance</div>
               <div className="text-[28px] font-bold tabular tracking-[-0.02em]">{aed(amount)}</div>
-              <div className="mt-1 text-[12.5px] text-white/60">Up to {maxLtv}% of the price under CBUAE limits. Instalments within 50% of income.</div>
+              <div className="mt-1 text-[13px] text-white/60">Up to {maxLtv}% of the price under CBUAE limits. Instalments within 50% of income.</div>
             </div>
           </Card>
 
@@ -75,17 +75,17 @@ export function Finance({ query }: ScreenProps) {
                     <div key={b.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
                       <OrgLogo org={org} size={40} />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 text-[14.5px] font-semibold">{org?.short}{i === 0 && <Badge tone="gold">Lowest monthly</Badge>}</div>
-                        <div className="text-[12.5px] text-muted">{b.product} · {b.rate.toFixed(2)}% fixed {b.fixed} years, then 3-month EIBOR plus margin · fee {b.fee}%</div>
+                        <div className="flex items-center gap-2 text-[15px] font-semibold">{org?.short}{i === 0 && <Badge tone="gold">Lowest monthly</Badge>}</div>
+                        <div className="text-[13px] text-muted">{b.product} · {b.rate.toFixed(2)}% fixed {b.fixed} years, then 3-month EIBOR plus margin · fee {b.fee}%</div>
                         <div className="mt-0.5 text-[12px] text-brand-ink">{b.note}</div>
                       </div>
-                      <div className="text-right"><div className="text-[18px] font-bold tabular">{aed(b.monthly)}</div><div className="text-[11.5px] text-muted">a month</div></div>
+                      <div className="text-end"><div className="text-[18px] font-bold tabular">{aed(b.monthly)}</div><div className="text-[12px] text-muted">a month</div></div>
                     </div>
                   );
                 })}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-4">
-                <span className="text-[12.5px] text-muted">Reference: 3-month EIBOR 4.32% on 9 Nov 2026 (CBUAE).</span>
+                <span className="text-[13px] text-muted">Reference: 3-month EIBOR 4.32% on 9 Nov 2026 (CBUAE).</span>
                 <Button icon="send" onClick={() => setApply(true)}>Apply once, to every bank</Button>
               </div>
             </Card>
@@ -106,7 +106,7 @@ export function Finance({ query }: ScreenProps) {
                   ["Ijara", "The bank buys the home and leases it to you. Each payment is rent plus a part of the price; the title passes to you at the end."],
                   ["Diminishing musharaka", "You and the bank own the home together. You buy the bank's share month by month and pay rent on the part you do not own yet."],
                   ["Approved by Sharia boards", "Each bank's own Sharia board approves its product. Amlak's committee approves how Amlak arranges and services it."],
-                ].map(([t, d]) => <Card key={t} className="p-4"><div className="text-[14px] font-semibold">{t}</div><p className="mt-1 text-[12.5px] leading-relaxed text-muted">{d}</p></Card>)}
+                ].map(([t, d]) => <Card key={t} className="p-4"><div className="text-[14px] font-semibold">{t}</div><p className="mt-1 text-[13px] leading-relaxed text-muted">{d}</p></Card>)}
               </div>
             </Section>
           </div>
@@ -117,13 +117,13 @@ export function Finance({ query }: ScreenProps) {
         <div className="grid gap-5 md:grid-cols-2">
           <Card className="p-5">
             <div className="text-[17px] font-semibold">Pay rent monthly</div>
-            <p className="mt-1 text-[13.5px] text-muted">Dubai Islamic Bank pays your landlord the full year upfront, so you keep the landlord's discount for a single payment. You pay monthly under an Ijara plan. On-time payments build a credit profile you can share.</p>
-            <div className="mt-4 grid grid-cols-3 gap-3">{[["From", "AED 24,000 a year"], ["Plan fee", "4.9% a year"], ["Decision", "Same day"]].map(([k, v]) => <div key={k} className="rounded-[14px] bg-surface-2 p-3 hairline"><div className="text-[11.5px] text-subtle">{k}</div><div className="text-[13.5px] font-semibold">{v}</div></div>)}</div>
+            <p className="mt-1 text-[14px] text-muted">Dubai Islamic Bank pays your landlord the full year upfront, so you keep the landlord's discount for a single payment. You pay monthly under an Ijara plan. On-time payments build a credit profile you can share.</p>
+            <div className="mt-4 grid grid-cols-3 gap-3">{[["From", "AED 24,000 a year"], ["Plan fee", "4.9% a year"], ["Decision", "Same day"]].map(([k, v]) => <div key={k} className="rounded-[14px] bg-surface-2 p-3 hairline"><div className="text-[12px] text-subtle">{k}</div><div className="text-[14px] font-semibold">{v}</div></div>)}</div>
             <Button className="mt-4" icon="search" onClick={() => go("c.explore", undefined, { purpose: "rent" })}>Find a home to rent</Button>
           </Card>
           <Card className="p-5">
             <div className="text-[15px] font-semibold">What you need</div>
-            <ul className="mt-3 space-y-2.5 text-[13.5px]">
+            <ul className="mt-3 space-y-2.5 text-[14px]">
               {["Emirates ID through UAE Pass", "Salary band from your employer's payroll (Bayzat and WPS employers)", "A home listed on Amlak with a valid permit", "A UAE bank account for the monthly debit"].map((x) => <li key={x} className="flex gap-2.5"><Icon name="circle-check" className="mt-0.5 size-4 shrink-0 text-success" />{x}</li>)}
             </ul>
           </Card>
@@ -134,7 +134,7 @@ export function Finance({ query }: ScreenProps) {
         <Card className="p-6">
           <div className="max-w-2xl">
             <div className="text-[17px] font-semibold">Move your finance to a better rate</div>
-            <p className="mt-1 text-[13.5px] text-muted">Share your current finance statement through Open Finance. Partner banks quote a buy-out and a new rate; the trustee re-registers the financing with DLD. Early settlement fees are capped by the Central Bank at 1% of the amount outstanding, up to AED 10,000.</p>
+            <p className="mt-1 text-[14px] text-muted">Share your current finance statement through Open Finance. Partner banks quote a buy-out and a new rate; the trustee re-registers the financing with DLD. Early settlement fees are capped by the Central Bank at 1% of the amount outstanding, up to AED 10,000.</p>
             <Button className="mt-4" icon="refresh-cw" onClick={() => toast("Request sent", { description: "Banks quote within two working days." })}>Ask for buy-out offers</Button>
           </div>
         </Card>
@@ -152,7 +152,7 @@ export function Finance({ query }: ScreenProps) {
         });
         setApply(false); toast.success("Application started", { description: "Give consent once and it goes to every partner bank." }); go("case", c.id);
       }}>Continue with UAE Pass</Button>}>
-        <div className="space-y-3 text-[13.5px]">
+        <div className="space-y-3 text-[14px]">
           <p className="text-muted">One application reaches every partner bank. You consent once, by purpose, and can withdraw consent in Consents at any time.</p>
           <Card className="p-4">
             <div className="text-[13px] font-semibold">You will share</div>

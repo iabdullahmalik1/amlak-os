@@ -45,12 +45,12 @@ export function Explore({ query }: ScreenProps) {
           <Segmented value={purpose} onChange={setPurpose} options={[{ value: "sale", label: "Buy" }, { value: "rent", label: "Rent" }]} />
           <div className="relative min-w-[200px] flex-1">
             <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Building, community or area" className="h-10 w-full rounded-full bg-surface pl-10 pr-4 text-[14px] outline-none hairline focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_22%,transparent)]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Building, community or area" className="h-10 w-full rounded-full bg-surface ps-10 pe-4 text-[14px] outline-none hairline focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_22%,transparent)]" />
           </div>
-          <select value={community} onChange={(e) => setCommunity(e.target.value)} className="h-10 rounded-full bg-surface px-4 text-[13.5px] font-semibold outline-none hairline">
+          <select value={community} onChange={(e) => setCommunity(e.target.value)} className="h-10 rounded-full bg-surface px-4 text-[14px] font-semibold outline-none hairline">
             <option>All communities</option>{Object.keys(COMMUNITIES).map((c) => <option key={c}>{c}</option>)}
           </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-10 rounded-full bg-surface px-4 text-[13.5px] font-semibold outline-none hairline">
+          <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-10 rounded-full bg-surface px-4 text-[14px] font-semibold outline-none hairline">
             <option value="featured">Featured first</option><option value="low">Lowest price</option><option value="high">Highest price</option><option value="yield">Highest rental yield</option>
           </select>
         </div>
@@ -87,8 +87,8 @@ export function MapView({ rows }: { rows: { l: Listing; p: Property }[] }) {
           <path d="M4,62 C20,54 36,46 52,40 C62,36 72,28 92,18" fill="none" stroke="#dfc42b" strokeOpacity="0.55" strokeWidth="0.8" strokeLinecap="round" />
           <path d="M30,96 C38,80 46,66 56,58 C64,52 74,48 96,44" fill="none" stroke="#0c653a" strokeOpacity="0.18" strokeWidth="0.5" strokeDasharray="1.2 1" />
         </svg>
-        <div className="absolute left-3 top-3 rounded-full bg-surface/90 px-3 py-1 text-[11.5px] font-semibold text-muted shadow-1 backdrop-blur">Dubai · Sheikh Zayed Road in gold</div>
-        {Object.entries(COMMUNITIES).map(([name, c]) => <span key={name} className="pointer-events-none absolute -translate-x-1/2 translate-y-3 whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-[0.04em] text-subtle" style={{ left: `${c.x}%`, top: `${c.y}%` }}>{name}</span>)}
+        <div className="absolute left-3 top-3 rounded-full bg-surface/90 px-3 py-1 text-[12px] font-semibold text-muted shadow-1 backdrop-blur">Dubai · Sheikh Zayed Road in gold</div>
+        {Object.entries(COMMUNITIES).map(([name, c]) => <span key={name} className="pointer-events-none absolute -translate-x-1/2 translate-y-3 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.04em] text-subtle" style={{ left: `${c.x}%`, top: `${c.y}%` }}>{name}</span>)}
         {rows.map(({ l, p }) => (
           <button key={l.id} type="button" onClick={() => setActive(l.id)} className={cn("absolute -translate-x-1/2 -translate-y-full rounded-full px-2 py-1 text-[11px] font-bold shadow-2 transition-[transform,background-color] duration-200 hover:z-10 hover:scale-110", active === l.id ? "z-10 scale-110 bg-deep text-[#ead567]" : "bg-surface text-foreground hairline")} style={{ left: `${p.x}%`, top: `${p.y}%` }}>
             {aed(l.price, { compact: true }).replace("AED ", "")}
@@ -97,7 +97,7 @@ export function MapView({ rows }: { rows: { l: Listing; p: Property }[] }) {
       </Card>
       <div className="space-y-3">
         {sel ? <ListingCard listing={sel.l} property={sel.p} onOpen={() => go("c.property", sel.l.id)} /> : <Empty icon="map-pin" title="Pick a home on the map" />}
-        <Card className="p-4 text-[12.5px] text-muted">Positions are by community. Exact addresses are shared after a viewing is confirmed, with the owner's consent.</Card>
+        <Card className="p-4 text-[13px] text-muted">Positions are by community. Exact addresses are shared after a viewing is confirmed, with the owner's consent.</Card>
       </div>
     </div>
   );
@@ -130,14 +130,14 @@ export function PropertyDetail({ param }: ScreenProps) {
 
   return (
     <div>
-      <button type="button" onClick={() => back("c.explore")} className="mb-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Homes</button>
+      <button type="button" onClick={() => back("c.explore")} className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Homes</button>
       <div className="grid gap-2 md:grid-cols-[2fr_1fr] md:grid-rows-2">
         <button type="button" onClick={() => setSheet("gallery")} className="md:row-span-2"><Photo k={p.images[0]} className="aspect-[4/3] rounded-[22px] md:aspect-auto md:h-full md:min-h-[420px]" w={1400}>
           <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
             <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white/92 px-2.5 text-[12px] font-bold text-deep"><Icon name="badge-check" className="size-4 text-[#0c653a]" /> Verified listing</span>
             {listing.tour3d && <span className="inline-flex h-7 items-center gap-1 rounded-full bg-black/50 px-2.5 text-[12px] font-semibold text-white backdrop-blur"><Icon name="box" className="size-4" /> 3D tour by Matterport</span>}
           </div>
-          <span className="absolute bottom-4 right-4 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/55 px-3 text-[12.5px] font-semibold text-white backdrop-blur"><Icon name="image" className="size-4" /> {p.images.length} photos</span>
+          <span className="absolute bottom-4 right-4 inline-flex h-8 items-center gap-1.5 rounded-full bg-black/55 px-3 text-[13px] font-semibold text-white backdrop-blur"><Icon name="image" className="size-4" /> {p.images.length} photos</span>
         </Photo></button>
         <Photo k={p.images[1]} className="hidden rounded-[22px] md:block" w={700} />
         <Photo k={p.images[2]} className="hidden rounded-[22px] md:block" w={700} />
@@ -170,7 +170,7 @@ export function PropertyDetail({ param }: ScreenProps) {
               ].map(([k, v, src]) => (
                 <div key={k} className="flex items-start gap-3 rounded-[14px] bg-surface-2 p-3 hairline">
                   <span className="mt-0.5 grid size-7 place-items-center rounded-full bg-success-soft text-success"><Icon name="check" className="size-3.5" strokeWidth={3} /></span>
-                  <span className="min-w-0"><span className="block text-[13px] font-semibold">{k}</span><span className="block truncate text-[12.5px] text-muted">{v}</span><span className="text-[11px] font-medium text-subtle">{src}</span></span>
+                  <span className="min-w-0"><span className="block text-[13px] font-semibold">{k}</span><span className="block truncate text-[13px] text-muted">{v}</span><span className="text-[11px] font-medium text-subtle">{src}</span></span>
                 </div>
               ))}
             </div>
@@ -239,12 +239,12 @@ export function PropertyDetail({ param }: ScreenProps) {
                 </>
               )}
             </div>
-            {overseas && sale && <p className="mt-3 rounded-[12px] bg-info-soft p-3 text-[12.5px] text-info">Buying from abroad: sign with a verified passport and face check, and transfer through the registration trustee with a power of attorney or by video.</p>}
+            {overseas && sale && <p className="mt-3 rounded-[12px] bg-info-soft p-3 text-[13px] text-info">Buying from abroad: sign with a verified passport and face check, and transfer through the registration trustee with a power of attorney or by video.</p>}
           </Card>
           <Card className="p-4">
             <div className="flex items-center gap-3">
               <Avatar person={agent} size={46} />
-              <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 text-[14.5px] font-semibold">{agent?.name}<Icon name="badge-check" className="size-4 text-brand-ink" /></div><div className="text-[12.5px] text-muted">{agency?.name} · replies in about 6 min</div></div>
+              <div className="min-w-0 flex-1"><div className="flex items-center gap-1.5 text-[15px] font-semibold">{agent?.name}<Icon name="badge-check" className="size-4 text-brand-ink" /></div><div className="text-[13px] text-muted">{agency?.name} · replies in about 6 min</div></div>
               <OrgLogo org={agency} size={34} />
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -252,7 +252,7 @@ export function PropertyDetail({ param }: ScreenProps) {
               <Button variant="outline" icon="phone" onClick={() => toast("Calling through Amlak", { description: "Numbers stay private on both sides." })}>Call</Button>
             </div>
           </Card>
-          <Card className="p-4 text-[12.5px] leading-relaxed text-muted"><b className="text-foreground">Your data stays yours.</b> The agent sees only that your budget is verified; your statements stay with you. Every share of your data is recorded in Consents.</Card>
+          <Card className="p-4 text-[13px] leading-relaxed text-muted"><b className="text-foreground">Your data stays yours.</b> The agent sees only that your budget is verified; your statements stay with you. Every share of your data is recorded in Consents.</Card>
         </div>
       </div>
 
@@ -309,7 +309,7 @@ function ViewingSheet({ open, onOpenChange, listing, property }: { open: boolean
       <div className="mb-4 grid grid-cols-5 gap-2">{days.map((d, i) => <button key={i} type="button" onClick={() => setDay(i)} className={cn("rounded-[14px] py-2.5 text-center hairline", day === i ? "bg-deep text-white" : "bg-surface")}><div className="text-[11px] font-semibold uppercase opacity-70">{d.toLocaleDateString("en-GB", { weekday: "short" })}</div><div className="text-[17px] font-bold">{d.getDate()}</div></button>)}</div>
       <div className="mb-3 text-[13px] font-semibold">Time</div>
       <div className="grid grid-cols-3 gap-2">{slots.map((s, i) => <button key={s} type="button" onClick={() => setSlot(i)} className={cn("h-11 rounded-[12px] text-[14px] font-semibold hairline", slot === i ? "bg-brand text-brand-fg" : "bg-surface")}>{s}</button>)}</div>
-      <p className="mt-4 text-[12.5px] text-muted">Your verified budget is shared with the agent as a yes or no proof. Your statements are not.</p>
+      <p className="mt-4 text-[13px] text-muted">Your verified budget is shared with the agent as a yes or no proof. Your statements are not.</p>
     </Sheet>
   );
 }
@@ -321,7 +321,7 @@ function OfferSheet({ open, onOpenChange, listing, property, onConfirm }: { open
     <Sheet open={open} onOpenChange={onOpenChange} title="Make an offer" sub={property.title} footer={<Button full size="lg" icon="arrow-right" onClick={() => onConfirm(parseInt(price))}>Start the offer</Button>}>
       <Field label="Your offer (AED)" hint={`Asking ${aed(listing.price)}. Offers within 5% are accepted most often in ${property.community}.`}><Input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} /></Field>
       <div className="mt-4 flex items-center justify-between rounded-[14px] bg-surface p-3.5 hairline">
-        <span><span className="block text-[14px] font-semibold">I will use finance</span><span className="block text-[12.5px] text-muted">Partner banks quote in the Finance tab</span></span>
+        <span><span className="block text-[14px] font-semibold">I will use finance</span><span className="block text-[13px] text-muted">Partner banks quote in the Finance tab</span></span>
         <button type="button" role="switch" aria-checked={fin} onClick={() => setFin(!fin)} className={cn("relative h-[26px] w-[44px] rounded-full transition-colors", fin ? "bg-brand" : "bg-gray-6")}><span className={cn("absolute top-[3px] size-5 rounded-full bg-white shadow-1 transition-[left]", fin ? "left-[21px]" : "left-[3px]")} /></button>
       </div>
       <Card className="mt-4 p-4">
@@ -348,7 +348,7 @@ function RentSheet({ open, onOpenChange, listing, property, onConfirm }: { open:
           { v: "monthly" as const, t: "Monthly", d: `${aed(Math.round((listing.price * 1.049) / 12))} a month. Dubai Islamic Bank pays the landlord for the year under an Ijara plan.` },
           { v: "cheques" as const, t: "Four cheques", d: `${aed(listing.price / 4)} every three months, post-dated.` },
         ].map((o) => (
-          <button key={o.v} type="button" onClick={() => setPlan(o.v)} className={cn("rounded-[16px] p-4 text-left transition", plan === o.v ? "bg-brand-soft ring-2 ring-brand" : "bg-surface hairline")}>
+          <button key={o.v} type="button" onClick={() => setPlan(o.v)} className={cn("rounded-[16px] p-4 text-start transition", plan === o.v ? "bg-brand-soft ring-2 ring-brand" : "bg-surface hairline")}>
             <div className="text-[15px] font-semibold">{o.t}</div><div className="mt-0.5 text-[13px] text-muted">{o.d}</div>
           </button>
         ))}

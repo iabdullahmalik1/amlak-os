@@ -1,0 +1,332 @@
+import * as React from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
+import { useOS, usePersona } from "@/os/store";
+import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
+import { go } from "@/lib/router";
+import { cn, num } from "@/lib/utils";
+import { Icon } from "@/ui/icon";
+import { Avatar, OrgLogo } from "@/ui/kit";
+import { AppSheet, BarButton, Btn, Chip, Dock, Screen, Segment, Slider, Steps, UaePassSheet } from "./ui";
+import { DubaiMap, Gallery, Line, LineChart, estimateFor, monthly } from "./common";
+import type { Listing, Property } from "@/os/types";
+
+const AMENITY_ICON: Record<string, string> = { Pool: "waves", Gym: "dumbbell", Parking: "car", Balcony: "sun", "Sea view": "waves", Concierge: "bell-ring", "Kids play area": "baby", Security: "shield-check", "Built-in wardrobes": "door-closed", "Maid's room": "bed-double", "Private garden": "trees", "Study": "book-open", "Shared pool": "waves", "Private pool": "waves" };
+
+export function PropertyPage({ param }: { param?: string }) {
+  const t = useT();
+  const money = useMoney();
+  const date = useDate();
+  const lang = useLang();
+  const me = usePersona();
+  const p = useOS((s) => s.properties.find((x) => x.id === param));
+  const l = useOS((s) => s.listings.find((x) => x.propertyId === param && (x.status === "live" || x.status === "offer")));
+  const agent = useOS((s) => s.people.find((x) => x.id === l?.agentId));
+  const agency = useOS((s) => s.orgs.find((x) => x.id === l?.agencyId));
+  const saved = useOS((s) => !!l && (s.saved[me.id] ?? []).includes(l.id));
+  const toggle = useOS((s) => s.toggleSave);
+  const [sheet, setSheet] = React.useState<null | "viewing" | "offer" | "rent">(null);
+  const [y, setY] = React.useState(0);
+  if (!p) return <Screen title="" backTo="c.explore"><div /></Screen>;
+  const est = estimateFor(p);
+  const price = l?.price ?? p.value;
+  const sale = (l?.purpose ?? "sale") === "sale";
+  const pos = Math.max(0, Math.min(1, (price - est.low) / (est.high - est.low)));
+  const diff = ((price - est.mid) / est.mid) * 100;
+  const hist = [0.81, 0.83, 0.86, 0.87, 0.9, 0.92, 0.93, 0.95, 0.97, 0.98, 1, 1.01].map((k) => Math.round(est.psf * k));
+  const years = lang === "ar" ? ["٢٤ ديس", "٢٥ فبر", "٢٥ أبر", "٢٥ يون", "٢٥ أغس", "٢٥ أكت", "٢٥ ديس", "٢٦ فبر", "٢٦ أبر", "٢٦ يون", "٢٦ أغس", "٢٦ أكت"] : ["Dec 24", "Feb 25", "Apr 25", "Jun 25", "Aug 25", "Oct 25", "Dec 25", "Feb 26", "Apr 26", "Jun 26", "Aug 26", "Oct 26"];
+  const pay = monthly(price * 0.8, 4.29, 25);
+  const tx = [[34, p.beds, Math.round(price * 0.97)], [71, p.beds, Math.round(price * 0.94)], [126, Math.max(0, p.beds - 1), Math.round(price * 0.71)], [190, p.beds, Math.round(price * 0.9)]] as const;
+  return (
+    <div className="relative h-full">
+      <Screen bleed large={false} title={p.building} backTo="c.explore" onScroll={setY} tabbar={false}
+        right={<><BarButton icon="share" label={t("Share", "مشاركة")} tone={y < 240 ? "light" : undefined} onClick={() => toast(t("Link copied", "تم نسخ الرابط"))} /><BarButton icon="heart" label={t("Save", "حفظ")} tone={y < 240 ? "light" : undefined} onClick={() => l && toggle(me.id, l.id)} /></>}>
+        <Gallery images={p.images.length > 2 ? p.images : [...p.images, ...p.images]} height={360} />
+        <div className="relative -mt-5 rounded-t-[24px] bg-background px-5 pb-36 pt-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {l?.checks.title && l.checks.permit && <span className="inline-flex h-6 items-center gap-1 rounded-full bg-brand-soft px-2 text-[12px] font-semibold text-brand-ink"><Icon name="badge-check" className="size-3.5" />{t("Verified", "موثّق")}</span>}
+            {p.status === "Off-plan" && <span className="inline-flex h-6 items-center rounded-full bg-gold-soft px-2 text-[12px] font-semibold text-gold-ink">{t("Handover", "التسليم")} {p.handover}</span>}
+            <span className="text-[13px] text-subtle">{t("Listed", "منشور")} {l ? date(l.createdAt) : ""}</span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-1.5"><span className="text-[30px] font-bold tracking-[-0.03em] tabular">{money(price)}</span>{!sale && <span className="text-[16px] text-muted">/{t("year", "سنة")}</span>}</div>
+          <div className="mt-1 text-[17px] font-semibold">{p.title.split(",")[0]}</div>
+          <div className="mt-0.5 flex items-center gap-1 text-[15px] text-muted"><Icon name="map-pin" className="size-4" />{p.building}, {p.community}</div>
+          <div className="mt-4 grid grid-cols-4 divide-x divide-[var(--border)] rounded-[16px] bg-surface py-3 text-center edge rtl:divide-x-reverse">
+            {[["bed-double", p.beds || "S", t("Beds", "غرف")], ["bath", p.baths, t("Baths", "حمام")], ["maximize", num(p.area), t("sq ft", "قدم²")], ["building", p.floor ?? "G", t("Floor", "الطابق")]].map(([i, v, k]) => (
+              <div key={k as string}><Icon name={i as string} className="mx-auto size-5 text-muted" /><div className="mt-1 text-[16px] font-bold tabular">{v}</div><div className="text-[12px] text-muted">{k}</div></div>
+            ))}
+          </div>
+
+          {sale && (
+            <div className="mt-5 rounded-[18px] bg-surface p-4 edge">
+              <div className="flex items-center justify-between"><span className="text-[16px] font-semibold">{t("Amlak estimate", "تقدير أملاك")}</span><span className="text-[13px] text-muted tabular">{money(est.psf)}/{t("sq ft", "قدم²")}</span></div>
+              <div className="mt-1 text-[22px] font-bold tabular">{money(est.low, { compact: true })} – {money(est.high, { compact: true })}</div>
+              <div className="relative mt-4 h-2 rounded-full bg-[linear-gradient(90deg,#1fa463,#dfc42b,#e8734a)]">
+                <motion.span initial={{ insetInlineStart: "0%" }} animate={{ insetInlineStart: `${pos * 100}%` }} transition={{ duration: 0.9, ease: [0.2, 0, 0, 1] }} className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-background bg-foreground shadow rtl:translate-x-1/2" />
+              </div>
+              <div className="mt-2.5 text-[14px] text-muted">{Math.abs(diff) < 1 ? t("Asking price is in line with the estimate", "السعر المطلوب مطابق للتقدير") : diff < 0 ? t(`Asking price is ${Math.abs(diff).toFixed(1)}% below the estimate`, `السعر أقل بنسبة ${Math.abs(diff).toFixed(1)}٪ من التقدير`) : t(`Asking price is ${diff.toFixed(1)}% above the estimate`, `السعر أعلى بنسبة ${diff.toFixed(1)}٪ من التقدير`)}</div>
+            </div>
+          )}
+
+          {sale && (
+            <button type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: p.id })} className="mt-3 flex w-full items-center gap-3 rounded-[18px] bg-surface p-4 text-start edge active:bg-surface-3">
+              <span className="grid size-11 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="calculator" className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold tabular">{money(Math.round(pay))}/{t("month", "شهر")}</span><span className="block text-[13px] text-muted">{t("20% down, 25 years, from 4.29%", "دفعة ٢٠٪، ٢٥ سنة، من ٤٫٢٩٪")}</span></span>
+              <Icon name="chevron-right" className="size-5 text-gray-8 rtl:rotate-180" />
+            </button>
+          )}
+
+          <h2 className="mt-7 text-[20px] font-bold tracking-[-0.02em]">{t("Features", "المزايا")}</h2>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {[...(p.view ? [p.view] : []), ...p.amenities].slice(0, 8).map((a) => (
+              <div key={a} className="flex items-center gap-2.5 rounded-[14px] bg-surface px-3 py-2.5 text-[14px] edge"><Icon name={AMENITY_ICON[a] ?? (a === p.view ? "eye" : "check")} className="size-[18px] text-muted" /><span className="truncate">{a}</span></div>
+            ))}
+          </div>
+
+          <h2 className="mt-7 text-[20px] font-bold tracking-[-0.02em]">{t("Prices in this building", "الأسعار في هذا المبنى")}</h2>
+          <div className="mt-3 rounded-[18px] bg-surface p-4 edge"><LineChart data={hist} labels={years} height={120} format={(n) => `${money(n)}/${t("sq ft", "قدم²")}`} /></div>
+          <div className="mt-3 overflow-hidden rounded-[18px] bg-surface edge">
+            {tx.map(([d, beds, v]) => (
+              <div key={d} className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 last:border-0">
+                <span className="grid size-9 place-items-center rounded-full bg-surface-3 text-muted"><Icon name="arrow-left-right" className="size-4" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{beds ? `${beds} ${t("bed", "غرف")}` : t("Studio", "استوديو")} · {t("sold", "بيع")}</span><span className="block text-[13px] text-muted">{date(new Date(Date.now() - d * 864e5))}</span></span>
+                <span className="text-[15px] font-semibold tabular">{money(v, { compact: true })}</span>
+              </div>
+            ))}
+          </div>
+
+          <h2 className="mt-7 text-[20px] font-bold tracking-[-0.02em]">{t("Location", "الموقع")}</h2>
+          <DubaiMap className="mt-3 h-[180px] rounded-[18px]" pins={[{ id: p.id, x: p.x, y: p.y, label: p.building }]} active={p.id} focus={{ x: p.x, y: p.y }} />
+          <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-none">
+            {[["train-front", t("Metro 6 min", "المترو ٦ د")], ["graduation-cap", t("School 4 min", "مدرسة ٤ د")], ["shopping-bag", t("Mall 9 min", "مول ٩ د")], ["plane", t("Airport 24 min", "المطار ٢٤ د")]].map(([i, l]) => <span key={l} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] edge"><Icon name={i} className="size-4 text-muted" />{l}</span>)}
+          </div>
+
+          {agent && (
+            <div className="mt-7 rounded-[18px] bg-surface p-4 edge">
+              <div className="flex items-center gap-3">
+                <Avatar person={agent} size={52} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[16px] font-semibold">{agent.name}<Icon name="badge-check" className="size-4 text-brand-ink" /></div>
+                  <div className="flex items-center gap-1.5 text-[13px] text-muted"><OrgLogo org={agency} size={18} />{agency?.short ?? agency?.name}</div>
+                  <div className="mt-0.5 flex items-center gap-1 text-[13px] text-muted"><Icon name="star" className="size-3.5 fill-amlak-gold text-amlak-gold" /><span className="tabular">4.9</span> · {t("replies in 9 min", "يرد خلال ٩ د")}</div>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Btn variant="secondary" size="md" icon="phone" onClick={() => toast(t("Calling", "جارٍ الاتصال"), { description: agent.phone ?? "+971 50 000 0000" })}>{t("Call", "اتصال")}</Btn>
+                <Btn variant="secondary" size="md" icon="message-circle" onClick={() => toast(t("Chat opened", "تم فتح المحادثة"))}>{t("Message", "رسالة")}</Btn>
+              </div>
+            </div>
+          )}
+          <div className="mt-4 flex items-center gap-2 text-[12px] text-subtle"><Icon name="qr-code" className="size-4" />{t("Permit", "التصريح")} {l?.permit} · {t("Title deed", "سند الملكية")} {p.titleDeed}</div>
+        </div>
+      </Screen>
+      {l && (
+        <Dock>
+          <div className="flex gap-2">
+            <Btn variant="secondary" className="flex-1" icon="calendar" onClick={() => setSheet("viewing")}>{t("Viewing", "معاينة")}</Btn>
+            <Btn className="flex-[1.3]" onClick={() => setSheet(sale ? "offer" : "rent")}>{sale ? t("Make an offer", "قدّم عرضاً") : t("Apply to rent", "طلب استئجار")}</Btn>
+          </div>
+        </Dock>
+      )}
+      {l && <ViewingSheet open={sheet === "viewing"} onOpenChange={(o) => !o && setSheet(null)} l={l} p={p} />}
+      {l && sale && <OfferSheet open={sheet === "offer"} onOpenChange={(o) => !o && setSheet(null)} l={l} p={p} />}
+      {l && !sale && <RentSheet open={sheet === "rent"} onOpenChange={(o) => !o && setSheet(null)} l={l} p={p} />}
+    </div>
+  );
+}
+
+/* --------------------------------- Viewing --------------------------------- */
+
+function ViewingSheet({ open, onOpenChange, l, p }: { open: boolean; onOpenChange: (o: boolean) => void; l: Listing; p: Property }) {
+  const t = useT();
+  const lang = useLang();
+  const [day, setDay] = React.useState(1);
+  const [slot, setSlot] = React.useState<string | null>(null);
+  const [mode, setMode] = React.useState<"person" | "video">("person");
+  const [done, setDone] = React.useState(false);
+  React.useEffect(() => { if (open) { setDone(false); setSlot(null); } }, [open]);
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + (i + 1) * 864e5));
+  const wd = lang === "ar" ? ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const slots = ["10:00", "11:30", "13:00", "16:00", "17:30", "19:00"];
+  const busy = new Set([day % 3 === 0 ? "11:30" : "13:00", "19:00"]);
+  return (
+    <AppSheet open={open} onOpenChange={onOpenChange} title={done ? undefined : t("Book a viewing", "احجز معاينة")} footer={!done ? <Btn className="w-full" disabled={!slot} onClick={() => setDone(true)}>{t("Confirm", "تأكيد")}</Btn> : <Btn className="w-full" onClick={() => onOpenChange(false)}>{t("Done", "تم")}</Btn>}>
+      <AnimatePresence mode="wait">
+        {!done ? (
+          <motion.div key="f" exit={{ opacity: 0 }}>
+            <Segment value={mode} onChange={setMode} options={[["person", t("In person", "حضورياً")], ["video", t("Video call", "مكالمة فيديو")]]} />
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {days.map((d, i) => (
+                <button key={i} type="button" onClick={() => { setDay(i); setSlot(null); }} className={cn("flex w-[58px] shrink-0 flex-col items-center rounded-[14px] py-2.5 transition-colors", day === i ? "bg-brand text-white" : "bg-surface edge")}>
+                  <span className={cn("text-[12px]", day === i ? "text-white/80" : "text-muted")}>{wd[d.getDay()]}</span>
+                  <span className="text-[20px] font-bold tabular">{d.getDate()}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {slots.map((s) => <button key={s} type="button" disabled={busy.has(s)} onClick={() => setSlot(s)} className={cn("h-11 rounded-[12px] text-[15px] font-semibold tabular transition-colors disabled:text-gray-8 disabled:line-through", slot === s ? "bg-foreground text-background" : "bg-surface edge")}>{s}</button>)}
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div key="d" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center">
+            <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand text-white"><Icon name="calendar-check" className="size-8" /></span>
+            <div className="mt-4 text-[22px] font-bold">{t("Viewing booked", "تم حجز المعاينة")}</div>
+            <div className="mt-1 text-[16px] text-muted">{p.building} · {wd[days[day].getDay()]} {days[day].getDate()} · {slot}</div>
+            <div className="mt-1 text-[14px] text-subtle">{mode === "video" ? t("The agent will call you on video", "سيتصل بك الوكيل بالفيديو") : t("Added to your calendar", "أضيفت إلى تقويمك")}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </AppSheet>
+  );
+}
+
+/* ---------------------------------- Offer ---------------------------------- */
+
+function OfferSheet({ open, onOpenChange, l, p }: { open: boolean; onOpenChange: (o: boolean) => void; l: Listing; p: Property }) {
+  const t = useT();
+  const money = useMoney();
+  const me = usePersona();
+  const createCase = useOS((s) => s.createCase);
+  const [step, setStep] = React.useState(0);
+  const [amount, setAmount] = React.useState(l.price);
+  const [finance, setFinance] = React.useState(true);
+  const [days, setDays] = React.useState<30 | 60 | 90>(60);
+  const [sign, setSign] = React.useState(false);
+  React.useEffect(() => { if (open) { setStep(0); setAmount(Math.round(l.price * 0.97 / 5000) * 5000); } }, [open, l.price]);
+  const fees = { dld: amount * 0.04, trustee: 4200, agency: amount * 0.02 * 1.05, deposit: amount * 0.1 };
+  const titles = [t("Your offer", "عرضك"), t("Conditions", "الشروط"), t("Review", "المراجعة")];
+  return (
+    <>
+      <AppSheet open={open && !sign} onOpenChange={onOpenChange} title={titles[step]} full footer={
+        <div className="flex gap-2">
+          {step > 0 && <Btn variant="secondary" className="flex-1" onClick={() => setStep(step - 1)}>{t("Back", "رجوع")}</Btn>}
+          <Btn className="flex-[2]" onClick={() => (step < 2 ? setStep(step + 1) : setSign(true))}>{step < 2 ? t("Continue", "متابعة") : t("Sign and send", "وقّع وأرسل")}</Btn>
+        </div>}>
+        <Steps at={step} total={3} className="mb-5" />
+        {step === 0 && (
+          <div>
+            <div className="text-center">
+              <div className="text-[13px] text-muted">{t("Asking", "المطلوب")} {money(l.price)}</div>
+              <div className="mt-1 text-[38px] font-bold tracking-[-0.03em] tabular">{money(amount)}</div>
+              <div className={cn("text-[14px] font-semibold tabular", amount < l.price ? "text-brand-ink" : "text-muted")}>{amount === l.price ? t("At asking price", "بالسعر المطلوب") : `${(((amount - l.price) / l.price) * 100).toFixed(1)}%`}</div>
+            </div>
+            <div className="mt-5"><Slider value={amount} min={Math.round(l.price * 0.85)} max={Math.round(l.price * 1.05)} step={5000} onChange={setAmount} /></div>
+            <div className="mt-4 grid grid-cols-3 gap-2">{[0.95, 0.97, 1].map((k) => <Chip key={k} on={amount === Math.round(l.price * k / 5000) * 5000} onClick={() => setAmount(Math.round(l.price * k / 5000) * 5000)}>{k === 1 ? t("Asking", "المطلوب") : `-${Math.round((1 - k) * 100)}%`}</Chip>)}</div>
+          </div>
+        )}
+        {step === 1 && (
+          <div className="space-y-3">
+            <button type="button" onClick={() => setFinance(!finance)} className="flex w-full items-center gap-3 rounded-[16px] bg-surface p-4 text-start edge">
+              <Icon name="landmark" className="size-6 text-brand-ink" />
+              <span className="flex-1"><span className="block text-[16px] font-semibold">{t("Subject to home finance", "مشروط بالتمويل")}</span><span className="block text-[13px] text-muted">{t("You are pre-approved up to AED 1.88M", "لديك موافقة مبدئية حتى 1.88 مليون")}</span></span>
+              <span className={cn("relative h-[31px] w-[51px] rounded-full transition-colors", finance ? "bg-brand" : "bg-gray-6")}><span className={cn("absolute top-[2px] size-[27px] rounded-full bg-white shadow transition-[inset-inline-start]", finance ? "start-[22px]" : "start-[2px]")} /></span>
+            </button>
+            <div className="rounded-[16px] bg-surface p-4 edge">
+              <div className="text-[16px] font-semibold">{t("Transfer within", "نقل الملكية خلال")}</div>
+              <Segment className="mt-3" value={String(days) as "30" | "60" | "90"} onChange={(v) => setDays(Number(v) as 30 | 60 | 90)} options={[["30", t("30 days", "٣٠ يوماً")], ["60", t("60 days", "٦٠ يوماً")], ["90", t("90 days", "٩٠ يوماً")]]} />
+            </div>
+          </div>
+        )}
+        {step === 2 && (
+          <div>
+            <div className="rounded-[16px] bg-surface px-4 py-2 edge">
+              <Line k={t("Offer", "العرض")} v={money(amount)} />
+              <Line k={t("Deposit on signing Form F", "العربون عند توقيع النموذج F")} v={money(fees.deposit)} />
+              <Line k={t("DLD transfer fee, 4%", "رسوم الدائرة ٤٪")} v={money(fees.dld)} />
+              <Line k={t("Trustee office", "مكتب أمين التسجيل")} v={money(fees.trustee)} />
+              <Line k={t("Agency fee, 2% + VAT", "عمولة الوسيط ٢٪ + ضريبة")} v={money(Math.round(fees.agency))} />
+              <Line strong k={t("Cash you need", "النقد المطلوب")} v={money(Math.round(amount * (finance ? 0.2 : 1) + fees.dld + fees.trustee + fees.agency))} sub={finance ? t("20% down payment and fees", "دفعة ٢٠٪ والرسوم") : undefined} />
+            </div>
+            <div className="mt-3 flex items-start gap-2.5 rounded-[14px] bg-surface-2 p-3 text-[13px] text-muted edge"><Icon name="clock" className="mt-0.5 size-4 shrink-0" />{t("The seller has 48 hours to reply. You can withdraw until they accept.", "لدى البائع ٤٨ ساعة للرد. يمكنك السحب قبل القبول.")}</div>
+          </div>
+        )}
+      </AppSheet>
+      <UaePassSheet open={sign} onOpenChange={(o) => !o && setSign(false)} title={t("Sign your offer", "وقّع عرضك")} lines={[[t("Property", "العقار"), p.building], [t("Offer", "العرض"), money(amount)], [t("Transfer", "النقل"), `${days} ${t("days", "يوماً")}`]]} onConfirmed={() => {
+        const c = createCase("buy", p.title, { customer: me.id, agent: l.agentId, agency: l.agencyId, landlord: p.ownerId ?? "c015", trustee: "conveyance" }, { propertyId: p.id, amount }, 4);
+        onOpenChange(false);
+        toast.success(t("Offer sent to the seller", "تم إرسال العرض للبائع"));
+        go("c.deal", c.id);
+      }} />
+    </>
+  );
+}
+
+/* ---------------------------------- Rent ----------------------------------- */
+
+function RentSheet({ open, onOpenChange, l, p }: { open: boolean; onOpenChange: (o: boolean) => void; l: Listing; p: Property }) {
+  const t = useT();
+  const money = useMoney();
+  const me = usePersona();
+  const createCase = useOS((s) => s.createCase);
+  const [step, setStep] = React.useState(0);
+  const [plan, setPlan] = React.useState<"monthly" | "4" | "1">("monthly");
+  const [proof, setProof] = React.useState<"idle" | "loading" | "ok">("idle");
+  const [sign, setSign] = React.useState(false);
+  React.useEffect(() => { if (open) { setStep(0); setProof("idle"); } }, [open]);
+  const monthlyAmt = Math.round((l.price * 1.035) / 12);
+  const plans: { id: "monthly" | "4" | "1"; title: string; sub: string; amt: string }[] = [
+    { id: "monthly", title: t("12 monthly payments", "١٢ دفعة شهرية"), sub: t("Paid by direct debit", "خصم مباشر"), amt: `${money(monthlyAmt)}/${t("mo", "ش")}` },
+    { id: "4", title: t("4 cheques", "٤ شيكات"), sub: t("Every 3 months", "كل ٣ أشهر"), amt: money(l.price / 4) },
+    { id: "1", title: t("1 payment", "دفعة واحدة"), sub: t("Up front", "مقدماً"), amt: money(l.price) },
+  ];
+  return (
+    <>
+      <AppSheet open={open && !sign} onOpenChange={onOpenChange} title={[t("How you'll pay", "طريقة الدفع"), t("Prove your income", "إثبات الدخل"), t("Review", "المراجعة")][step]} full footer={
+        <div className="flex gap-2">
+          {step > 0 && <Btn variant="secondary" className="flex-1" onClick={() => setStep(step - 1)}>{t("Back", "رجوع")}</Btn>}
+          <Btn className="flex-[2]" disabled={step === 1 && proof !== "ok"} onClick={() => (step < 2 ? setStep(step + 1) : setSign(true))}>{step < 2 ? t("Continue", "متابعة") : t("Sign and send", "وقّع وأرسل")}</Btn>
+        </div>}>
+        <Steps at={step} total={3} className="mb-5" />
+        {step === 0 && (
+          <div className="space-y-2.5">
+            {plans.map((o) => (
+              <button key={o.id} type="button" onClick={() => setPlan(o.id)} className={cn("flex w-full items-center gap-3 rounded-[16px] bg-surface p-4 text-start transition-shadow", plan === o.id ? "shadow-[inset_0_0_0_2px_var(--brand)]" : "edge")}>
+                <span className={cn("grid size-6 place-items-center rounded-full border-2", plan === o.id ? "border-brand bg-brand" : "border-gray-7")}>{plan === o.id && <Icon name="check" className="size-3.5 text-white" />}</span>
+                <span className="flex-1"><span className="block text-[16px] font-semibold">{o.title}</span><span className="block text-[13px] text-muted">{o.sub}</span></span>
+                <span className="text-[15px] font-semibold tabular">{o.amt}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {step === 1 && (
+          <div>
+            <div className="space-y-2.5">
+              {[["bayzat", t("Through your employer", "عبر جهة العمل"), t("Bayzat confirms your salary band", "بيزات تؤكد نطاق راتبك")], ["lean", t("From your bank", "من بنكك"), t("Read-only, 6 months", "قراءة فقط، ٦ أشهر")]].map(([id, title, sub], i) => (
+                <button key={id} type="button" onClick={() => { setProof("loading"); setTimeout(() => setProof("ok"), 1600); }} className="flex w-full items-center gap-3 rounded-[16px] bg-surface p-4 text-start edge">
+                  <span className="grid size-10 place-items-center rounded-[12px] bg-surface-3"><Icon name={i ? "landmark" : "briefcase-business"} className="size-5" /></span>
+                  <span className="flex-1"><span className="block text-[16px] font-semibold">{title}</span><span className="block text-[13px] text-muted">{sub}</span></span>
+                  <Icon name="chevron-right" className="size-5 text-gray-8 rtl:rotate-180" />
+                </button>
+              ))}
+            </div>
+            <AnimatePresence>
+              {proof !== "idle" && (
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 flex items-center gap-3 rounded-[16px] bg-brand-soft p-4">
+                  {proof === "loading" ? <span className="size-6 animate-spin rounded-full border-2 border-brand border-r-transparent" /> : <Icon name="circle-check" className="size-6 text-brand-ink" />}
+                  <span className="flex-1"><span className="block text-[16px] font-semibold text-brand-ink">{proof === "loading" ? t("Checking", "جارٍ التحقق") : t("Income confirmed", "تم تأكيد الدخل")}</span>{proof === "ok" && <span className="block text-[13px] text-brand-ink/80">{t("AED 30,000 to 35,000 a month. The landlord sees the band only.", "٣٠ إلى ٣٥ ألف درهم شهرياً. يرى المالك النطاق فقط.")}</span>}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+        {step === 2 && (
+          <div className="rounded-[16px] bg-surface px-4 py-2 edge">
+            <Line k={t("Home", "المنزل")} v={p.building} />
+            <Line k={t("Annual rent", "الإيجار السنوي")} v={money(l.price)} />
+            <Line k={t("Payment", "الدفع")} v={plans.find((x) => x.id === plan)!.amt} />
+            <Line k={t("Security deposit, 5%", "التأمين ٥٪")} v={money(l.price * 0.05)} />
+            <Line k={t("Ejari", "إيجاري")} v={money(177.75, { decimals: true })} />
+            <Line strong k={t("Due on signing", "المستحق عند التوقيع")} v={money(Math.round((plan === "monthly" ? monthlyAmt : plan === "4" ? l.price / 4 : l.price) + l.price * 0.05 + 177.75))} />
+          </div>
+        )}
+      </AppSheet>
+      <UaePassSheet open={sign} onOpenChange={(o) => !o && setSign(false)} title={t("Sign your application", "وقّع طلبك")} lines={[[t("Home", "المنزل"), p.building], [t("Rent", "الإيجار"), money(l.price)], [t("Plan", "الخطة"), plans.find((x) => x.id === plan)!.title]]} onConfirmed={() => {
+        const c = createCase("rent", p.title, { customer: me.id, agent: l.agentId, agency: l.agencyId, landlord: p.ownerId ?? "c025" }, { propertyId: p.id, amount: l.price, data: { plan } }, 2);
+        if (plan === "monthly") createCase("rentfin", `Monthly rent for ${p.building}`, { customer: me.id, employer: "bayzat", bank: "dib" }, { propertyId: p.id, amount: l.price }, 1);
+        onOpenChange(false);
+        toast.success(t("Application sent to the landlord", "تم إرسال الطلب للمالك"));
+        go("c.deal", c.id);
+      }} />
+    </>
+  );
+}

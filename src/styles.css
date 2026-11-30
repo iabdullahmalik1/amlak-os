@@ -1,8 +1,8 @@
 /*
-  Amlak OS: design direction
+  Amlak OS v2: design direction
   ---------------------------------------------------------------------------
-  Type:     Apple system sans (SF Pro Display and Text) first, Inter as the web fallback.
-            One family; tabular figures for every amount and count.
+  Type:     Inter Variable with optical sizes, self-hosted, integer sizes only, so text stays sharp
+            on Windows and macOS alike. IBM Plex Sans Arabic for Arabic, JetBrains Mono for references.
   Colour:   Amlak Green #0C653A carries the brand, Amlak Gold #DFC42B is the single accent,
             deep green #001E20 for the presenter frame and dark surfaces. Neutrals follow the
             Apple grey ramp, tinted a touch toward green so the brand sits naturally on it.
@@ -13,11 +13,19 @@
   Living:   One aurora band behind the splash and the hero cards, tinted green and gold.
 */
 @import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Inter Variable", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", "Inter Variable", system-ui, sans-serif;
+  --font-code: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* brand */
   --amlak-green: #0c653a;
@@ -91,11 +99,11 @@
 }
 
 .dark {
-  --brand: #2fa36b;
-  --brand-hover: #3bb57a;
-  --brand-fg: #00140c;
-  --brand-soft: #0f2a1e;
-  --brand-ink: #5cc994;
+  --brand: #1fa463;
+  --brand-hover: #26b971;
+  --brand-fg: #ffffff;
+  --brand-soft: #0d2a1f;
+  --brand-ink: #4fd18e;
   --gold: #e2c93a;
   --gold-soft: #2b260a;
   --gold-ink: #ead567;
@@ -113,16 +121,16 @@
   --gray-11: #a3ada9;
   --gray-12: #f2f4f3;
 
-  --background: #070b0a;
-  --foreground: #f2f4f3;
-  --surface: #101615;
-  --surface-2: #141b19;
-  --surface-3: #1a2220;
+  --background: #040c0b;
+  --foreground: #eef3f1;
+  --surface: #0b1614;
+  --surface-2: #0f1c19;
+  --surface-3: #15241f;
   --muted: #a3ada9;
   --subtle: #7c8783;
-  --border: rgb(255 255 255 / 0.08);
-  --border-strong: rgb(255 255 255 / 0.14);
-  --ring: #5cc994;
+  --border: rgb(255 255 255 / 0.075);
+  --border-strong: rgb(255 255 255 / 0.13);
+  --ring: #4fd18e;
 
   --success: #46c27e;
   --success-soft: #0f2a1c;
@@ -143,13 +151,15 @@
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
   --shadow-2: 0 12px 30px -12px rgb(0 0 0 / 0.7);
   --shadow-3: 0 30px 80px -16px rgb(0 0 0 / 0.85);
-  --bar: rgb(16 22 21 / 0.88);
-  --tabbar: rgb(16 22 21 / 0.96);
+  --bar: rgb(6 16 14 / 0.86);
+  --tabbar: rgb(6 16 14 / 0.95);
   color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+  --font-ar: var(--font-ar);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
@@ -202,15 +212,21 @@
   body {
     margin: 0;
     font-family: var(--font-ui);
-    background: var(--amlak-deep);
+    font-size: 14px;
+    line-height: 1.45;
+    background: #020a09;
     color: var(--foreground);
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: "kern", "calt";
     touch-action: manipulation;
   }
-  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.022em; }
+  [dir="rtl"] body, [dir="rtl"] { font-family: var(--font-ar); }
+  [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4 { letter-spacing: 0; }
+  [dir="rtl"] .tabular, [dir="rtl"] .font-mono { font-family: var(--font-ui); }
+  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.02em; }
   p { text-wrap: pretty; }
   button, [role="button"], a { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
@@ -231,7 +247,29 @@
   .hairline { box-shadow: inset 0 0 0 1px var(--border); }
   .text-balance { text-wrap: balance; }
   .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
+  /* A card edge that catches light from above, as on Apple's dark materials. */
+  .edge { box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.06), inset 0 0 0 1px var(--border); }
+  .glow-brand { box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand) 35%, transparent), 0 12px 32px -12px color-mix(in oklab, var(--brand) 60%, transparent); }
+  .glow-gold { box-shadow: 0 0 0 1px rgb(223 196 43 / 0.35), 0 12px 32px -12px rgb(223 196 43 / 0.55); }
+  .text-gradient-gold { background: linear-gradient(100deg, #f4e27a, #dfc42b 45%, #b89a14); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .night-grid { background-image: linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px); background-size: 36px 36px; }
 }
+
+/* Living backdrop behind the workspaces: night green, a slow gold and green glow, a faint grid. */
+.app-backdrop { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.app-backdrop::before { content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(34% 38% at 82% 0%, color-mix(in oklab, var(--brand) 13%, transparent), transparent 70%),
+    radial-gradient(26% 30% at 6% 100%, rgb(223 196 43 / 0.06), transparent 70%),
+    radial-gradient(40% 28% at 45% 110%, color-mix(in oklab, var(--brand) 7%, transparent), transparent 70%);
+  animation: backdrop-drift 46s ease-in-out infinite alternate; }
+.app-backdrop::after { content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(to right, color-mix(in oklab, var(--foreground) 2.5%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 2.5%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px; mask-image: radial-gradient(ellipse 80% 60% at 70% 0%, #000, transparent 75%); }
+@keyframes backdrop-drift { from { transform: translate3d(-2%, -1%, 0); } to { transform: translate3d(2%, 2%, 0) scale(1.05); } }
+@keyframes count-up { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
+@keyframes scan { 0% { top: 6%; } 50% { top: 88%; } 100% { top: 6%; } }
+@keyframes ring-draw { from { stroke-dashoffset: var(--len); } }
 
 /* Living background: one aurora band, tinted to Amlak green and gold. */
 .aurora { position: absolute; inset: -20%; pointer-events: none; opacity: 0.55; filter: blur(40px);
@@ -267,11 +305,23 @@
 
 /* Presenter frame */
 .presenter-canvas { background:
-  radial-gradient(1200px 500px at 10% -10%, rgb(12 101 58 / 0.35), transparent 60%),
-  radial-gradient(900px 400px at 100% 0%, rgb(223 196 43 / 0.10), transparent 60%),
-  #001416; }
+  radial-gradient(1100px 520px at 12% -12%, rgb(12 101 58 / 0.30), transparent 60%),
+  radial-gradient(800px 420px at 100% 0%, rgb(223 196 43 / 0.08), transparent 60%),
+  #020a09; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .aurora { animation: none; }
+  .aurora, .app-backdrop::before { animation: none; }
 }
+
+/* Range control: a filled track to the value and a white thumb, as in iOS settings. */
+.amlak-range { --track: var(--surface-3); }
+.amlak-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, var(--brand) var(--pct), var(--track) var(--pct)); }
+[dir="rtl"] .amlak-range::-webkit-slider-runnable-track { background: linear-gradient(to left, var(--brand) var(--pct), var(--track) var(--pct)); }
+.amlak-range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--track); }
+.amlak-range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--brand); }
+.amlak-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; margin-top: -11px; width: 28px; height: 28px; border-radius: 999px; background: #fff; box-shadow: 0 0.5px 4px rgb(0 0 0 / 0.12), 0 6px 13px rgb(0 0 0 / 0.18), 0 0 0 0.5px rgb(0 0 0 / 0.04); transition: transform 150ms var(--ease-standard); }
+.amlak-range:active::-webkit-slider-thumb { transform: scale(1.08); }
+.amlak-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 6px 13px rgb(0 0 0 / 0.18); }
+.amlak-range:focus-visible { outline: none; }
+.amlak-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 35%, transparent), 0 6px 13px rgb(0 0 0 / 0.18); }

@@ -68,7 +68,7 @@ export function OsMap() {
         <div className="pointer-events-none absolute -bottom-20 left-10 size-56 rounded-full bg-[var(--amlak-green)] opacity-40 blur-3xl" />
         <div className="relative flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5"><img src={`${import.meta.env.BASE_URL}brand/amlak-tile.png`} alt="" className="size-7 rounded-[6px]" /><span className="text-[15px] font-semibold tracking-[-0.01em]">Amlak OS</span></div>
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] text-white/70"><span className="relative flex size-2"><span className="absolute inset-0 animate-[ping-soft_1.8s_ease-out_infinite] rounded-full bg-[var(--amlak-gold)]" /><span className="relative size-2 rounded-full bg-[var(--amlak-gold)]" /></span>{live} of {connectors.length} connections live</span>
+          <span className="inline-flex items-center gap-1.5 text-[12px] text-white/70"><span className="relative flex size-2"><span className="absolute inset-0 animate-[ping-soft_1.8s_ease-out_infinite] rounded-full bg-[var(--amlak-gold)]" /><span className="relative size-2 rounded-full bg-[var(--amlak-gold)]" /></span>{live} of {connectors.length} connections live</span>
         </div>
         <div className="relative mt-3 grid grid-cols-2 gap-1.5 @md:grid-cols-3 @4xl:grid-cols-6">
           {CORE.map((c) => (
@@ -86,7 +86,7 @@ export function OsMap() {
           return o ? (
             <div key={id} title={o.name} className="flex flex-col items-center gap-1">
               <OrgLogo org={o} size={34} />
-              <span className="w-full truncate text-center text-[10.5px] text-muted">{o.short ?? o.name}</span>
+              <span className="w-full truncate text-center text-[11px] text-muted">{o.short ?? o.name}</span>
             </div>
           ) : null;
         })}

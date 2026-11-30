@@ -73,7 +73,7 @@ export function ProHome() {
             return (
               <Card key={l.id} className="overflow-hidden">
                 <Photo k={p.images[0]} className="aspect-[16/9]" w={500} overlay><div className="absolute bottom-2.5 left-3 text-white"><div className="text-[14px] font-semibold">{aed(l.price)}{l.purpose === "rent" ? " a year" : ""}</div></div></Photo>
-                <div className="p-3.5"><div className="truncate text-[13.5px] font-semibold">{p.building}</div><div className="mt-1 flex gap-3 text-[12px] text-muted"><span><Icon name="eye" className="mr-1 inline size-3.5" />{num(l.views)}</span><span><Icon name="heart" className="mr-1 inline size-3.5" />{l.saves}</span><span><Icon name="users" className="mr-1 inline size-3.5" />{l.leads}</span></div></div>
+                <div className="p-3.5"><div className="truncate text-[14px] font-semibold">{p.building}</div><div className="mt-1 flex gap-3 text-[12px] text-muted"><span><Icon name="eye" className="me-1 inline size-3.5" />{num(l.views)}</span><span><Icon name="heart" className="me-1 inline size-3.5" />{l.saves}</span><span><Icon name="users" className="me-1 inline size-3.5" />{l.leads}</span></div></div>
               </Card>
             );
           })}
@@ -88,13 +88,13 @@ function LeadRow({ l, showTime, onClick }: { l: Lead; showTime?: boolean; onClic
   const listing = useOS((s) => s.listings.find((x) => x.id === l.listingId));
   const property = useOS((s) => s.properties.find((p) => p.id === listing?.propertyId));
   return (
-    <button type="button" onClick={onClick ?? (() => go("p.leads", l.id))} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-2">
+    <button type="button" onClick={onClick ?? (() => go("p.leads", l.id))} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
       <Avatar person={person} size={36} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5 text-[14px] font-semibold">{person?.name}{l.budgetProof && <Icon name="shield-check" className="size-3.5 text-brand-ink" />}</span>
-        <span className="block truncate text-[12.5px] text-muted">{property?.building} · {listing ? aed(listing.price, { compact: true }) : ""}</span>
+        <span className="block truncate text-[13px] text-muted">{property?.building} · {listing ? aed(listing.price, { compact: true }) : ""}</span>
       </span>
-      {showTime && l.viewingAt ? <span className="text-right text-[12.5px]"><span className="block font-semibold">{new Date(l.viewingAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</span><span className="text-muted">{time(l.viewingAt)}</span></span> : <Badge tone={STAGE_META[l.stage].tone}>{STAGE_META[l.stage].label}</Badge>}
+      {showTime && l.viewingAt ? <span className="text-end text-[13px]"><span className="block font-semibold">{new Date(l.viewingAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</span><span className="text-muted">{time(l.viewingAt)}</span></span> : <Badge tone={STAGE_META[l.stage].tone}>{STAGE_META[l.stage].label}</Badge>}
     </button>
   );
 }
@@ -137,9 +137,9 @@ function LeadCard({ l, onOpen }: { l: Lead; onOpen: () => void }) {
   const listing = useOS((s) => s.listings.find((x) => x.id === l.listingId));
   const property = useOS((s) => s.properties.find((p) => p.id === listing?.propertyId));
   return (
-    <button type="button" onClick={onOpen} className="w-full rounded-[14px] bg-surface p-3 text-left shadow-1 hairline transition hover:shadow-2">
-      <div className="flex items-center gap-2.5"><Avatar person={person} size={30} /><span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{person?.name}</span><span className="block text-[11.5px] text-muted">{ago(l.createdAt)} · {l.source}</span></span></div>
-      <div className="mt-2 truncate text-[12.5px] font-medium">{property?.building}</div>
+    <button type="button" onClick={onOpen} className="w-full rounded-[14px] bg-surface p-3 text-start shadow-1 hairline transition hover:shadow-2">
+      <div className="flex items-center gap-2.5"><Avatar person={person} size={30} /><span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{person?.name}</span><span className="block text-[12px] text-muted">{ago(l.createdAt)} · {l.source}</span></span></div>
+      <div className="mt-2 truncate text-[13px] font-medium">{property?.building}</div>
       <div className="mt-2 flex flex-wrap gap-1">
         {l.budgetProof && <Badge tone="brand" icon="shield-check">Budget proven</Badge>}
         {l.financeReady && <Badge tone="gold" icon="landmark">Finance ready</Badge>}
@@ -160,7 +160,7 @@ function LeadSheet({ lead, onClose, onStage, meId }: { lead?: Lead; onClose: () 
       footer={lead && next[lead.stage] ? <div className="grid grid-cols-2 gap-2"><Button variant="outline" onClick={() => onStage("lost")}>Mark lost</Button><Button icon="arrow-right" onClick={() => onStage(next[lead.stage]!)}>Move to {STAGE_META[next[lead.stage]!].label}</Button></div> : undefined}>
       {lead && person && property && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3"><Avatar person={person} size={54} /><div><div className="text-[16px] font-semibold">{person.name}</div><div className="text-[12.5px] text-muted">{person.residency === "overseas" ? `Overseas, ${person.city}` : `UAE resident, ${person.city}`} · verified with {person.uaePass ? "UAE Pass" : "passport"}</div></div></div>
+          <div className="flex items-center gap-3"><Avatar person={person} size={54} /><div><div className="text-[16px] font-semibold">{person.name}</div><div className="text-[13px] text-muted">{person.residency === "overseas" ? `Overseas, ${person.city}` : `UAE resident, ${person.city}`} · verified with {person.uaePass ? "UAE Pass" : "passport"}</div></div></div>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" icon="phone" onClick={() => toast("Calling through Amlak", { description: "Masked numbers on both sides; the call is logged on the lead." })}>Call</Button>
             <Button variant="outline" icon="message-circle" onClick={() => toast.success("Message sent")}>Message</Button>
@@ -169,8 +169,8 @@ function LeadSheet({ lead, onClose, onStage, meId }: { lead?: Lead; onClose: () 
             <KV rows={[["Stage", <Badge key="s" tone={STAGE_META[lead.stage].tone}>{STAGE_META[lead.stage].label}</Badge>], ["Budget", lead.budgetProof ? "Proven, above the asking price" : "Not shared yet"], ["Finance", lead.financeReady ? "Pre-qualified through Amlak" : "Not started"], ["First reply", lead.respondedMins !== undefined ? `${lead.respondedMins} minutes` : "Waiting"], ["Source", lead.source], ["Viewing", lead.viewingAt ? dateTime(lead.viewingAt) : "Not booked"]]} />
           </Card>
           <Card className="p-4">
-            <div className="text-[13.5px] font-semibold">Hand off to finance</div>
-            <p className="mt-1 text-[12.5px] text-muted">Send the buyer to the Amlak financing marketplace. You stay on the deal and see each step; the bank decides.</p>
+            <div className="text-[14px] font-semibold">Hand off to finance</div>
+            <p className="mt-1 text-[13px] text-muted">Send the buyer to the Amlak financing marketplace. You stay on the deal and see each step; the bank decides.</p>
             <Button className="mt-3" size="sm" variant="secondary" icon="landmark" onClick={() => {
               const amount = Math.round((listing?.price ?? property.value) * 0.8);
               const c = createCase("homefin", `Home finance for ${property.building}`, { customer: person.id, agent: meId, valuer: "valustrat", trustee: "conveyance", takaful: "salama" }, { propertyId: property.id, amount, finance: { product: "Home finance Ijara", amount, price: listing?.price ?? property.value, tenorYears: 25, income: person.income ?? 40000, offers: [] } });
@@ -233,7 +233,7 @@ export function ProListings({ param }: ScreenProps) {
             <Field label="Price (AED)"><Input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} /></Field>
           </div>
           <Field label="Trakheesi permit number" hint="Issued by DLD against the owner's Form A."><Input value={permit} onChange={(e) => setPermit(e.target.value)} /></Field>
-          <Card className="p-4"><div className="text-[13px] font-semibold">Photos and 3D</div><p className="mt-1 text-[12.5px] text-muted">12 photos from the last shoot are attached. Book a Matterport capture for a 3D tour from your plan credits.</p></Card>
+          <Card className="p-4"><div className="text-[13px] font-semibold">Photos and 3D</div><p className="mt-1 text-[13px] text-muted">12 photos from the last shoot are attached. Book a Matterport capture for a 3D tour from your plan credits.</p></Card>
         </div>
       </Sheet>
     </div>
@@ -360,14 +360,14 @@ export function Billing() {
             <div className="flex items-center justify-between"><span className="text-[16px] font-semibold">{p.name}</span>{p.id === "growth" && <Badge tone="brand">Your plan</Badge>}</div>
             <div className="mt-2 text-[28px] font-bold tabular">{aed(p.price)}<span className="text-[13px] font-medium text-muted"> a month</span></div>
             <ul className="mt-3 space-y-2 text-[13px]">{p.items.map((x) => <li key={x} className="flex gap-2"><Icon name="check" className="mt-0.5 size-4 text-brand-ink" />{x}</li>)}</ul>
-            {p.id === "growth" ? <div className="mt-4"><div className="flex justify-between text-[12.5px] text-muted"><span>Live listings</span><span className="font-semibold tabular text-foreground">{listings.length} of 50</span></div><Progress value={(listings.length / 50) * 100} className="mt-1.5" thin /></div> : <Button className="mt-4" full variant={p.id === "scale" ? "primary" : "outline"} onClick={() => toast("Plan change requested", { description: "Takes effect from the next billing date." })}>{p.id === "scale" ? "Upgrade" : "Switch"}</Button>}
+            {p.id === "growth" ? <div className="mt-4"><div className="flex justify-between text-[13px] text-muted"><span>Live listings</span><span className="font-semibold tabular text-foreground">{listings.length} of 50</span></div><Progress value={(listings.length / 50) * 100} className="mt-1.5" thin /></div> : <Button className="mt-4" full variant={p.id === "scale" ? "primary" : "outline"} onClick={() => toast("Plan change requested", { description: "Takes effect from the next billing date." })}>{p.id === "scale" ? "Upgrade" : "Switch"}</Button>}
           </Card>
         ))}
       </div>
       <Section title="Invoices">
         <Card>
           <Table head={["Period", "Item", "Amount", "Status", ""]}>
-            {invoices.map((i) => <tr key={i.id}><td className="font-medium">{i.period}</td><td className="text-muted">{i.item}</td><td className="font-semibold tabular">{aed(i.amount)}</td><td><Badge tone={i.status === "paid" ? "success" : "warning"}>{i.status === "paid" ? "Paid" : "Due 5 Dec"}</Badge></td><td className="text-right"><Button size="sm" variant="ghost" icon="download" onClick={() => toast("Tax invoice prepared")}>PDF</Button></td></tr>)}
+            {invoices.map((i) => <tr key={i.id}><td className="font-medium">{i.period}</td><td className="text-muted">{i.item}</td><td className="font-semibold tabular">{aed(i.amount)}</td><td><Badge tone={i.status === "paid" ? "success" : "warning"}>{i.status === "paid" ? "Paid" : "Due 5 Dec"}</Badge></td><td className="text-end"><Button size="sm" variant="ghost" icon="download" onClick={() => toast("Tax invoice prepared")}>PDF</Button></td></tr>)}
           </Table>
         </Card>
       </Section>

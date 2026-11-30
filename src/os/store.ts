@@ -43,10 +43,20 @@ const seedData = (): Data => structuredClone({
 });
 
 export type Theme = "light" | "dark" | "system";
+export type Lang = "en" | "ar";
+export type Device = "ios" | "android";
 
 interface Session {
   role: string;
   theme: Theme;
+  lang: Lang;
+  device: Device;
+  /** Customers who have signed in to the Amlak app on this browser. */
+  signedIn: string[];
+  setLang: (l: Lang) => void;
+  setDevice: (d: Device) => void;
+  signIn: (personId: string) => void;
+  signOut: (personId: string) => void;
   present: boolean;
   introSeen: boolean;
   setRole: (k: string) => void;
@@ -88,7 +98,14 @@ export const useOS = createWithEqualityFn<Store>()(
     (set, get) => ({
       ...seedData(),
       role: DEFAULT_ROLE,
-      theme: "light",
+      theme: "dark",
+      lang: "en",
+      device: "ios",
+      signedIn: ["p_aisha", "p_grace", "p_ahmed", "p_omars", "p_james", "p_noura"],
+      setLang: (lang) => set({ lang }),
+      setDevice: (device) => set({ device }),
+      signIn: (id) => set((s) => ({ signedIn: s.signedIn.includes(id) ? s.signedIn : [...s.signedIn, id] })),
+      signOut: (id) => set((s) => ({ signedIn: s.signedIn.filter((x) => x !== id) })),
       present: false,
       introSeen: false,
       setRole: (role) => set({ role }),
@@ -248,14 +265,14 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 2,
+      version: 3,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
-        return (from < 2 ? { role: p.role, theme: p.theme } : p) as Store;
+        return (from < 3 ? { role: p.role } : p) as Store;
       },
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {
-        const { setRole, setTheme, setPresent, setIntroSeen, reset, advance, createCase, issueOffer, acceptOffer, decide, setLeadStage, placeOrder, cancelOrder, topUp, withdraw, toggleSave, addListing, setTicket, addTicket, payRent, setConsent, commitTranche, log, ...rest } = s;
+        const { setRole, setTheme, setPresent, setIntroSeen, setLang, setDevice, signIn, signOut, reset, advance, createCase, issueOffer, acceptOffer, decide, setLeadStage, placeOrder, cancelOrder, topUp, withdraw, toggleSave, addListing, setTicket, addTicket, payRent, setConsent, commitTranche, log, ...rest } = s;
         return rest;
       },
     },
@@ -346,6 +363,17 @@ function effects(c: Case, stepKey: string, by: string) {
       useOS.setState((s) => ({ supplierOrders: s.supplierOrders.map((o) => (c.title.startsWith(o.item.split(",")[0]) || (o.amount === c.amount) ? { ...o, status: "paid early" } : o)) }));
       pushLedger({ from: "DIB", to: st.orgs.find((o) => o.id === c.parties.supplier)?.short ?? "Supplier", amount: c.amount ?? 0, rail: "Bank transfer", memo: "Early payment, Murabaha of materials", business: "financing", status: "settled" });
       break;
+    case "rent.ejari":
+    case "rent.movein": {
+      const p = st.properties.find((x) => x.id === c.propertyId);
+      const tenantId = c.parties.customer;
+      if (!p || !tenantId || st.tenancies.some((x) => x.tenantId === tenantId && x.propertyId === p.id)) break;
+      const start = new Date();
+      const end = new Date(start.getFullYear() + 1, start.getMonth(), start.getDate() - 1);
+      const plan = (c.data?.plan as string) === "monthly" ? "Monthly" : (c.data?.plan as string) === "1" ? "1 cheque" : "4 cheques";
+      useOS.setState((s) => ({ tenancies: [{ id: nextId("tn"), propertyId: p.id, tenantId, landlordId: p.ownerId ?? c.parties.landlord ?? "", rent: c.amount ?? p.rent, start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10), ejari: `0126${String(start.getMonth() + 1).padStart(2, "0")}${String(start.getDate()).padStart(2, "0")}${String(10000 + (uid % 89999))}`, plan, status: "active", paid: 0 }, ...s.tenancies] }));
+      break;
+    }
     case "supplier.deliver":
       useOS.setState((s) => ({ supplierOrders: s.supplierOrders.map((o) => (o.amount === c.amount ? { ...o, status: "delivered" } : o)) }));
       break;

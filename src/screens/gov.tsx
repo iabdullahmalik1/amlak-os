@@ -88,8 +88,8 @@ export function GovHome() {
             {events.filter((e) => role.key === "cbuae" ? e.business === "financing" : role.key === "vara" ? e.business === "tokenization" || e.business === "liquidity" : e.actors.includes("dld") || e.business === "tokenization").slice(0, 12).map((e) => (
               <div key={e.id} className="flex gap-3 px-5 py-2.5">
                 <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", e.tone === "success" ? "bg-success" : e.tone === "warning" ? "bg-warning" : "bg-info")} />
-                <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{e.title}</span><span className="block truncate text-[12px] text-muted">{e.detail}</span></span>
-                <span className="shrink-0 text-[11.5px] text-subtle">{ago(e.at)}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{e.title}</span><span className="block truncate text-[12px] text-muted">{e.detail}</span></span>
+                <span className="shrink-0 text-[12px] text-subtle">{ago(e.at)}</span>
               </div>
             ))}
           </div>
@@ -110,9 +110,9 @@ function OffersCard() {
           const p = properties.find((x) => x.id === t.propertyId)!;
           return (
             <div key={t.id} className="flex items-center gap-3 px-5 py-3">
-              <span className="w-14 font-mono text-[12.5px] font-bold text-gold-ink">{t.symbol}</span>
-              <div className="min-w-0 flex-1"><div className="truncate text-[13.5px] font-semibold">{p.building}</div><Progress value={(t.sold / t.supply) * 100} tone="gold" thin className="mt-1.5" /></div>
-              <div className="text-right text-[12.5px]"><div className="font-semibold tabular">{pct((t.sold / t.supply) * 100, 0)}</div><div className="text-muted">{num(t.investors)} investors</div></div>
+              <span className="w-14 font-mono text-[13px] font-bold text-gold-ink">{t.symbol}</span>
+              <div className="min-w-0 flex-1"><div className="truncate text-[14px] font-semibold">{p.building}</div><Progress value={(t.sold / t.supply) * 100} tone="gold" thin className="mt-1.5" /></div>
+              <div className="text-end text-[13px]"><div className="font-semibold tabular">{pct((t.sold / t.supply) * 100, 0)}</div><div className="text-muted">{num(t.investors)} investors</div></div>
             </div>
           );
         })}
@@ -135,8 +135,8 @@ function FinancingByBank() {
               <OrgLogo org={o} size={28} />
               <span className="w-28 truncate text-[13px] font-medium">{o?.short}</span>
               <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full rounded-full bg-brand" style={{ width: `${(v / 75) * 100}%` }} /></div>
-              <span className="w-20 text-right text-[13px] font-semibold tabular">AED {v}M</span>
-              <span className="hidden w-14 text-right text-[12px] text-muted tabular sm:block">{r}%</span>
+              <span className="w-20 text-end text-[13px] font-semibold tabular">AED {v}M</span>
+              <span className="hidden w-14 text-end text-[12px] text-muted tabular sm:block">{r}%</span>
             </div>
           );
         })}
@@ -201,9 +201,9 @@ function HoldersSheet({ t, onClose }: { t: TokenAsset; onClose: () => void }) {
           return (
             <div key={h.personId} className="flex items-center gap-3 px-4 py-2.5">
               <Avatar person={per} size={28} />
-              <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{per?.name}</span>
+              <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{per?.name}</span>
               <span className="text-[13px] tabular">{num(h.units)}</span>
-              <span className="w-14 text-right text-[12px] text-muted tabular">{pct((h.units / t.supply) * 100, 2)}</span>
+              <span className="w-14 text-end text-[12px] text-muted tabular">{pct((h.units / t.supply) * 100, 2)}</span>
             </div>
           );
         }) : <div className="p-4 text-[13px] text-muted">No holders yet.</div>}
@@ -239,7 +239,7 @@ export function GovPermits() {
                 <td><C ok={l.checks.permit} /></td>
                 <td><C ok={l.checks.title} /></td>
                 <td><C ok={l.checks.media} /></td>
-                <td className="max-w-[240px] truncate text-[12.5px] text-muted">{l.flag ?? (l.status === "live" ? `Live since ${dateShort(l.createdAt)}` : "")}</td>
+                <td className="max-w-[240px] truncate text-[13px] text-muted">{l.flag ?? (l.status === "live" ? `Live since ${dateShort(l.createdAt)}` : "")}</td>
               </tr>
             );
           })}
@@ -286,7 +286,7 @@ export function GovReports() {
               <td>{r.period}</td>
               <td className="text-muted">{date(new Date(Date.now() - r.at * 864e5).toISOString())}</td>
               <td><Badge tone={r.status === "Accepted" ? "success" : r.status === "Queried" ? "warning" : "info"}>{r.status}</Badge></td>
-              <td className="text-right"><Button size="sm" variant="outline" icon="file-text" onClick={() => toast(`${r.t}`, { description: `${r.period}. Opened in the secure viewer.` })}>Open</Button></td>
+              <td className="text-end"><Button size="sm" variant="outline" icon="file-text" onClick={() => toast(`${r.t}`, { description: `${r.period}. Opened in the secure viewer.` })}>Open</Button></td>
             </tr>
           ))}
         </Table>
@@ -322,7 +322,7 @@ export function GovMarket() {
               ["Large order, MG1", "Single buy of 8% of supply, within the 20% cap. Checked and cleared.", "success", 9],
               ["Halt, BRJ", "Trading halted for 32 minutes after a price move at the band edge; resumed with notice.", "success", 41],
             ].map(([t, d, tone, at]) => (
-              <div key={t as string} className="flex gap-3 px-5 py-3"><Icon name={tone === "warning" ? "triangle-alert" : "circle-check"} className={cn("mt-0.5 size-4 shrink-0", tone === "warning" ? "text-warning" : "text-success")} /><div className="min-w-0 flex-1"><div className="text-[13.5px] font-semibold">{t}</div><div className="text-[12.5px] text-muted">{d}</div></div><span className="shrink-0 text-[11.5px] text-subtle">{at} days ago</span></div>
+              <div key={t as string} className="flex gap-3 px-5 py-3"><Icon name={tone === "warning" ? "triangle-alert" : "circle-check"} className={cn("mt-0.5 size-4 shrink-0", tone === "warning" ? "text-warning" : "text-success")} /><div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">{t}</div><div className="text-[13px] text-muted">{d}</div></div><span className="shrink-0 text-[12px] text-subtle">{at} days ago</span></div>
             ))}
           </div>
         </Card>
@@ -332,7 +332,7 @@ export function GovMarket() {
             {orders.slice(0, 7).map((o) => {
               const t = tokens.find((x) => x.id === o.assetId);
               const p = properties.find((x) => x.id === t?.propertyId);
-              return <div key={o.id} className="flex items-center gap-3 px-5 py-2.5 text-[13px]"><span className="w-12 font-mono font-semibold">{t?.symbol}</span><span className="min-w-0 flex-1 truncate text-muted">{p?.building}</span><span className="tabular">{num(o.units)} at {o.price.toFixed(2)}</span><span className="w-16 text-right text-[11.5px] text-subtle">{ago(o.at)}</span></div>;
+              return <div key={o.id} className="flex items-center gap-3 px-5 py-2.5 text-[13px]"><span className="w-12 font-mono font-semibold">{t?.symbol}</span><span className="min-w-0 flex-1 truncate text-muted">{p?.building}</span><span className="tabular">{num(o.units)} at {o.price.toFixed(2)}</span><span className="w-16 text-end text-[12px] text-subtle">{ago(o.at)}</span></div>;
             })}
           </div>
         </Card>
@@ -357,8 +357,8 @@ export function GovFinancing() {
       </div>
       <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_1fr]">
         <Card className="p-5">
-          <div className="text-[14.5px] font-semibold">Loan-to-value at approval</div>
-          <div className="text-[12.5px] text-muted">Share of financings. Limit for a first home under AED 5M: 80% for residents, 85% for nationals.</div>
+          <div className="text-[15px] font-semibold">Loan-to-value at approval</div>
+          <div className="text-[13px] text-muted">Share of financings. Limit for a first home under AED 5M: 80% for residents, 85% for nationals.</div>
           <div className="mt-4"><Bars data={ltv} labels={["≤50", "50 to 60", "60 to 70", "70 to 75", "75 to 80", "80 to 85"]} height={150} format={(n) => `${n}%`} /></div>
         </Card>
         <FinancingByBank />

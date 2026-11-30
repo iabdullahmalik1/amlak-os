@@ -10,6 +10,7 @@ import {
   TriangleAlert, Truck, Upload, User, UserCheck, UserRound, Users, UsersRound, Vault, Wallet, Waves, Wifi, Workflow, Wrench, X, Zap, Signal,
   Building as BuildingIcon, Hammer, Leaf, PanelLeft, Command, ArrowUp, ArrowDown, Calendar as CalendarIcon, Hourglass, Pause, Award, Target,
   CircleX, MessageSquare, Undo2,
+  ArrowDownRight, ArrowUpDown, Baby, BellRing, Blocks, BookUser, Bookmark, Bug, CalendarClock, CircleUserRound, Delete, DoorClosed, Droplets, Flag, Folder, FolderLock, GraduationCap, IdCard, Languages, Mail, PenLine, Plane, PlugZap, ScanLine, Share2, ShoppingBag, ShoppingCart, Snowflake, Tag, TrainFront, Trees, Video, WashingMachine,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -34,6 +35,7 @@ const MAP: Record<string, LucideIcon> = {
   "users-round": UsersRound, vault: Vault, wallet: Wallet, waves: Waves, wifi: Wifi, workflow: Workflow, wrench: Wrench, x: X, zap: Zap, signal: Signal,
   "building-icon": BuildingIcon, hammer: Hammer, leaf: Leaf, "panel-left": PanelLeft, command: Command, "arrow-up": ArrowUp, "arrow-down": ArrowDown,
   "calendar-icon": CalendarIcon, hourglass: Hourglass, pause: Pause, award: Award, target: Target, "circle-x": CircleX, "message-square": MessageSquare, "undo-2": Undo2, "pie-chart": ChartPie,
+  "arrow-down-right": ArrowDownRight, "arrow-up-down": ArrowUpDown, "bell-ring": BellRing, "bug": Bug, "calendar-clock": CalendarClock, "circle-user-round": CircleUserRound, "delete": Delete, "droplets": Droplets, "folder-lock": FolderLock, "languages": Languages, "scan-line": ScanLine, "share-2": Share2, "snowflake": Snowflake, "washing-machine": WashingMachine, "baby": Baby, "blocks": Blocks, "book-user": BookUser, "bookmark": Bookmark, "door-closed": DoorClosed, "flag": Flag, "graduation-cap": GraduationCap, "id-card": IdCard, "mail": Mail, "pen-line": PenLine, "plane": Plane, "plug-zap": PlugZap, "shopping-bag": ShoppingBag, "tag": Tag, "train-front": TrainFront, "trees": Trees, "video": Video, "folder": Folder, "shopping-cart": ShoppingCart,
 };
 
 export function Icon({ name, className, strokeWidth = 1.9, ...rest }: { name: string; className?: string; strokeWidth?: number; style?: React.CSSProperties }) {

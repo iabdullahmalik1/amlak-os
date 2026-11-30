@@ -55,14 +55,14 @@ export function Notifications({ tone = "app" }: { tone?: "app" | "dark" }) {
           <div className="max-h-[60vh] overflow-y-auto scrollbar-thin">
             {events.length === 0 && <Empty icon="bell" title="All caught up" text="New activity on your journeys appears here." />}
             {events.map((e) => (
-              <button key={e.id} type="button" onClick={() => e.link && (window.location.hash = e.link)} className="flex w-full gap-3 rounded-[14px] px-3 py-2.5 text-left hover:bg-surface-3">
+              <button key={e.id} type="button" onClick={() => e.link && (window.location.hash = e.link)} className="flex w-full gap-3 rounded-[14px] px-3 py-2.5 text-start hover:bg-surface-3">
                 <span className={cn("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full", e.tone === "success" ? "bg-success-soft text-success" : e.tone === "warning" ? "bg-warning-soft text-warning" : "bg-info-soft text-info")}>
                   <Icon name={e.tone === "success" ? "circle-check" : e.tone === "warning" ? "triangle-alert" : "info"} className="size-3.5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-semibold leading-snug">{e.title}</span>
-                  <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-muted">{e.detail}</span>
-                  <span className="mt-1 block text-[11.5px] text-subtle">{ago(e.at)}</span>
+                  <span className="block text-[14px] font-semibold leading-snug">{e.title}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-muted">{e.detail}</span>
+                  <span className="mt-1 block text-[12px] text-subtle">{ago(e.at)}</span>
                 </span>
               </button>
             ))}
@@ -114,11 +114,11 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
   );
 }
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="mb-1"><div className="px-3 pb-1 pt-2 text-[11.5px] font-semibold uppercase tracking-[0.05em] text-subtle">{title}</div>{children}</div>;
+  return <div className="mb-1"><div className="px-3 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-subtle">{title}</div>{children}</div>;
 }
 function Row({ icon, label, sub, onClick }: { icon: string; label: string; sub?: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-[12px] px-3 py-2 text-left hover:bg-surface-3">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-[12px] px-3 py-2 text-start hover:bg-surface-3">
       <Icon name={icon} className="size-4 text-muted" />
       <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{label}</span>
       {sub && <span className="truncate text-[12px] text-muted">{sub}</span>}

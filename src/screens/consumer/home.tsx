@@ -39,9 +39,9 @@ function Greeting({ sub }: { sub: string }) {
   const me = usePersona();
   return (
     <div className="mb-5">
-      <div className="text-[13.5px] font-medium text-muted">{new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div>
+      <div className="text-[14px] font-medium text-muted">{new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</div>
       <h1 className="text-[30px] font-bold tracking-[-0.03em] md:text-[34px]">{greeting(me.name)}</h1>
-      <p className="mt-1 text-[14.5px] text-muted">{sub}</p>
+      <p className="mt-1 text-[15px] text-muted">{sub}</p>
     </div>
   );
 }
@@ -92,7 +92,7 @@ function BuyerHome(_: ScreenProps) {
                   const st = JOURNEYS[c!.journey].steps[i];
                   const mine = canAct(role, c!, people);
                   return (
-                    <button key={c!.id} type="button" onClick={() => go("case", c!.id)} className={cn("flex w-full items-center gap-3 rounded-[14px] p-3 text-left transition", mine ? "bg-gold-soft ring-1 ring-[color-mix(in_oklab,var(--amlak-gold)_40%,transparent)]" : "bg-surface-2 hairline hover:bg-surface-3")}>
+                    <button key={c!.id} type="button" onClick={() => go("case", c!.id)} className={cn("flex w-full items-center gap-3 rounded-[14px] p-3 text-start transition", mine ? "bg-gold-soft ring-1 ring-[color-mix(in_oklab,var(--amlak-gold)_40%,transparent)]" : "bg-surface-2 hairline hover:bg-surface-3")}>
                       <span className="grid size-9 place-items-center rounded-[11px] bg-surface hairline"><Icon name={JOURNEYS[c!.journey].icon} className="size-[18px] text-brand-ink" /></span>
                       <span className="min-w-0 flex-1"><span className="block text-[12px] font-medium text-muted">{JOURNEYS[c!.journey].name}</span><span className="block truncate text-[14px] font-semibold">{st?.label}</span></span>
                       {mine ? <Badge tone="gold">Your step</Badge> : <Icon name="chevron-right" className="size-4 text-subtle" />}
@@ -103,7 +103,7 @@ function BuyerHome(_: ScreenProps) {
               {best && (
                 <div className="mt-auto pt-4">
                   <div className="rounded-[16px] bg-deep p-4 text-white">
-                    <div className="flex items-center justify-between text-[12.5px] text-white/60"><span>{offers.length} offers ready</span><span>lowest monthly</span></div>
+                    <div className="flex items-center justify-between text-[13px] text-white/60"><span>{offers.length} offers ready</span><span>lowest monthly</span></div>
                     <div className="mt-1 flex items-end justify-between gap-3">
                       <div className="flex items-center gap-2.5"><OrgLogo org={orgs.find((o) => o.id === best.bankId)} size={32} /><span className="text-[14px] font-semibold">{orgs.find((o) => o.id === best.bankId)?.short}<span className="block text-[12px] font-normal text-white/60">{best.rate.toFixed(2)}% fixed {best.fixedYears} years</span></span></div>
                       <span className="text-[22px] font-bold tabular text-[#ead567]">{aed(best.monthly)}</span>
@@ -119,19 +119,19 @@ function BuyerHome(_: ScreenProps) {
 
       <div className="mt-5 grid gap-3 md:grid-cols-3">
         <Card className="p-4">
-          <div className="flex items-center gap-2 text-[12.5px] font-semibold text-muted"><Icon name="shield-check" className="size-4 text-brand-ink" /> Verified budget</div>
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-muted"><Icon name="shield-check" className="size-4 text-brand-ink" /> Verified budget</div>
           <div className="mt-2 text-[24px] font-bold tabular tracking-[-0.02em]">{aed(2400000)}</div>
-          <p className="mt-1 text-[12.5px] text-muted">Proven once through Open Finance with Lean. Agents see the proof, never your statements.</p>
+          <p className="mt-1 text-[13px] text-muted">Proven once through Open Finance with Lean. Agents see the proof, never your statements.</p>
         </Card>
         <Card className="p-4">
-          <div className="flex items-center gap-2 text-[12.5px] font-semibold text-muted"><Icon name="calculator" className="size-4 text-brand-ink" /> What you can finance</div>
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-muted"><Icon name="calculator" className="size-4 text-brand-ink" /> What you can finance</div>
           <div className="mt-2 text-[24px] font-bold tabular tracking-[-0.02em]">{aed(1880000)}</div>
-          <p className="mt-1 text-[12.5px] text-muted">80% of the price as a resident first-time buyer, within half your income for all instalments.</p>
+          <p className="mt-1 text-[13px] text-muted">80% of the price as a resident first-time buyer, within half your income for all instalments.</p>
         </Card>
         <Card className="p-4" onClick={() => go("c.wallet")}>
-          <div className="flex items-center gap-2 text-[12.5px] font-semibold text-muted"><Icon name="wallet" className="size-4 text-brand-ink" /> Wallet</div>
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-muted"><Icon name="wallet" className="size-4 text-brand-ink" /> Wallet</div>
           <div className="mt-2 text-[24px] font-bold tabular tracking-[-0.02em]">{aed(wallet)}</div>
-          <p className="mt-1 text-[12.5px] text-muted">Held for you at Zand in a client money account. Instant top-ups with Aani.</p>
+          <p className="mt-1 text-[13px] text-muted">Held for you at Zand in a client money account. Instant top-ups with Aani.</p>
         </Card>
       </div>
 
@@ -167,8 +167,8 @@ export function ServiceTile({ orgId, title, text, action, onClick }: { orgId: st
   return (
     <Card className="p-4" onClick={onClick}>
       <OrgLogo org={org} size={38} />
-      <div className="mt-3 text-[14.5px] font-semibold">{title}</div>
-      <p className="mt-0.5 text-[12.5px] text-muted">{text}</p>
+      <div className="mt-3 text-[15px] font-semibold">{title}</div>
+      <p className="mt-0.5 text-[13px] text-muted">{text}</p>
       {action && <div className="mt-3 text-[13px] font-semibold text-brand-ink">{action}</div>}
     </Card>
   );
@@ -179,7 +179,7 @@ export function MarketFacts() {
     <Section title="Dubai in 2025" sub="Dubai Land Department, Annual Data Review 2025">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[["AED 917B", "Real estate transactions"], ["270,328", "Transactions registered"], ["193,100", "Property investors"], ["1.38M", "Tenancy contracts in Ejari"]].map(([v, l]) => (
-          <Card key={l} className="p-4"><div className="text-[22px] font-bold tracking-[-0.02em] tabular">{v}</div><div className="mt-0.5 text-[12.5px] text-muted">{l}</div></Card>
+          <Card key={l} className="p-4"><div className="text-[22px] font-bold tracking-[-0.02em] tabular">{v}</div><div className="mt-0.5 text-[13px] text-muted">{l}</div></Card>
         ))}
       </div>
     </Section>
@@ -208,7 +208,7 @@ function TenantHome() {
         <Card className="overflow-hidden">
           <div className="grid md:grid-cols-[1fr_1fr]">
             <Photo k={p.images[0]} className="aspect-[16/10] md:aspect-auto md:min-h-[280px]" w={900} overlay>
-              <div className="absolute bottom-4 left-4 text-white"><div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/70">{p.community}</div><div className="text-[21px] font-bold">{p.title}</div><div className="text-[13.5px] text-white/80">{aed(rent.amount ?? 0)} a year</div></div>
+              <div className="absolute bottom-4 left-4 text-white"><div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/70">{p.community}</div><div className="text-[21px] font-bold">{p.title}</div><div className="text-[14px] text-white/80">{aed(rent.amount ?? 0)} a year</div></div>
             </Photo>
             <div className="p-5">
               <div className="text-[13px] font-semibold text-muted">Your move</div>
@@ -216,9 +216,9 @@ function TenantHome() {
                 {[rent, plan, movein].filter(Boolean).map((c) => <MiniStep key={c!.id} caseId={c!.id} />)}
               </div>
               <div className="mt-4 rounded-[16px] bg-brand-soft p-4">
-                <div className="text-[12.5px] font-semibold text-brand-ink">Monthly rent instead of cheques</div>
+                <div className="text-[13px] font-semibold text-brand-ink">Monthly rent instead of cheques</div>
                 <div className="mt-1 flex items-end justify-between"><span className="text-[26px] font-bold tabular tracking-[-0.02em]">{aed(monthly)}<span className="text-[13px] font-medium text-muted"> a month</span></span><Badge tone="brand">Ijara plan</Badge></div>
-                <p className="mt-1 text-[12.5px] text-muted">Dubai Islamic Bank pays your landlord for the year. You pay monthly. On-time payments build your credit profile.</p>
+                <p className="mt-1 text-[13px] text-muted">Dubai Islamic Bank pays your landlord for the year. You pay monthly. On-time payments build your credit profile.</p>
               </div>
             </div>
           </div>
@@ -247,13 +247,13 @@ function MiniStep({ caseId }: { caseId: string }) {
   const mine = canAct(role, c, people);
   const doneN = c.steps.filter((s) => s.status === "done").length;
   return (
-    <button type="button" onClick={() => go("case", c.id)} className={cn("flex w-full items-center gap-3 rounded-[14px] p-3 text-left transition", mine ? "bg-gold-soft ring-1 ring-[color-mix(in_oklab,var(--amlak-gold)_40%,transparent)]" : "bg-surface-2 hairline hover:bg-surface-3")}>
+    <button type="button" onClick={() => go("case", c.id)} className={cn("flex w-full items-center gap-3 rounded-[14px] p-3 text-start transition", mine ? "bg-gold-soft ring-1 ring-[color-mix(in_oklab,var(--amlak-gold)_40%,transparent)]" : "bg-surface-2 hairline hover:bg-surface-3")}>
       <span className="relative grid size-10 place-items-center">
         <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--surface-3)" strokeWidth="3" /><circle cx="18" cy="18" r="15" fill="none" stroke={c.status === "done" ? "var(--success)" : "var(--brand)"} strokeWidth="3" strokeDasharray={`${(doneN / c.steps.length) * 94.2} 94.2`} strokeLinecap="round" /></svg>
         <Icon name={c.status === "done" ? "check" : JOURNEYS[c.journey].icon} className="size-4 text-brand-ink" />
       </span>
       <span className="min-w-0 flex-1"><span className="block text-[12px] font-medium text-muted">{JOURNEYS[c.journey].name}</span><span className="block truncate text-[14px] font-semibold">{c.status === "done" ? "Complete" : st?.label}</span></span>
-      {mine ? <Badge tone="gold">Your step</Badge> : <span className="text-[11.5px] text-subtle">{ago(c.updatedAt)}</span>}
+      {mine ? <Badge tone="gold">Your step</Badge> : <span className="text-[12px] text-subtle">{ago(c.updatedAt)}</span>}
     </button>
   );
 }
@@ -294,14 +294,14 @@ function OwnerHome() {
               <Card key={p.id} className="flex gap-3 p-3" onClick={() => go("c.owner", p.id)}>
                 <Photo k={p.images[0]} className="size-[88px] shrink-0 rounded-[14px]" w={300} />
                 <div className="min-w-0 flex-1 py-0.5">
-                  <div className="truncate text-[14.5px] font-semibold">{p.building}</div>
-                  <div className="truncate text-[12.5px] text-muted">{p.community} · {p.beds} bed</div>
+                  <div className="truncate text-[15px] font-semibold">{p.building}</div>
+                  <div className="truncate text-[13px] text-muted">{p.community} · {p.beds} bed</div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {t ? <Badge tone={t.status === "renewal" ? "warning" : "success"} dot>{t.status === "renewal" ? "Renewal due" : "Rented"}</Badge> : <Badge tone="neutral">Vacant</Badge>}
                     {c && <Badge tone={c.journey === "tokenize" ? "gold" : "info"}>{JOURNEYS[c.journey].name}</Badge>}
                   </div>
                 </div>
-                <div className="shrink-0 text-right"><div className="text-[14px] font-semibold tabular">{aed(p.value, { compact: true })}</div><div className="text-[11.5px] text-muted">{t ? `${aed(t.rent, { compact: true })} rent` : ""}</div></div>
+                <div className="shrink-0 text-end"><div className="text-[14px] font-semibold tabular">{aed(p.value, { compact: true })}</div><div className="text-[12px] text-muted">{t ? `${aed(t.rent, { compact: true })} rent` : ""}</div></div>
               </Card>
             );
           })}
@@ -314,7 +314,7 @@ function OwnerHome() {
             <div className="p-5">
               <div className="flex items-center gap-2"><OrgLogo org={useOS.getState().orgs.find((o) => o.id === "ctrlalt")} size={30} /><OrgLogo org={useOS.getState().orgs.find((o) => o.id === "dld")} size={30} /><OrgLogo org={useOS.getState().orgs.find((o) => o.id === "kaizen")} size={30} /></div>
               <div className="mt-3 text-[17px] font-semibold">Shoreline Apartments is in valuation</div>
-              <p className="mt-1 text-[13.5px] text-muted">ValuStrat values the home, Amlak sets the terms, the Sharia committee and compliance approve, Ctrl Alt mints the tokens and DLD records the certificate. Kaizen manages the home and pays income monthly.</p>
+              <p className="mt-1 text-[14px] text-muted">ValuStrat values the home, Amlak sets the terms, the Sharia committee and compliance approve, Ctrl Alt mints the tokens and DLD records the certificate. Kaizen manages the home and pays income monthly.</p>
               <Button className="mt-4" variant="secondary" iconRight="arrow-right" onClick={() => { const c = cases.find((x) => x.journey === "tokenize"); if (c) go("case", c.id); }}>Follow the journey</Button>
             </div>
           </div>
@@ -327,7 +327,7 @@ function OwnerHome() {
 export function BigStat({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon: string }) {
   return (
     <Card className="p-4">
-      <div className="flex items-center gap-2 text-[12.5px] font-semibold text-muted"><Icon name={icon} className="size-4 text-brand-ink" />{label}</div>
+      <div className="flex items-center gap-2 text-[13px] font-semibold text-muted"><Icon name={icon} className="size-4 text-brand-ink" />{label}</div>
       <div className="mt-2 text-[24px] font-bold tabular tracking-[-0.025em]">{value}</div>
       {sub && <div className="mt-0.5 text-[12px] text-muted">{sub}</div>}
     </Card>
@@ -384,10 +384,10 @@ function InvestorHome() {
           {holdings.map((h) => {
             const p = h.token ? useOS.getState().properties.find((x) => x.id === h.token!.propertyId) : undefined;
             return (
-              <button key={h.assetId} type="button" onClick={() => go(h.token ? "c.asset" : "c.fund", h.assetId)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
+              <button key={h.assetId} type="button" onClick={() => go(h.token ? "c.asset" : "c.fund", h.assetId)} className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-2">
                 <Photo k={p?.images[0] ?? h.fund?.image ?? "c1"} className="size-11 shrink-0 rounded-[12px]" w={200} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{h.token ? h.token.name : h.fund?.name}</span><span className="block text-[12px] text-muted">{num(h.units)} {h.token ? `${h.symbol} tokens` : "units"} · AED {h.price.toFixed(2)}</span></span>
-                <span className="text-right"><span className="block text-[14px] font-semibold tabular">{aed(h.value)}</span><span className={cn("block text-[12px] font-semibold tabular", h.gain >= 0 ? "text-success" : "text-danger")}>{h.gain >= 0 ? "+" : ""}{pct((h.gain / Math.max(1, h.cost)) * 100)}</span></span>
+                <span className="text-end"><span className="block text-[14px] font-semibold tabular">{aed(h.value)}</span><span className={cn("block text-[12px] font-semibold tabular", h.gain >= 0 ? "text-success" : "text-danger")}>{h.gain >= 0 ? "+" : ""}{pct((h.gain / Math.max(1, h.cost)) * 100)}</span></span>
               </button>
             );
           })}
@@ -417,7 +417,7 @@ function InvestorHome() {
           <div className="grid gap-3 md:grid-cols-2">
             {funds.filter((f) => f.openToOverseas).map((f) => (
               <Card key={f.id} className="overflow-hidden" onClick={() => go("c.fund", f.id)}>
-                <Photo k={f.image} className="aspect-[16/7]" w={800} overlay><div className="absolute bottom-3 left-4 text-white"><div className="text-[16px] font-semibold">{f.name}</div><div className="text-[12.5px] text-white/75">{f.dealing}</div></div></Photo>
+                <Photo k={f.image} className="aspect-[16/7]" w={800} overlay><div className="absolute bottom-3 left-4 text-white"><div className="text-[16px] font-semibold">{f.name}</div><div className="text-[13px] text-white/75">{f.dealing}</div></div></Photo>
                 <div className="grid grid-cols-3 gap-2 p-4 text-[12px]"><div><div className="text-subtle">NAV</div><div className="text-[14px] font-semibold tabular">AED {f.nav.toFixed(2)}</div></div><div><div className="text-subtle">Income</div><div className="text-[14px] font-semibold">{pct(f.distYield)}</div></div><div><div className="text-subtle">Minimum</div><div className="text-[14px] font-semibold tabular">{aed(f.minInvest, { compact: true })}</div></div></div>
               </Card>
             ))}

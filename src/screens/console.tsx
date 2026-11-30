@@ -139,10 +139,10 @@ export function ConsoleHome() {
           <CardHeader icon="activity" title="Live activity" sub="Every step on every journey" />
           <div className="max-h-[420px] divide-y divide-[var(--border)] overflow-y-auto scrollbar-thin">
             {feed.slice(0, 14).map((e) => (
-              <button key={e.id} type="button" onClick={() => e.link && (window.location.hash = e.link)} className="flex w-full gap-3 px-5 py-2.5 text-left hover:bg-surface-2">
+              <button key={e.id} type="button" onClick={() => e.link && (window.location.hash = e.link)} className="flex w-full gap-3 px-5 py-2.5 text-start hover:bg-surface-2">
                 <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", e.tone === "success" ? "bg-success" : e.tone === "warning" ? "bg-warning" : "bg-info")} />
-                <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{e.title}</span><span className="block truncate text-[12px] text-muted">{e.detail}</span></span>
-                <span className="shrink-0 text-[11.5px] text-subtle">{ago(e.at)}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{e.title}</span><span className="block truncate text-[12px] text-muted">{e.detail}</span></span>
+                <span className="shrink-0 text-[12px] text-subtle">{ago(e.at)}</span>
               </button>
             ))}
           </div>
@@ -166,7 +166,7 @@ export function ConsoleHome() {
             return (
               <Card key={t.b} className={cn("p-5", focus === t.b && "ring-2 ring-brand")} onClick={canOpen(role, target) ? () => go(target) : undefined}>
                 <div className="flex items-center justify-between"><span className="inline-flex items-center gap-2 text-[14px] font-semibold"><span className="grid size-8 place-items-center rounded-[10px] bg-brand-soft text-brand-ink"><Icon name={m.icon} className="size-4" /></span>{m.label}</span><span className="text-[12px] text-muted">fees <b className="text-foreground tabular">AED {t.fee.toFixed(2)}M</b></span></div>
-                <div className="mt-3 text-[12.5px] text-muted">{t.k}</div>
+                <div className="mt-3 text-[13px] text-muted">{t.k}</div>
                 <div className="text-[26px] font-bold tabular tracking-[-0.025em]">{t.v}</div>
                 <div className="text-[12px] text-muted">{t.sub}</div>
                 <Sparkline data={t.series} height={44} className="mt-2" color={t.b === "tokenization" ? "var(--amlak-gold)" : "var(--brand)"} />
@@ -178,7 +178,7 @@ export function ConsoleHome() {
 
       <Section title="Growth since launch" sub="Registered and verified users, by month">
         <Card className="p-5">
-          <div className="flex flex-wrap gap-5 text-[12.5px]"><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--chart-1)]" />Registered</span><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--chart-2)]" />Verified</span></div>
+          <div className="flex flex-wrap gap-5 text-[13px]"><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--chart-1)]" />Registered</span><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[var(--chart-2)]" />Verified</span></div>
           <div className="relative mt-3 h-[180px]">
             <Sparkline data={SERIES.users} height={180} className="absolute inset-0" />
             <Sparkline data={SERIES.verified.map((v) => v * (last(SERIES.users) / last(SERIES.verified)) * 0.42)} height={180} color="var(--amlak-gold)" fill={false} className="absolute inset-0" />
@@ -200,9 +200,9 @@ function ApprovalCard({ a }: { a: Approval }) {
       <Card className="p-4" onClick={() => setOpen(true)}>
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-gold-soft text-gold-ink"><Icon name="stamp" className="size-5" /></span>
-          <div className="min-w-0 flex-1"><div className="text-[12px] font-semibold text-muted">{a.kind} · {m.label}</div><div className="text-[14.5px] font-semibold leading-snug">{a.title}</div></div>
+          <div className="min-w-0 flex-1"><div className="text-[12px] font-semibold text-muted">{a.kind} · {m.label}</div><div className="text-[15px] font-semibold leading-snug">{a.title}</div></div>
         </div>
-        <div className="mt-3 flex items-center justify-between text-[12.5px]"><span className="inline-flex items-center gap-1.5 text-muted"><PartyMark id={a.makerId} size={18} />Raised by <PartyName id={a.makerId} /></span><span className="text-subtle">{ago(a.createdAt)}</span></div>
+        <div className="mt-3 flex items-center justify-between text-[13px]"><span className="inline-flex items-center gap-1.5 text-muted"><PartyMark id={a.makerId} size={18} />Raised by <PartyName id={a.makerId} /></span><span className="text-subtle">{ago(a.createdAt)}</span></div>
       </Card>
       <ApprovalSheet a={a} open={open} onOpenChange={setOpen} />
     </>
@@ -322,8 +322,8 @@ export function PortalOps() {
                 <Card key={c.id} className="overflow-hidden">
                   <Photo k={p.images[0]} className="aspect-[16/8]" w={600} overlay><div className="absolute bottom-3 left-4 text-white"><div className="text-[15px] font-semibold">{p.building}</div><div className="text-[12px] text-white/75">{aed(c.amount ?? 0)} · {l?.purpose}</div></div></Photo>
                   <div className="p-4">
-                    <div className="flex items-start gap-2 rounded-[12px] bg-warning-soft p-3 text-[12.5px] text-warning"><Icon name="triangle-alert" className="mt-0.5 size-4 shrink-0" />{l?.flag ?? "Manual review requested"}</div>
-                    <div className="mt-3 flex items-center gap-2 text-[12.5px] text-muted"><OrgLogo org={orgs.find((o) => o.id === c.parties.agency)} size={22} /><PartyName id={c.parties.agent} /> · {orgs.find((o) => o.id === c.parties.agency)?.short}</div>
+                    <div className="flex items-start gap-2 rounded-[12px] bg-warning-soft p-3 text-[13px] text-warning"><Icon name="triangle-alert" className="mt-0.5 size-4 shrink-0" />{l?.flag ?? "Manual review requested"}</div>
+                    <div className="mt-3 flex items-center gap-2 text-[13px] text-muted"><OrgLogo org={orgs.find((o) => o.id === c.parties.agency)} size={22} /><PartyName id={c.parties.agent} /> · {orgs.find((o) => o.id === c.parties.agency)?.short}</div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <Button size="sm" variant="danger" onClick={() => { useOS.setState((s) => ({ listings: s.listings.map((x) => (x.id === l?.id ? { ...x, status: "rejected" } : x)), cases: s.cases.map((x) => (x.id === c.id ? { ...x, status: "stopped" } : x)) })); toast("Returned to the agent", { description: "The agent sees the reason and can resubmit." }); }}>Return</Button>
                       <Button size="sm" disabled={!mine} onClick={() => { advance(c.id, "review", me.id, "Checked by the portal team"); toast.success("Approved", { description: "Published with the verified badge." }); }}>Approve</Button>
@@ -345,7 +345,7 @@ export function PortalOps() {
                 <td className="tabular">{listings.filter((l) => l.agencyId === o.id && l.status === "live").length + [212, 340, 296, 188, 165, 402, 77][i]}</td>
                 <td className="tabular">{num([1840, 2620, 2310, 1490, 1310, 3050, 610][i] ?? 900)}</td>
                 <td className="tabular">{[9, 14, 12, 8, 17, 11, 21][i]} min</td>
-                <td><div className="flex items-center gap-2"><Progress value={[94, 88, 91, 96, 83, 90, 79][i]} thin className="w-16" /><span className="tabular text-[12.5px]">{[94, 88, 91, 96, 83, 90, 79][i]}</span></div></td>
+                <td><div className="flex items-center gap-2"><Progress value={[94, 88, 91, 96, 83, 90, 79][i]} thin className="w-16" /><span className="tabular text-[13px]">{[94, 88, 91, 96, 83, 90, 79][i]}</span></div></td>
                 <td className="text-muted">{o.since ? date(o.since) : ""}</td>
               </tr>
             ))}
@@ -404,7 +404,7 @@ export function FinancingOps() {
         </Card>
       </Section>
       <Section title="Pools">
-        <div className="grid gap-3 md:grid-cols-2">{pools.map((p) => <Card key={p.id} className="p-4"><div className="flex items-center justify-between"><span className="text-[14.5px] font-semibold">{p.name}</span><Badge tone={p.status === "Servicing" ? "success" : "warning"}>{p.status}</Badge></div><div className="mt-1 text-[12.5px] text-muted">{p.product} · {num(p.accounts)} accounts · {pct(p.arrears)} arrears</div><Progress value={(p.financed / p.target) * 100} className="mt-3" /><div className="mt-1.5 flex justify-between text-[12px] text-muted"><span>{aed(p.financed, { compact: true })} financed</span><span>{aed(p.target, { compact: true })}</span></div></Card>)}</div>
+        <div className="grid gap-3 md:grid-cols-2">{pools.map((p) => <Card key={p.id} className="p-4"><div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{p.name}</span><Badge tone={p.status === "Servicing" ? "success" : "warning"}>{p.status}</Badge></div><div className="mt-1 text-[13px] text-muted">{p.product} · {num(p.accounts)} accounts · {pct(p.arrears)} arrears</div><Progress value={(p.financed / p.target) * 100} className="mt-3" /><div className="mt-1.5 flex justify-between text-[12px] text-muted"><span>{aed(p.financed, { compact: true })} financed</span><span>{aed(p.target, { compact: true })}</span></div></Card>)}</div>
       </Section>
     </div>
   );
@@ -442,7 +442,7 @@ export function TokenizationOps() {
                     const p = properties.find((x) => x.id === t.propertyId)!;
                     const c = cases.find((x) => x.propertyId === t.propertyId);
                     return (
-                      <button key={t.id} type="button" onClick={() => (c && t.status !== "Live" ? go("case", c.id) : go("c.asset", t.id))} className="w-full overflow-hidden rounded-[14px] bg-surface text-left shadow-1 hairline">
+                      <button key={t.id} type="button" onClick={() => (c && t.status !== "Live" ? go("case", c.id) : go("c.asset", t.id))} className="w-full overflow-hidden rounded-[14px] bg-surface text-start shadow-1 hairline">
                         <Photo k={p.images[0]} className="h-20" w={400} />
                         <div className="p-3"><div className="flex items-center justify-between"><span className="font-mono text-[12px] font-bold text-gold-ink">{t.symbol}</span><span className="text-[12px] font-semibold tabular">{aed(p.value, { compact: true })}</span></div><div className="mt-0.5 truncate text-[13px] font-semibold">{p.building}</div>{t.status === "Offer open" && <Progress value={(t.sold / t.supply) * 100} tone="gold" thin className="mt-2" />}</div>
                       </button>
@@ -476,7 +476,7 @@ export function InvestmentOps() {
         </Card>
         <Card>
           <CardHeader icon="arrow-left-right" title="Dealing this cycle" sub="Subscriptions waiting for allotment at the next NAV" />
-          <div className="divide-y divide-[var(--border)]">{orders.map((o) => <div key={o.id} className="flex items-center gap-3 px-5 py-2.5"><Avatar person={people.find((p) => p.id === o.personId)} size={28} /><span className="min-w-0 flex-1 text-[13.5px]"><b>{people.find((p) => p.id === o.personId)?.name}</b> <span className="text-muted">· {funds.find((f) => f.id === o.assetId)?.short}</span></span><span className="font-semibold tabular">{aed(o.amount, { compact: true })}</span><Badge tone={o.status === "settled" ? "success" : "warning"}>{o.status === "settled" ? "Allotted" : "Pending"}</Badge></div>)}</div>
+          <div className="divide-y divide-[var(--border)]">{orders.map((o) => <div key={o.id} className="flex items-center gap-3 px-5 py-2.5"><Avatar person={people.find((p) => p.id === o.personId)} size={28} /><span className="min-w-0 flex-1 text-[14px]"><b>{people.find((p) => p.id === o.personId)?.name}</b> <span className="text-muted">· {funds.find((f) => f.id === o.assetId)?.short}</span></span><span className="font-semibold tabular">{aed(o.amount, { compact: true })}</span><Badge tone={o.status === "settled" ? "success" : "warning"}>{o.status === "settled" ? "Allotted" : "Pending"}</Badge></div>)}</div>
         </Card>
       </div>
       <Section title="Funds">
@@ -518,7 +518,7 @@ export function LiquidityOps() {
                   <td className="tabular text-muted">±5%</td>
                   <td className="tabular">{aed([61200, 48900, 112400, 27300][tokens.indexOf(t)] ?? 20000, { compact: true })}</td>
                   <td className="tabular">{["0.6%", "0.8%", "0.5%", "1.1%"][tokens.indexOf(t)] ?? "0.9%"}</td>
-                  <td><div className="flex items-center gap-2"><OrgLogo org={orgs.find((o) => o.id === "almal")} size={22} /><span className="text-[12.5px]">Al Mal</span></div></td>
+                  <td><div className="flex items-center gap-2"><OrgLogo org={orgs.find((o) => o.id === "almal")} size={22} /><span className="text-[13px]">Al Mal</span></div></td>
                   <td><Button size="sm" variant={h ? "primary" : "outline"} icon={h ? "play" : "pause"} onClick={() => { setHalted({ ...halted, [t.id]: !h }); toast(h ? `${t.symbol} trading resumed` : `${t.symbol} halted`, { description: h ? "Orders accepted again inside the band." : "Open orders are kept; new orders are refused until resumed. VARA notified." }); }}>{h ? "Resume" : "Halt"}</Button></td>
                 </tr>
               );
@@ -527,7 +527,7 @@ export function LiquidityOps() {
         </Card>
       </Section>
       <Section title="Recent trades">
-        <Card className="divide-y divide-[var(--border)]">{orders.slice(0, 8).map((o) => <div key={o.id} className="flex items-center gap-3 px-5 py-2.5 text-[13.5px]"><Badge tone={o.kind === "sell" ? "danger" : "success"}>{o.kind === "sell" ? "Sell" : "Buy"}</Badge><span className="font-mono font-semibold">{tokens.find((t) => t.id === o.assetId)?.symbol}</span><span className="flex-1 text-muted">{num(o.units)} at AED {o.price.toFixed(2)}</span><Badge tone={o.status === "settled" ? "success" : "info"}>{o.status}</Badge><span className="text-[12px] text-subtle">{ago(o.at)}</span></div>)}</Card>
+        <Card className="divide-y divide-[var(--border)]">{orders.slice(0, 8).map((o) => <div key={o.id} className="flex items-center gap-3 px-5 py-2.5 text-[14px]"><Badge tone={o.kind === "sell" ? "danger" : "success"}>{o.kind === "sell" ? "Sell" : "Buy"}</Badge><span className="font-mono font-semibold">{tokens.find((t) => t.id === o.assetId)?.symbol}</span><span className="flex-1 text-muted">{num(o.units)} at AED {o.price.toFixed(2)}</span><Badge tone={o.status === "settled" ? "success" : "info"}>{o.status}</Badge><span className="text-[12px] text-subtle">{ago(o.at)}</span></div>)}</Card>
       </Section>
     </div>
   );
@@ -559,7 +559,7 @@ export function Customers() {
               <td className="text-muted">{p.uaePass ? "UAE Pass" : "Passport, uqudo"}</td>
               <td><Badge tone={p.risk === "medium" ? "warning" : "success"}>{p.risk === "medium" ? "Medium" : p.risk === "high" ? "High" : "Low"}</Badge></td>
               <td><Badge tone={p.kyc === "verified" ? "success" : p.kyc === "review" ? "warning" : "info"} dot>{p.kyc === "verified" ? "Verified" : p.kyc === "review" ? "In review" : "Pending"}</Badge></td>
-              <td className="text-right">{p.kyc !== "verified" && <Button size="sm" onClick={() => { useOS.setState((s) => ({ people: s.people.map((x) => (x.id === p.id ? { ...x, kyc: "verified", risk: "low" } : x)) })); toast.success(`${p.name} verified`); }}>Verify</Button>}</td>
+              <td className="text-end">{p.kyc !== "verified" && <Button size="sm" onClick={() => { useOS.setState((s) => ({ people: s.people.map((x) => (x.id === p.id ? { ...x, kyc: "verified", risk: "low" } : x)) })); toast.success(`${p.name} verified`); }}>Verify</Button>}</td>
             </tr>
           ))}
         </Table>
@@ -587,7 +587,7 @@ export function Partners() {
             const org = useOS.getState().orgs.find((o) => o.id === c.orgId);
             return (
               <Card key={c.id} className="p-4">
-                <div className="flex items-center gap-3"><OrgLogo org={org} size={38} /><div className="min-w-0 flex-1"><div className="truncate text-[14.5px] font-semibold">{c.name}</div><div className="truncate text-[12px] text-muted">{c.purpose}</div></div><Badge tone={c.status === "live" ? "success" : c.status === "degraded" ? "warning" : "info"} dot>{c.status === "live" ? "Live" : c.status === "degraded" ? "Slow" : "Sandbox"}</Badge></div>
+                <div className="flex items-center gap-3"><OrgLogo org={org} size={38} /><div className="min-w-0 flex-1"><div className="truncate text-[15px] font-semibold">{c.name}</div><div className="truncate text-[12px] text-muted">{c.purpose}</div></div><Badge tone={c.status === "live" ? "success" : c.status === "degraded" ? "warning" : "info"} dot>{c.status === "live" ? "Live" : c.status === "degraded" ? "Slow" : "Sandbox"}</Badge></div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-[12px]"><div><div className="text-subtle">Calls, 24 h</div><div className="text-[14px] font-semibold tabular">{num(c.calls)}</div></div><div><div className="text-subtle">Latency</div><div className="text-[14px] font-semibold tabular">{c.latency ? `${(c.latency / 1000).toFixed(2)} s` : ""}</div></div><div><div className="text-subtle">Success</div><div className="text-[14px] font-semibold tabular">{c.success}%</div></div></div>
                 <div className="mt-3 flex flex-wrap gap-1">{c.usedBy.map((b) => <Badge key={b} tone="neutral">{BUSINESS_META[b].label}</Badge>)}</div>
               </Card>
@@ -600,7 +600,7 @@ export function Partners() {
             <div key={kind}>
               <div className="mb-2 text-[13px] font-semibold text-muted">{KIND_LABEL[kind] ?? kind} · {list.length}</div>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {list.map((o) => <Card key={o.id} className="flex items-start gap-3 p-4"><OrgLogo org={o} size={40} /><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="truncate text-[14px] font-semibold">{o.name}</span></div><div className="line-clamp-2 text-[12px] text-muted">{o.what}</div><div className="mt-1.5 flex items-center gap-2"><Badge tone={o.connected === "live" ? "success" : o.connected === "sandbox" ? "info" : o.connected === "onboarding" ? "warning" : "neutral"} dot>{o.connected}</Badge>{o.since && <span className="text-[11.5px] text-subtle">since {date(o.since)}</span>}</div></div></Card>)}
+                {list.map((o) => <Card key={o.id} className="flex items-start gap-3 p-4"><OrgLogo org={o} size={40} /><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><span className="truncate text-[14px] font-semibold">{o.name}</span></div><div className="line-clamp-2 text-[12px] text-muted">{o.what}</div><div className="mt-1.5 flex items-center gap-2"><Badge tone={o.connected === "live" ? "success" : o.connected === "sandbox" ? "info" : o.connected === "onboarding" ? "warning" : "neutral"} dot>{o.connected}</Badge>{o.since && <span className="text-[12px] text-subtle">since {date(o.since)}</span>}</div></div></Card>)}
               </div>
             </div>
           ))}
@@ -631,7 +631,7 @@ export function Ledger() {
         <Table head={["Reference", "Movement", "From", "To", "Rail", "Amount", "Status"]}>
           {rows.map((l) => (
             <tr key={l.id}>
-              <td className="font-mono text-[12px]">{l.ref}<div className="font-sans text-[11.5px] text-muted">{dateTime(l.at)}</div></td>
+              <td className="font-mono text-[12px]">{l.ref}<div className="font-sans text-[12px] text-muted">{dateTime(l.at)}</div></td>
               <td className="max-w-[260px] truncate font-medium">{l.memo}</td>
               <td className="max-w-[180px] truncate text-muted">{l.from}</td>
               <td className="max-w-[180px] truncate text-muted">{l.to}</td>
@@ -680,7 +680,7 @@ export function Compliance() {
           {reports.map((r) => (
             <Card key={r.id} className="flex items-center gap-3 p-4">
               <OrgLogo org={orgs.find((o) => o.id === r.org)} size={40} />
-              <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">{r.t}</div><div className="text-[12.5px] text-muted">{r.d} · {/^\d/.test(r.due) ? `due ${r.due}` : r.due.toLowerCase()}</div></div>
+              <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">{r.t}</div><div className="text-[13px] text-muted">{r.d} · {/^\d/.test(r.due) ? `due ${r.due}` : r.due.toLowerCase()}</div></div>
               <Button size="sm" variant="outline" loading={gen === r.id} onClick={() => { setGen(r.id); setTimeout(() => { setGen(null); toast.success(`${r.t} prepared`, { description: "Built from the ledger and the registers; ready for MLRO sign-off." }); }, 1200); }}>Prepare</Button>
             </Card>
           ))}
@@ -694,7 +694,7 @@ function ApprovalRow({ a }: { a: Approval }) {
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-2"><Icon name={a.kind === "Screening" ? "scan-face" : a.kind === "Withdrawal" ? "arrow-up-right" : "list-checks"} className="size-5 text-warning" /><span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-semibold">{a.title}</span><span className="text-[12px] text-muted">{a.kind} · {ago(a.createdAt)}</span></span><Icon name="chevron-right" className="size-4 text-subtle" /></button>
+      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2"><Icon name={a.kind === "Screening" ? "scan-face" : a.kind === "Withdrawal" ? "arrow-up-right" : "list-checks"} className="size-5 text-warning" /><span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{a.title}</span><span className="text-[12px] text-muted">{a.kind} · {ago(a.createdAt)}</span></span><Icon name="chevron-right" className="size-4 text-subtle" /></button>
       <ApprovalSheet a={a} open={open} onOpenChange={setOpen} />
     </>
   );
@@ -768,8 +768,8 @@ export function Activity() {
         {events.map((e) => (
           <div key={e.id} className="flex gap-3 px-5 py-3">
             <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", e.tone === "success" ? "bg-success" : e.tone === "warning" ? "bg-warning" : "bg-info")} />
-            <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{e.title}</span><span className="block text-[12.5px] text-muted">{e.detail}</span></span>
-            <span className="shrink-0 text-right text-[12px] text-subtle"><Badge tone="neutral">{BUSINESS_META[e.business].label}</Badge><span className="mt-1 block">{dateTime(e.at)}</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{e.title}</span><span className="block text-[13px] text-muted">{e.detail}</span></span>
+            <span className="shrink-0 text-end text-[12px] text-subtle"><Badge tone="neutral">{BUSINESS_META[e.business].label}</Badge><span className="mt-1 block">{dateTime(e.at)}</span></span>
           </div>
         ))}
       </Card>

@@ -28,7 +28,7 @@ export function Invest() {
           ["calendar-check", "Income every month", "Kaizen collects the rent and pays it to holders, net of costs."],
           ["repeat", "Resell when you want", "Sell to another investor or a licensed liquidity provider inside the daily band."],
         ].map(([i, t, d]) => (
-          <Card key={t} className="flex gap-3 p-4"><span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-gold-soft text-gold-ink"><Icon name={i} className="size-5" /></span><span><span className="block text-[14px] font-semibold">{t}</span><span className="mt-0.5 block text-[12.5px] text-muted">{d}</span></span></Card>
+          <Card key={t} className="flex gap-3 p-4"><span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-gold-soft text-gold-ink"><Icon name={i} className="size-5" /></span><span><span className="block text-[14px] font-semibold">{t}</span><span className="mt-0.5 block text-[13px] text-muted">{d}</span></span></Card>
         ))}
       </div>
       <Segmented value={tab} onChange={setTab} className="mb-4" options={[{ value: "offers", label: "New offers", count: open.length }, { value: "trading", label: "Resale market", count: live.length }, { value: "funds", label: "Funds", count: funds.length }]} />
@@ -51,16 +51,16 @@ function Market({ tokens }: { tokens: TokenAsset[] }) {
   const properties = useOS((s) => s.properties);
   return (
     <Card className="overflow-hidden">
-      <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_120px] gap-3 border-b border-[var(--border)] px-5 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-subtle md:grid"><span>Property</span><span>Last price</span><span>Since issue</span><span>Net yield</span><span>30 days</span></div>
+      <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_120px] gap-3 border-b border-[var(--border)] px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-subtle md:grid"><span>Property</span><span>Last price</span><span>Since issue</span><span>Net yield</span><span>30 days</span></div>
       {tokens.map((t) => {
         const p = properties.find((x) => x.id === t.propertyId)!;
         const ch = t.lastPrice - 100;
         return (
-          <button key={t.id} type="button" onClick={() => go("c.asset", t.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-b border-[var(--border)] px-5 py-3.5 text-left last:border-0 hover:bg-surface-2 md:grid-cols-[2fr_1fr_1fr_1fr_120px]">
+          <button key={t.id} type="button" onClick={() => go("c.asset", t.id)} className="grid w-full grid-cols-[1fr_auto] items-center gap-3 border-b border-[var(--border)] px-5 py-3.5 text-start last:border-0 hover:bg-surface-2 md:grid-cols-[2fr_1fr_1fr_1fr_120px]">
             <span className="flex min-w-0 items-center gap-3"><Photo k={p.images[0]} className="size-11 shrink-0 rounded-[12px]" w={200} /><span className="min-w-0"><span className="block truncate text-[14px] font-semibold">{p.building}</span><span className="block text-[12px] text-muted">{t.symbol} · {p.community}</span></span></span>
-            <span className="text-right md:text-left"><span className="block text-[14px] font-semibold tabular">AED {t.lastPrice.toFixed(2)}</span><span className={cn("block text-[12px] font-semibold md:hidden", ch >= 0 ? "text-success" : "text-danger")}>{ch >= 0 ? "+" : ""}{ch.toFixed(1)}%</span></span>
-            <span className={cn("hidden text-[13.5px] font-semibold tabular md:block", ch >= 0 ? "text-success" : "text-danger")}>{ch >= 0 ? "+" : ""}{ch.toFixed(1)}%</span>
-            <span className="hidden text-[13.5px] font-semibold md:block">{pct(t.netYield)}</span>
+            <span className="text-end md:text-start"><span className="block text-[14px] font-semibold tabular">AED {t.lastPrice.toFixed(2)}</span><span className={cn("block text-[12px] font-semibold md:hidden", ch >= 0 ? "text-success" : "text-danger")}>{ch >= 0 ? "+" : ""}{ch.toFixed(1)}%</span></span>
+            <span className={cn("hidden text-[14px] font-semibold tabular md:block", ch >= 0 ? "text-success" : "text-danger")}>{ch >= 0 ? "+" : ""}{ch.toFixed(1)}%</span>
+            <span className="hidden text-[14px] font-semibold md:block">{pct(t.netYield)}</span>
             <span className="hidden md:block"><Sparkline data={t.history} color={ch >= 0 ? "var(--success)" : "var(--danger)"} height={30} fill={false} /></span>
           </button>
         );
@@ -77,7 +77,7 @@ function FundCard({ f }: { f: Fund }) {
         <div className="absolute bottom-3 left-4 right-4 text-white"><div className="text-[16px] font-semibold leading-tight">{f.name}</div></div>
       </Photo>
       <div className="p-4">
-        <p className="line-clamp-2 text-[12.5px] text-muted">{f.strategy}</p>
+        <p className="line-clamp-2 text-[13px] text-muted">{f.strategy}</p>
         <div className="mt-3 grid grid-cols-3 gap-2"><Metric label="NAV" value={`AED ${f.nav.toFixed(2)}`} /><Metric label="Income" value={pct(f.distYield)} /><Metric label="This year" value={`+${pct(f.ytd)}`} /></div>
         <Sparkline data={f.history} height={36} className="mt-3" />
       </div>
@@ -109,15 +109,15 @@ export function AssetDetail({ param }: ScreenProps) {
 
   return (
     <div>
-      <button type="button" onClick={() => back("c.invest")} className="mb-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Invest</button>
+      <button type="button" onClick={() => back("c.invest")} className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Invest</button>
       <Card className="overflow-hidden">
         <Photo k={p.images[0]} className="h-[220px] md:h-[300px]" w={1600} overlay>
           <div className="absolute left-5 top-5 flex flex-wrap gap-1.5">
             <Badge tone={live ? "success" : t.status === "Offer open" ? "gold" : "neutral"} className="!bg-white/92">{live ? "Trading on the resale market" : t.status}</Badge>
-            <span className="inline-flex h-[22px] items-center rounded-full bg-black/45 px-2 text-[11.5px] font-semibold text-white backdrop-blur">{t.symbol}</span>
+            <span className="inline-flex h-[22px] items-center rounded-full bg-black/45 px-2 text-[12px] font-semibold text-white backdrop-blur">{t.symbol}</span>
           </div>
           <div className="absolute bottom-5 left-5 right-5 text-white">
-            <div className="text-[12.5px] font-semibold uppercase tracking-[0.08em] text-white/70">{p.community}</div>
+            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white/70">{p.community}</div>
             <h1 className="text-[26px] font-bold tracking-[-0.025em] md:text-[32px]">{p.title}</h1>
           </div>
         </Photo>
@@ -143,9 +143,9 @@ export function AssetDetail({ param }: ScreenProps) {
             </Card>
           ) : (
             <Card className="p-5">
-              <div className="flex items-center justify-between text-[13.5px]"><span className="font-semibold">{funded.toFixed(0)}% subscribed</span><span className="text-muted">{t.closesAt ? `Closes ${ago(t.closesAt)}` : t.opensAt ? `Opens ${ago(t.opensAt)}` : ""}</span></div>
+              <div className="flex items-center justify-between text-[14px]"><span className="font-semibold">{funded.toFixed(0)}% subscribed</span><span className="text-muted">{t.closesAt ? `Closes ${ago(t.closesAt)}` : t.opensAt ? `Opens ${ago(t.opensAt)}` : ""}</span></div>
               <Progress value={funded} tone="gold" className="mt-2" />
-              <div className="mt-2 flex justify-between text-[12.5px] text-muted"><span>{aed(t.sold * t.price)} of {aed(t.supply * t.price)}</span><span>{num(t.investors)} investors</span></div>
+              <div className="mt-2 flex justify-between text-[13px] text-muted"><span>{aed(t.sold * t.price)} of {aed(t.supply * t.price)}</span><span>{num(t.investors)} investors</span></div>
             </Card>
           )}
 
@@ -167,7 +167,7 @@ export function AssetDetail({ param }: ScreenProps) {
               ].map(([id, k, v]) => (
                 <div key={k} className="flex items-start gap-3 rounded-[14px] bg-surface-2 p-3 hairline">
                   <OrgLogo org={orgs.find((o) => o.id === id)} size={34} />
-                  <span className="min-w-0"><span className="block text-[12px] font-medium text-muted">{k}</span><span className="block text-[13.5px] font-semibold">{orgs.find((o) => o.id === id)?.short}</span><span className="block text-[12px] text-muted">{v}</span></span>
+                  <span className="min-w-0"><span className="block text-[12px] font-medium text-muted">{k}</span><span className="block text-[14px] font-semibold">{orgs.find((o) => o.id === id)?.short}</span><span className="block text-[12px] text-muted">{v}</span></span>
                 </div>
               ))}
             </div>
@@ -184,7 +184,7 @@ export function AssetDetail({ param }: ScreenProps) {
             {holding && <div className="mb-4 rounded-[14px] bg-brand-soft p-3"><div className="text-[12px] font-semibold text-brand-ink">You hold</div><div className="flex items-baseline justify-between"><span className="text-[20px] font-bold tabular">{num(holding.units)} {t.symbol}</span><span className="text-[14px] font-semibold tabular">{aed(holding.value)}</span></div></div>}
             <div className="text-[13px] font-semibold text-muted">AED 10,000 invested today earns about</div>
             <div className="mt-1 text-[28px] font-bold tabular tracking-[-0.02em]">{aed(10000 * yearlyIncome / 100)}<span className="text-[14px] font-medium text-muted"> a year</span></div>
-            <div className="text-[12.5px] text-muted">in rent at today's net yield, paid monthly. Rent and value can go down as well as up.</div>
+            <div className="text-[13px] text-muted">in rent at today's net yield, paid monthly. Rent and value can go down as well as up.</div>
             <div className="mt-4 grid gap-2">
               {blocked ? (
                 <div className="rounded-[14px] bg-info-soft p-3.5 text-[13px] text-info"><Icon name="lock" className="mb-1 size-4" />This offer is open to UAE residents with an Emirates ID, under the DLD tokenization rules.</div>
@@ -200,9 +200,9 @@ export function AssetDetail({ param }: ScreenProps) {
           </Card>
           <Card className="flex items-center gap-3 p-4">
             <OrgLogo org={issuer} size={36} />
-            <div className="min-w-0 text-[12.5px] text-muted"><b className="text-foreground">{issuer?.short}</b> · {issuer?.licence}</div>
+            <div className="min-w-0 text-[13px] text-muted"><b className="text-foreground">{issuer?.short}</b> · {issuer?.licence}</div>
           </Card>
-          <Card className="flex items-center gap-3 p-4"><OrgLogo org={manager} size={36} /><div className="min-w-0 text-[12.5px] text-muted"><b className="text-foreground">{manager?.short}</b> manages the home and pays income monthly.</div></Card>
+          <Card className="flex items-center gap-3 p-4"><OrgLogo org={manager} size={36} /><div className="min-w-0 text-[13px] text-muted"><b className="text-foreground">{manager?.short}</b> manages the home and pays income monthly.</div></Card>
         </div>
       </div>
       <OrderSheet t={t} side={order} onClose={() => setOrder(null)} />
@@ -254,7 +254,7 @@ function OrderSheet({ t, side, onClose }: { t: TokenAsset; side: null | "buy" | 
             ) : (
               <>
                 <Field label="Amount (AED)" hint={`Minimum ${aed(live ? 1000 : t.minInvest)}. Up to ${t.maxShare}% of the property per investor.`}><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))} /></Field>
-                <div className="mt-2 flex gap-2">{[2000, 5000, 10000, 25000].map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="h-8 rounded-full bg-surface-3 px-3 text-[12.5px] font-semibold">{aed(v, { compact: true })}</button>)}</div>
+                <div className="mt-2 flex gap-2">{[2000, 5000, 10000, 25000].map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="h-8 rounded-full bg-surface-3 px-3 text-[13px] font-semibold">{aed(v, { compact: true })}</button>)}</div>
               </>
             )}
             <Card className="mt-4 p-4">
@@ -281,7 +281,7 @@ function OrderSheet({ t, side, onClose }: { t: TokenAsset; side: null | "buy" | 
         )}
         {stage === "track" && placed && (
           <motion.div key="track" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="mb-4 flex items-center gap-3 rounded-[16px] bg-success-soft p-4"><Icon name="circle-check" className="size-6 text-success" /><div><div className="text-[14.5px] font-semibold">{placed.ref}</div><div className="text-[12.5px] text-muted">{num(placed.units)} {t.symbol} at AED {placed.price.toFixed(2)}</div></div></div>
+            <div className="mb-4 flex items-center gap-3 rounded-[16px] bg-success-soft p-4"><Icon name="circle-check" className="size-6 text-success" /><div><div className="text-[15px] font-semibold">{placed.ref}</div><div className="text-[13px] text-muted">{num(placed.units)} {t.symbol} at AED {placed.price.toFixed(2)}</div></div></div>
             {c && <JourneyTrack c={c} compact />}
           </motion.div>
         )}
@@ -308,10 +308,10 @@ export function FundDetail({ param }: ScreenProps) {
   const amt = parseInt(amount) || 0;
   return (
     <div>
-      <button type="button" onClick={() => back("c.invest")} className="mb-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Invest</button>
+      <button type="button" onClick={() => back("c.invest")} className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Invest</button>
       <PageHeader eyebrow="Amlak Investment" title={f.name} sub={f.strategy} actions={blocked ? <Badge tone="info" icon="lock">UAE residents only</Badge> : <Button icon="plus" onClick={() => setOpen(true)}>Subscribe</Button>} />
       <div className="grid gap-3 md:grid-cols-4">
-        {[["NAV per unit", `AED ${f.nav.toFixed(2)}`, `at ${date(f.navDate)}`], ["Income yield", pct(f.distYield), "paid quarterly"], ["Return this year", `+${pct(f.ytd)}`, "after fees"], ["Fund size", aed(f.nav * f.units, { compact: true }), `${num(f.units)} units`]].map(([k, v, s]) => <Card key={k} className="p-4"><div className="text-[12.5px] font-medium text-muted">{k}</div><div className="mt-1 text-[22px] font-bold tabular">{v}</div><div className="text-[12px] text-subtle">{s}</div></Card>)}
+        {[["NAV per unit", `AED ${f.nav.toFixed(2)}`, `at ${date(f.navDate)}`], ["Income yield", pct(f.distYield), "paid quarterly"], ["Return this year", `+${pct(f.ytd)}`, "after fees"], ["Fund size", aed(f.nav * f.units, { compact: true }), `${num(f.units)} units`]].map(([k, v, s]) => <Card key={k} className="p-4"><div className="text-[13px] font-medium text-muted">{k}</div><div className="mt-1 text-[22px] font-bold tabular">{v}</div><div className="text-[12px] text-subtle">{s}</div></Card>)}
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_380px]">
         <Card><CardHeader icon="chart-line" title="NAV since launch" sub={`Launched ${date(f.inception)}`} /><div className="px-5 pb-5"><Sparkline data={f.history} height={160} /></div></Card>
@@ -319,7 +319,7 @@ export function FundDetail({ param }: ScreenProps) {
           <CardHeader icon="chart-pie" title="What the fund holds" />
           <div className="flex flex-col items-center gap-4 px-5 pb-5">
             <Donut parts={f.holdings.map((h, i) => ({ value: h.weight, color: colors[i % colors.length] }))} size={150} thickness={18} center={<div><div className="text-[18px] font-bold">{f.holdings.length}</div><div className="text-[11px] text-muted">holdings</div></div>} />
-            <div className="w-full space-y-1.5">{f.holdings.map((h, i) => <div key={h.name} className="flex items-center gap-2 text-[12.5px]"><span className="size-2.5 rounded-full" style={{ background: colors[i % colors.length] }} /><span className="min-w-0 flex-1 truncate">{h.name}</span><span className="font-semibold tabular">{h.weight}%</span></div>)}</div>
+            <div className="w-full space-y-1.5">{f.holdings.map((h, i) => <div key={h.name} className="flex items-center gap-2 text-[13px]"><span className="size-2.5 rounded-full" style={{ background: colors[i % colors.length] }} /><span className="min-w-0 flex-1 truncate">{h.name}</span><span className="font-semibold tabular">{h.weight}%</span></div>)}</div>
           </div>
         </Card>
       </div>
@@ -327,7 +327,7 @@ export function FundDetail({ param }: ScreenProps) {
         <KV rows={[["Management fee", `${f.mgmtFee}% a year`], ["Performance fee", f.perfFee ? `${f.perfFee}% above a ${f.hurdle}% hurdle` : "None"], ["Minimum", aed(f.minInvest)], ["Dealing", f.dealing]]} />
         <KV rows={[["Who can invest", f.eligibility], ["Administrator", orgs.find((o) => o.id === f.adminId)?.name], ["Custody", orgs.find((o) => o.id === f.custodianId)?.name], ["Sharia supervision", f.shariaBoard]]} />
       </div></Card>
-      {holding && <Card className="mt-5 flex items-center justify-between p-5"><span><span className="block text-[12.5px] text-muted">You hold</span><span className="text-[20px] font-bold tabular">{num(holding.units)} units</span></span><span className="text-right"><span className="block text-[20px] font-bold tabular">{aed(holding.value)}</span><span className={cn("text-[12.5px] font-semibold", holding.gain >= 0 ? "text-success" : "text-danger")}>{aed(holding.gain, { sign: true })}</span></span></Card>}
+      {holding && <Card className="mt-5 flex items-center justify-between p-5"><span><span className="block text-[13px] text-muted">You hold</span><span className="text-[20px] font-bold tabular">{num(holding.units)} units</span></span><span className="text-end"><span className="block text-[20px] font-bold tabular">{aed(holding.value)}</span><span className={cn("text-[13px] font-semibold", holding.gain >= 0 ? "text-success" : "text-danger")}>{aed(holding.gain, { sign: true })}</span></span></Card>}
       <Sheet open={open} onOpenChange={setOpen} title={`Subscribe to ${f.short}`} sub={`Units at the next NAV · ${f.dealing}`} footer={<Button full size="lg" icon="fingerprint" disabled={amt < f.minInvest} onClick={() => {
         if (amt > wallet) topUp(me.id, amt - wallet, me.residency === "overseas" ? "Bank transfer" : "Aani", "Funding for a fund subscription");
         placeOrder({ personId: me.id, assetId: f.id, kind: "subscribe", venue: "fund", units: Math.round(amt / f.nav), price: f.nav });
@@ -360,21 +360,21 @@ export function Portfolio() {
       <PageHeader title="Portfolio" sub="Tokens, fund units and the income they pay." />
       <div className="grid gap-3 md:grid-cols-4">
         <Card className="p-4 md:col-span-2">
-          <div className="text-[12.5px] font-medium text-muted">Total value</div>
+          <div className="text-[13px] font-medium text-muted">Total value</div>
           <div className="mt-1 text-[32px] font-bold tabular tracking-[-0.03em]">{aed(value)}</div>
           <div className={cn("text-[13px] font-semibold", value >= cost ? "text-success" : "text-danger")}>{aed(value - cost, { sign: true })} since you invested</div>
         </Card>
-        <Card className="p-4"><div className="text-[12.5px] font-medium text-muted">Property tokens</div><div className="mt-1 text-[22px] font-bold tabular">{aed(tokenVal, { compact: true })}</div><div className="text-[12px] text-subtle">{holdings.filter((h) => h.token).length} properties</div></Card>
-        <Card className="p-4"><div className="text-[12.5px] font-medium text-muted">Funds</div><div className="mt-1 text-[22px] font-bold tabular">{aed(value - tokenVal, { compact: true })}</div><div className="text-[12px] text-subtle">{holdings.filter((h) => h.fund).length} funds</div></Card>
+        <Card className="p-4"><div className="text-[13px] font-medium text-muted">Property tokens</div><div className="mt-1 text-[22px] font-bold tabular">{aed(tokenVal, { compact: true })}</div><div className="text-[12px] text-subtle">{holdings.filter((h) => h.token).length} properties</div></Card>
+        <Card className="p-4"><div className="text-[13px] font-medium text-muted">Funds</div><div className="mt-1 text-[22px] font-bold tabular">{aed(value - tokenVal, { compact: true })}</div><div className="text-[12px] text-subtle">{holdings.filter((h) => h.fund).length} funds</div></Card>
       </div>
       <Segmented value={tab} onChange={setTab} className="my-5" options={[{ value: "holdings", label: "Holdings", count: holdings.length }, { value: "income", label: "Income" }, { value: "orders", label: "Orders", count: orders.length }]} />
       {tab === "holdings" && (holdings.length ? (
         <Card className="divide-y divide-[var(--border)]">
           {holdings.map((h) => (
-            <button key={h.assetId} type="button" onClick={() => go(h.token ? "c.asset" : "c.fund", h.assetId)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-surface-2">
+            <button key={h.assetId} type="button" onClick={() => go(h.token ? "c.asset" : "c.fund", h.assetId)} className="flex w-full items-center gap-3 px-4 py-3.5 text-start hover:bg-surface-2">
               <span className={cn("grid size-11 shrink-0 place-items-center rounded-[12px] text-[12px] font-bold", h.token ? "bg-gold-soft text-gold-ink" : "bg-brand-soft text-brand-ink")}>{h.token ? h.symbol : "FUND"}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{h.name}</span><span className="block text-[12px] text-muted">{num(h.units)} {h.token ? "tokens" : "units"} · cost {aed(h.cost)}</span></span>
-              <span className="text-right"><span className="block text-[14.5px] font-semibold tabular">{aed(h.value)}</span><span className={cn("block text-[12px] font-semibold", h.gain >= 0 ? "text-success" : "text-danger")}>{aed(h.gain, { sign: true })}</span></span>
+              <span className="text-end"><span className="block text-[15px] font-semibold tabular">{aed(h.value)}</span><span className={cn("block text-[12px] font-semibold", h.gain >= 0 ? "text-success" : "text-danger")}>{aed(h.gain, { sign: true })}</span></span>
             </button>
           ))}
         </Card>
@@ -395,7 +395,7 @@ export function Portfolio() {
               <div key={o.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5">
                 <span className="grid size-10 place-items-center rounded-[12px] bg-surface-3"><Icon name={o.kind === "sell" ? "arrow-up-right" : "arrow-down-left"} className="size-[18px]" /></span>
                 <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{o.kind === "subscribe" ? "Subscribe" : o.kind === "sell" ? "Sell" : "Buy"} {t?.symbol ?? fd?.short}</span><span className="block text-[12px] text-muted">{o.ref} · {num(o.units)} at AED {o.price.toFixed(2)} · {ago(o.at)}</span></span>
-                <span className="text-right"><span className="block text-[14px] font-semibold tabular">{aed(o.amount)}</span><Badge tone={o.status === "settled" || o.status === "filled" ? "success" : o.status === "cancelled" ? "neutral" : o.status === "open" ? "info" : "warning"}>{o.status === "open" ? "On the market" : o.status === "pending" ? "Settling" : o.status === "settled" ? "Settled" : o.status}</Badge></span>
+                <span className="text-end"><span className="block text-[14px] font-semibold tabular">{aed(o.amount)}</span><Badge tone={o.status === "settled" || o.status === "filled" ? "success" : o.status === "cancelled" ? "neutral" : o.status === "open" ? "info" : "warning"}>{o.status === "open" ? "On the market" : o.status === "pending" ? "Settling" : o.status === "settled" ? "Settled" : o.status}</Badge></span>
                 <span className="flex gap-1">
                   {c && <Button size="sm" variant="ghost" onClick={() => go("case", c.id)}>Track</Button>}
                   {o.status === "open" && <Button size="sm" variant="outline" onClick={() => { cancel(o.id); toast("Order cancelled"); }}>Cancel</Button>}

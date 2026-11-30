@@ -54,7 +54,7 @@ function ProjectCard({ id }: { id: string }) {
     <Card className="overflow-hidden" onClick={() => go("d.projects", p.id)}>
       <Photo k={p.image} className="aspect-[16/8]" w={900} overlay>
         <div className="absolute left-3 top-3 flex gap-1.5"><Badge tone="dark">Handover {p.handover}</Badge>{p.tokenized && <Badge tone="gold">Tokens</Badge>}</div>
-        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white"><div><div className="text-[18px] font-semibold">{p.name}</div><div className="text-[12.5px] text-white/75">{p.community}</div></div><OrgLogo org={dev} size={30} /></div>
+        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white"><div><div className="text-[18px] font-semibold">{p.name}</div><div className="text-[13px] text-white/75">{p.community}</div></div><OrgLogo org={dev} size={30} /></div>
       </Photo>
       <div className="grid grid-cols-3 gap-3 p-4 text-[12px]">
         <div><div className="text-subtle">Sold</div><div className="text-[15px] font-semibold tabular">{pct((p.sold / p.units) * 100, 0)}</div></div>
@@ -83,9 +83,9 @@ export function Projects({ param }: ScreenProps) {
   }));
   return (
     <div>
-      <button type="button" onClick={() => go("d.projects")} className="mb-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Projects</button>
+      <button type="button" onClick={() => go("d.projects")} className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Projects</button>
       <Card className="overflow-hidden">
-        <Photo k={p.image} className="h-[220px]" w={1600} overlay><div className="absolute bottom-5 left-5 text-white"><div className="text-[12.5px] font-semibold uppercase tracking-[0.08em] text-white/70">{p.community} · {orgs.find((o) => o.id === p.developerId)?.short}</div><div className="text-[28px] font-bold">{p.name}</div><div className="text-[13.5px] text-white/80">Handover {p.handover} · {p.plan}</div></div></Photo>
+        <Photo k={p.image} className="h-[220px]" w={1600} overlay><div className="absolute bottom-5 left-5 text-white"><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-white/70">{p.community} · {orgs.find((o) => o.id === p.developerId)?.short}</div><div className="text-[28px] font-bold">{p.name}</div><div className="text-[14px] text-white/80">Handover {p.handover} · {p.plan}</div></div></Photo>
         <div className="grid grid-cols-2 gap-4 p-5 md:grid-cols-5">
           {[["Units", num(p.units)], ["Sold", num(p.sold)], ["Reserved", num(p.reserved)], ["Available", num(avail)], ["Escrow", aed(p.escrowBalance, { compact: true })]].map(([k, v]) => <div key={k}><div className="text-[12px] text-muted">{k}</div><div className="text-[20px] font-bold tabular">{v}</div></div>)}
         </div>
@@ -106,8 +106,8 @@ export function Projects({ param }: ScreenProps) {
             {p.milestones.map((m) => (
               <div key={m.name} className="flex items-center gap-3">
                 <span className={cn("grid size-8 place-items-center rounded-full", m.certified ? "bg-success-soft text-success" : p.progress >= m.pct - 25 && p.progress < m.pct ? "bg-gold-soft text-gold-ink" : "bg-surface-3 text-subtle")}><Icon name={m.certified ? "check" : "hard-hat"} className="size-4" /></span>
-                <div className="min-w-0 flex-1"><div className="text-[13.5px] font-semibold">{m.name}</div><div className="text-[12px] text-muted">at {m.pct}% complete</div></div>
-                <span className="text-right text-[13px] tabular">{m.released ? aed(m.released, { compact: true }) : m.certified ? "Certified" : p.progress >= m.pct - 25 && p.progress < m.pct ? "In progress" : ""}</span>
+                <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">{m.name}</div><div className="text-[12px] text-muted">at {m.pct}% complete</div></div>
+                <span className="text-end text-[13px] tabular">{m.released ? aed(m.released, { compact: true }) : m.certified ? "Certified" : p.progress >= m.pct - 25 && p.progress < m.pct ? "In progress" : ""}</span>
               </div>
             ))}
           </div>
@@ -186,7 +186,7 @@ export function DevTokenize() {
     <div>
       <PageHeader title="Tokenize" sub="Sell completed units in small shares to UAE residents through the DLD Real Estate Tokenization Project. Ctrl Alt issues; DLD records the certificate; Kaizen manages." actions={<Button icon="plus" variant="gold" onClick={() => setOpen(true)}>Submit units</Button>} />
       <div className="grid gap-3 md:grid-cols-3">
-        {[["Sell completed stock at full value", "Residents buy from AED 2,000. You keep the units you do not offer."], ["Paid when the offer closes", "Investor cash is held in escrow at Zand and released to you after DLD records the certificate."], ["Your buyers, your brand", "Show the offer to your own customer list; Amlak handles onboarding, KYC and servicing."]].map(([t, d]) => <Card key={t} className="p-4"><div className="text-[14px] font-semibold">{t}</div><p className="mt-1 text-[12.5px] text-muted">{d}</p></Card>)}
+        {[["Sell completed stock at full value", "Residents buy from AED 2,000. You keep the units you do not offer."], ["Paid when the offer closes", "Investor cash is held in escrow at Zand and released to you after DLD records the certificate."], ["Your buyers, your brand", "Show the offer to your own customer list; Amlak handles onboarding, KYC and servicing."]].map(([t, d]) => <Card key={t} className="p-4"><div className="text-[14px] font-semibold">{t}</div><p className="mt-1 text-[13px] text-muted">{d}</p></Card>)}
       </div>
       <Section title="Your submissions">{tk.length ? <CaseList cases={tk} columns={3} /> : <Card><Empty icon="coins" title="No units submitted yet" text="Submit completed units to start due diligence." action={<Button onClick={() => setOpen(true)}>Submit units</Button>} /></Card>}</Section>
       <Sheet open={open} onOpenChange={setOpen} title="Submit units for tokenization" footer={<Button full size="lg" variant="gold" icon="send" onClick={() => {

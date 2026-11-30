@@ -38,7 +38,7 @@ export function AmlakLockup({ product = "Amlak OS", tone = "dark", size = 34, su
 export function PoweredByDao({ tone = "light", className, height = 22 }: { tone?: "light" | "dark"; className?: string; height?: number }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <span className={cn("text-[10.5px] font-semibold uppercase tracking-[0.08em]", tone === "light" ? "text-white/55" : "text-subtle")}>Powered by</span>
+      <span className={cn("text-[11px] font-semibold uppercase tracking-[0.08em]", tone === "light" ? "text-white/55" : "text-subtle")}>Powered by</span>
       <img src={asset(tone === "light" ? "brand/dao-logo-w.png" : "brand/dao-logo.png")} alt="DAO Proptech" style={{ height }} className="w-auto" />
     </span>
   );
@@ -71,10 +71,10 @@ export function Splash({ label = "Opening Amlak OS", onDone, product = "Amlak OS
         <div className="mt-1.5 text-[14px] text-white/60">Homes, financing, tokens, funds and liquidity on one platform</div>
         <div className="mt-6 flex flex-wrap justify-center gap-1.5">
           {items.map((it, i) => (
-            <span key={it} className={cn("rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-[background-color,color] duration-300", step > i ? "bg-[#DFC42B]/15 text-[#ead567] ring-1 ring-[#DFC42B]/30" : "bg-white/[0.04] text-white/35 ring-1 ring-white/10")}>{it}</span>
+            <span key={it} className={cn("rounded-full px-2.5 py-1 text-[12px] font-semibold transition-[background-color,color] duration-300", step > i ? "bg-[#DFC42B]/15 text-[#ead567] ring-1 ring-[#DFC42B]/30" : "bg-white/[0.04] text-white/35 ring-1 ring-white/10")}>{it}</span>
           ))}
         </div>
-        <div className="mt-5 text-[12.5px] text-white/45">{label}…</div>
+        <div className="mt-5 text-[13px] text-white/45">{label}…</div>
       </motion.div>
       <div className="absolute inset-x-0 bottom-7 flex justify-center"><PoweredByDao height={26} /></div>
     </div>

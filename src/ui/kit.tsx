@@ -56,7 +56,7 @@ export function Card({ className, children, onClick, as: As = "div" }: { classNa
   return (
     <As
       onClick={onClick}
-      className={cn("rounded-[18px] bg-surface hairline shadow-1", onClick && "cursor-pointer text-left transition-[box-shadow,transform] duration-200 hover:shadow-2 active:scale-[0.995]", className)}
+      className={cn("rounded-[18px] bg-surface hairline shadow-1", onClick && "cursor-pointer text-start transition-[box-shadow,transform] duration-200 hover:shadow-2 active:scale-[0.995]", className)}
     >
       {children}
     </As>
@@ -69,7 +69,7 @@ export function CardHeader({ title, sub, icon, action, className }: { title: Rea
       {icon && <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[10px] bg-brand-soft text-brand-ink"><Icon name={icon} className="size-[17px]" /></span>}
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-semibold tracking-[-0.015em]">{title}</div>
-        {sub && <div className="mt-0.5 text-[12.5px] leading-snug text-muted">{sub}</div>}
+        {sub && <div className="mt-0.5 text-[13px] leading-snug text-muted">{sub}</div>}
       </div>
       {action}
     </div>
@@ -91,7 +91,7 @@ const TONE: Record<Tone, string> = {
 };
 export function Badge({ tone = "neutral", children, icon, dot, className }: { tone?: Tone; children: React.ReactNode; icon?: string; dot?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11.5px] font-semibold", TONE[tone], className)}>
+    <span className={cn("inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[12px] font-semibold", TONE[tone], className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" />}
       {icon && <Icon name={icon} className="size-3" />}
       {typeof children === "string" ? children.charAt(0).toUpperCase() + children.slice(1).replace(/-/g, " ") : children}
@@ -157,7 +157,7 @@ export function Photo({ k, alt = "", className, w = 1200, children, overlay }: {
 export function Stat({ label, value, sub, icon, tone = "brand", trend, className }: { label: string; value: React.ReactNode; sub?: React.ReactNode; icon?: string; tone?: Tone; trend?: number; className?: string }) {
   return (
     <div className={cn("min-w-0 rounded-[18px] bg-surface p-4 hairline shadow-1", className)}>
-      <div className="flex items-center gap-2 text-[12.5px] font-medium text-muted">
+      <div className="flex items-center gap-2 text-[13px] font-medium text-muted">
         {icon && <span className={cn("grid size-6 place-items-center rounded-[8px]", TONE[tone])}><Icon name={icon} className="size-3.5" /></span>}
         <span className="line-clamp-2 leading-tight sm:truncate">{label}</span>
       </div>
@@ -181,7 +181,7 @@ export function Segmented<T extends string>({ options, value, onChange, classNam
         const on = o.value === value;
         return (
           <button key={o.value} role="tab" aria-selected={on} type="button" onClick={() => onChange(o.value)}
-            className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-[background-color,color,box-shadow] duration-200", size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-8 px-3.5 text-[13px]", on ? "bg-surface text-foreground shadow-1" : "text-muted hover:text-foreground")}>
+            className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-[background-color,color,box-shadow] duration-200", size === "sm" ? "h-7 px-3 text-[13px]" : "h-8 px-3.5 text-[13px]", on ? "bg-surface text-foreground shadow-1" : "text-muted hover:text-foreground")}>
             {o.icon && <Icon name={o.icon} className="size-3.5" />}
             {o.label}
             {o.count !== undefined && <span className={cn("tabular text-[11px]", on ? "text-brand-ink" : "text-subtle")}>{o.count}</span>}
@@ -246,7 +246,7 @@ export function Section({ title, action, children, className, sub }: { title: Re
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
-          {sub && <p className="mt-0.5 text-[12.5px] text-muted">{sub}</p>}
+          {sub && <p className="mt-0.5 text-[13px] text-muted">{sub}</p>}
         </div>
         {action}
       </div>
@@ -257,7 +257,7 @@ export function Section({ title, action, children, className, sub }: { title: Re
 
 export function LinkBtn({ children, onClick, icon = "chevron-right" }: { children: React.ReactNode; onClick?: () => void; icon?: string }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-0.5 text-[13.5px] font-semibold text-brand-ink hover:underline">
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-0.5 text-[14px] font-semibold text-brand-ink hover:underline">
       {children}<Icon name={icon} className="size-4" />
     </button>
   );
@@ -267,9 +267,9 @@ export function KV({ rows, className }: { rows: [React.ReactNode, React.ReactNod
   return (
     <dl className={cn("divide-y divide-[var(--border)]", className)}>
       {rows.map(([k, v], i) => (
-        <div key={i} className="flex items-start justify-between gap-4 py-2.5 text-[13.5px]">
+        <div key={i} className="flex items-start justify-between gap-4 py-2.5 text-[14px]">
           <dt className="shrink-0 text-muted">{k}</dt>
-          <dd className="min-w-0 text-right font-medium tabular">{v}</dd>
+          <dd className="min-w-0 text-end font-medium tabular">{v}</dd>
         </div>
       ))}
     </dl>
@@ -301,7 +301,7 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cn(inputCls, props.className)} />;
 }
 export function Select({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={cn(inputCls, "appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236e6e73%22 stroke-width=%222.5%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_14px_center] bg-no-repeat pr-9", props.className)}>{children}</select>;
+  return <select {...props} className={cn(inputCls, "appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236e6e73%22 stroke-width=%222.5%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_14px_center] bg-no-repeat pe-9", props.className)}>{children}</select>;
 }
 
 /* ---------------------------------- Sheets --------------------------------- */
@@ -387,7 +387,7 @@ export function Bars({ data, labels, color = "var(--brand)", height = 120, forma
       {data.map((v, i) => (
         <div key={i} className="group flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
           <div className="relative w-full rounded-t-[6px] transition-[height] duration-700" style={{ height: `${(v / max) * (height - 18)}px`, background: color, opacity: 0.35 + 0.65 * ((i + 1) / data.length) }}>
-            {format && <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[10.5px] font-semibold text-background group-hover:block">{format(v)}</span>}
+            {format && <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-semibold text-background group-hover:block">{format(v)}</span>}
           </div>
           {labels && <span className="w-full truncate text-center text-[10px] text-subtle">{labels[i]}</span>}
         </div>
@@ -401,11 +401,11 @@ export function Bars({ data, labels, color = "var(--brand)", height = 120, forma
 export function Table({ head, children, className }: { head: React.ReactNode[]; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("overflow-x-auto scrollbar-thin", className)}>
-      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[13.5px]">
+      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-[14px]">
         <thead>
-          <tr>{head.map((h, i) => <th key={i} className="sticky top-0 border-b border-[var(--border)] bg-surface px-4 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.04em] text-subtle first:pl-5 last:pr-5">{h}</th>)}</tr>
+          <tr>{head.map((h, i) => <th key={i} className="sticky top-0 border-b border-[var(--border)] bg-surface px-4 py-2.5 text-start text-[12px] font-semibold uppercase tracking-[0.04em] text-subtle first:ps-5 last:pe-5">{h}</th>)}</tr>
         </thead>
-        <tbody className="[&_td.tabular]:whitespace-nowrap [&>tr:hover]:bg-surface-2 [&>tr>td]:border-b [&>tr>td]:border-[var(--border)] [&>tr:last-child>td]:border-0 [&>tr>td]:px-4 [&>tr>td]:py-3 [&>tr>td:first-child]:pl-5 [&>tr>td:last-child]:pr-5">{children}</tbody>
+        <tbody className="[&_td.tabular]:whitespace-nowrap [&>tr:hover]:bg-surface-2 [&>tr>td]:border-b [&>tr>td]:border-[var(--border)] [&>tr:last-child>td]:border-0 [&>tr>td]:px-4 [&>tr>td]:py-3 [&>tr>td:first-child]:ps-5 [&>tr>td:last-child]:pe-5">{children}</tbody>
       </table>
     </div>
   );

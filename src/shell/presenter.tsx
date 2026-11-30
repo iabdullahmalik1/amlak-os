@@ -58,7 +58,7 @@ export function Presenter({ children }: { children: React.ReactNode }) {
       {present && !mobile && (
         <button type="button" onClick={() => setPresent(false)} className="group fixed left-1/2 top-2 z-[90] inline-flex h-7 -translate-x-1/2 items-center overflow-hidden rounded-full border border-white/15 bg-black/70 px-2 text-[12px] font-medium text-white/80 opacity-70 backdrop-blur-xl transition-[opacity,padding] hover:px-3 hover:opacity-100">
           <Icon name="minimize-2" className="size-3.5" />
-          <span className="max-w-0 overflow-hidden whitespace-nowrap transition-[max-width,margin] duration-200 group-hover:ml-1.5 group-hover:max-w-[160px]">Exit presentation</span>
+          <span className="max-w-0 overflow-hidden whitespace-nowrap transition-[max-width,margin] duration-200 group-hover:ms-1.5 group-hover:max-w-[160px]">Exit presentation</span>
         </button>
       )}
     </div>
@@ -74,13 +74,13 @@ function PresenterBar({ onPresent }: { onPresent: () => void }) {
         <AmlakTile size={30} />
         <span className="hidden leading-none sm:block">
           <span className="block text-[16px] font-bold tracking-[-0.02em]">Amlak OS</span>
-          <span className="mt-1 block text-[10.5px] font-medium uppercase tracking-[0.12em] text-white/45">Platform views</span>
+          <span className="mt-1 block text-[11px] font-medium uppercase tracking-[0.12em] text-white/45">Platform views</span>
         </span>
       </span>
       <span className="mx-1 hidden h-7 w-px bg-white/10 sm:block" />
       <ViewPicker />
-      <div className="ml-auto flex items-center gap-1.5">
-        <span className="mr-3 hidden xl:inline-flex"><PoweredByDao height={22} /></span>
+      <div className="ms-auto flex items-center gap-1.5">
+        <span className="me-3 hidden xl:inline-flex"><PoweredByDao height={22} /></span>
         <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Switch light or dark" className="grid size-9 place-items-center rounded-full text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white">
           <Icon name={theme === "dark" ? "sun" : "moon"} className="size-[18px]" />
         </button>
@@ -107,11 +107,11 @@ function ViewPicker() {
   return (
     <PopoverP.Root open={open} onOpenChange={setOpen}>
       <PopoverP.Trigger asChild>
-        <button type="button" aria-label={`Viewing as ${role.label}. Change view`} className="group flex h-11 min-w-0 items-center gap-2.5 rounded-[14px] border border-white/10 bg-white/[0.04] py-1 pl-1 pr-2.5 text-left outline-none transition-[background-color,border-color] hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-[#DFC42B]/60 data-[state=open]:border-white/25">
+        <button type="button" aria-label={`Viewing as ${role.label}. Change view`} className="group flex h-11 min-w-0 items-center gap-2.5 rounded-[14px] border border-white/10 bg-white/[0.04] py-1 ps-1 pe-2.5 text-start outline-none transition-[background-color,border-color] hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-[#DFC42B]/60 data-[state=open]:border-white/25">
           <RoleMark role={role} />
           <span className="min-w-0 leading-tight">
-            <span className="block max-w-[220px] truncate text-[13.5px] font-semibold text-white">{role.label}</span>
-            <span className="block max-w-[220px] truncate text-[11.5px] text-white/55">{person?.name} · {role.product}</span>
+            <span className="block max-w-[220px] truncate text-[14px] font-semibold text-white">{role.label}</span>
+            <span className="block max-w-[220px] truncate text-[12px] text-white/55">{person?.name} · {role.product}</span>
           </span>
           <Icon name="chevron-down" className="size-4 shrink-0 text-white/50 transition-transform group-data-[state=open]:rotate-180" />
         </button>
@@ -143,32 +143,32 @@ export function RoleList({ onPick, tone = "app" }: { onPick: (key: string) => vo
         <Icon name="search" className={cn("size-4", dark ? "text-white/45" : "text-muted")} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${ROLES.length} stakeholder views`} className={cn("h-10 w-full bg-transparent text-[14px] outline-none", dark ? "placeholder:text-white/40" : "placeholder:text-subtle")} />
       </div>
-      <div className="max-h-[min(66vh,600px)] overflow-y-auto overscroll-contain pr-0.5 scrollbar-thin">
+      <div className="max-h-[min(66vh,600px)] overflow-y-auto overscroll-contain pe-0.5 scrollbar-thin">
         {GROUPS.map((g) => {
           const roles = ROLES.filter((r) => r.group === g.key && match(r));
           if (!roles.length) return null;
           const expanded = !!q || openGroup === g.key;
           return (
             <div key={g.key} className="mb-1">
-              <button type="button" onClick={() => setOpenGroup(expanded && !q ? null : g.key)} className={cn("flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors", dark ? "hover:bg-white/[0.05]" : "hover:bg-surface-3")}>
+              <button type="button" onClick={() => setOpenGroup(expanded && !q ? null : g.key)} className={cn("flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-start transition-colors", dark ? "hover:bg-white/[0.05]" : "hover:bg-surface-3")}>
                 <span className={cn("grid size-8 place-items-center rounded-[10px]", dark ? "bg-white/[0.06] text-[#ead567]" : "bg-brand-soft text-brand-ink")}><Icon name={g.icon} className="size-4" /></span>
                 <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block text-[13.5px] font-semibold">{g.title}</span>
-                  <span className={cn("block text-[11.5px]", dark ? "text-white/50" : "text-muted")}>{g.sub} · {roles.length}</span>
+                  <span className="block text-[14px] font-semibold">{g.title}</span>
+                  <span className={cn("block text-[12px]", dark ? "text-white/50" : "text-muted")}>{g.sub} · {roles.length}</span>
                 </span>
                 <Icon name="chevron-down" className={cn("size-4 transition-transform", dark ? "text-white/40" : "text-subtle", expanded && "rotate-180")} />
               </button>
               {expanded && (
-                <div className="ml-4 mt-0.5 space-y-0.5 border-l pl-2.5" style={{ borderColor: dark ? "rgb(255 255 255 / 0.08)" : "var(--border)" }}>
+                <div className="ms-4 mt-0.5 space-y-0.5 border-l ps-2.5" style={{ borderColor: dark ? "rgb(255 255 255 / 0.08)" : "var(--border)" }}>
                   {roles.map((r) => {
                     const p = people.find((x) => x.id === r.personId);
                     const on = r.key === current;
                     return (
-                      <button key={r.key} type="button" onClick={() => onPick(r.key)} className={cn("flex w-full items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-left transition-colors", on ? (dark ? "bg-[#DFC42B]/12 ring-1 ring-[#DFC42B]/30" : "bg-brand-soft") : dark ? "hover:bg-white/[0.05]" : "hover:bg-surface-3")}>
+                      <button key={r.key} type="button" onClick={() => onPick(r.key)} className={cn("flex w-full items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-start transition-colors", on ? (dark ? "bg-[#DFC42B]/12 ring-1 ring-[#DFC42B]/30" : "bg-brand-soft") : dark ? "hover:bg-white/[0.05]" : "hover:bg-surface-3")}>
                         <RoleMark role={r} size={30} />
                         <span className="min-w-0 flex-1 leading-tight">
                           <span className="flex items-center gap-1.5 text-[13px] font-semibold">{r.label}{r.all && <span className={cn("rounded-full px-1.5 text-[10px] font-bold", dark ? "bg-[#DFC42B]/20 text-[#ead567]" : "bg-gold-soft text-gold-ink")}>All access</span>}</span>
-                          <span className={cn("block truncate text-[11.5px]", dark ? "text-white/50" : "text-muted")}>{p?.name} · {r.sub}</span>
+                          <span className={cn("block truncate text-[12px]", dark ? "text-white/50" : "text-muted")}>{p?.name} · {r.sub}</span>
                         </span>
                         {on && <Icon name="check" className={cn("size-4", dark ? "text-[#ead567]" : "text-brand-ink")} />}
                       </button>
@@ -195,7 +195,7 @@ function MoreMenu() {
       <PopoverP.Portal>
         <PopoverP.Content align="end" sideOffset={8} className="z-[80] w-[270px] rounded-[18px] border border-white/10 bg-[#03201f]/95 p-1.5 text-white shadow-[0_30px_80px_-16px_rgb(0_0_0/0.85)] backdrop-blur-xl data-[state=open]:animate-enter">
           {!confirm ? (
-            <button type="button" onClick={() => setConfirm(true)} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium hover:bg-white/[0.06]">
+            <button type="button" onClick={() => setConfirm(true)} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-[13px] font-medium hover:bg-white/[0.06]">
               <Icon name="rotate-ccw" className="size-4 text-white/55" /> Restore the starting records
             </button>
           ) : (

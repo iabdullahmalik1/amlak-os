@@ -32,14 +32,14 @@ export function Wallet() {
             <div className="relative">
               <div className="flex items-center justify-between"><span className="text-[13px] font-medium text-white/60">Available</span><span className="text-[12px] font-semibold text-[#ead567]">AED</span></div>
               <div className="mt-2 text-[40px] font-bold tabular tracking-[-0.035em]">{aed(balance, { decimals: true }).replace("AED ", "")}</div>
-              <div className="mt-6 flex items-center justify-between text-[12.5px] text-white/60"><span>{me.name}</span><span>IBAN AE07 0860 0000 0{String(me.id.length * 9137).padStart(4, "0")} 4812</span></div>
+              <div className="mt-6 flex items-center justify-between text-[13px] text-white/60"><span>{me.name}</span><span>IBAN AE07 0860 0000 0{String(me.id.length * 9137).padStart(4, "0")} 4812</span></div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Button size="lg" icon="plus" onClick={() => setSheet("add")}>Add money</Button>
             <Button size="lg" variant="outline" icon="arrow-up-right" onClick={() => setSheet("out")}>Withdraw</Button>
           </div>
-          <Card className="p-4 text-[12.5px] leading-relaxed text-muted">
+          <Card className="p-4 text-[13px] leading-relaxed text-muted">
             <div className="mb-2 flex items-center gap-2"><OrgLogo org={useOS.getState().orgs.find((o) => o.id === "zand")} size={26} /><b className="text-foreground">Protected client money</b></div>
             Balances are kept apart from Amlak's own funds and reconciled every day against the bank statement.
           </Card>
@@ -54,7 +54,7 @@ export function Wallet() {
                   <div key={l.id} className="flex items-center gap-3 px-5 py-3">
                     <span className={cn("grid size-10 place-items-center rounded-full", inflow ? "bg-success-soft text-success" : "bg-surface-3 text-muted")}><Icon name={inflow ? "arrow-down-left" : "arrow-up-right"} className="size-[18px]" /></span>
                     <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{l.memo}</span><span className="block text-[12px] text-muted">{l.rail} · {dateTime(l.at)}{l.status === "pending" ? " · pending" : ""}</span></span>
-                    <span className={cn("text-[14.5px] font-semibold tabular", inflow && "text-success")}>{inflow ? "+" : "-"}{aed(l.amount, { decimals: true })}</span>
+                    <span className={cn("text-[15px] font-semibold tabular", inflow && "text-success")}>{inflow ? "+" : "-"}{aed(l.amount, { decimals: true })}</span>
                   </div>
                 );
               })}
@@ -66,9 +66,9 @@ export function Wallet() {
         <Field label="Amount (AED)"><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} /></Field>
         <div className="mt-4 space-y-2">
           {([["Aani", "zap", "Instant from any UAE bank", "Free, settles in seconds"], ["Card", "credit-card", "Apple Pay or card", "Checkout.com, 3-D Secure"], ["Bank transfer", "landmark", overseas ? "International transfer in AED or USD" : "Transfer quoting your reference", "One working day"]] as const).map(([v, i, t, d]) => (
-            <button key={v} type="button" onClick={() => setRail(v)} className={cn("flex w-full items-center gap-3 rounded-[16px] p-3.5 text-left transition", rail === v ? "bg-brand-soft ring-2 ring-brand" : "bg-surface hairline")}>
+            <button key={v} type="button" onClick={() => setRail(v)} className={cn("flex w-full items-center gap-3 rounded-[16px] p-3.5 text-start transition", rail === v ? "bg-brand-soft ring-2 ring-brand" : "bg-surface hairline")}>
               <span className="grid size-10 place-items-center rounded-[12px] bg-surface hairline"><Icon name={i} className="size-5" /></span>
-              <span><span className="block text-[14.5px] font-semibold">{t}</span><span className="block text-[12.5px] text-muted">{d}</span></span>
+              <span><span className="block text-[15px] font-semibold">{t}</span><span className="block text-[13px] text-muted">{d}</span></span>
             </button>
           ))}
         </div>
@@ -134,8 +134,8 @@ export function Profile({ param }: ScreenProps) {
               <div key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                 <OrgLogo org={org} size={40} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-[14.5px] font-semibold">{org?.short}{c.proof && <Badge tone="brand" icon="eye-off">Proof only</Badge>}</div>
-                  <div className="text-[12.5px] text-muted">{c.purpose}</div>
+                  <div className="flex items-center gap-2 text-[15px] font-semibold">{org?.short}{c.proof && <Badge tone="brand" icon="eye-off">Proof only</Badge>}</div>
+                  <div className="text-[13px] text-muted">{c.purpose}</div>
                   <div className="text-[12px] text-subtle">{c.data} · granted {ago(c.grantedAt)} · until {date(c.expiresAt)}</div>
                 </div>
                 {c.status === "active" ? <Button size="sm" variant="outline" onClick={() => { setConsent(c.id, "revoked"); toast(`Consent withdrawn from ${org?.short}`); }}>Withdraw</Button> : <Badge tone={c.status === "used" ? "neutral" : "danger"}>{c.status === "used" ? "Used once" : "Withdrawn"}</Badge>}
@@ -180,14 +180,14 @@ export function MyHome() {
           <Card className="overflow-hidden">
             <Photo k={p.images[1]} className="h-48" w={1200} overlay><div className="absolute bottom-4 left-5 text-white"><div className="text-[13px] text-white/70">Lease from 1 {new Date(Date.now() + 864e5 * 10).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</div><div className="text-[20px] font-bold">{aed(rent.amount ?? 0)} a year</div></div></Photo>
             <div className="grid gap-3 p-5 sm:grid-cols-3">
-              {[rent, plan].filter(Boolean).map((c) => <button key={c!.id} type="button" onClick={() => go("case", c!.id)} className="rounded-[14px] bg-surface-2 p-3 text-left hairline hover:bg-surface-3"><div className="text-[12px] text-muted">{JOURNEYS[c!.journey].name}</div><div className="mt-0.5 text-[13.5px] font-semibold">{c!.status === "done" ? "Complete" : JOURNEYS[c!.journey].steps[c!.steps.findIndex((s) => s.status === "active")]?.label}</div></button>)}
-              <div className="rounded-[14px] bg-surface-2 p-3 hairline"><div className="text-[12px] text-muted">Ejari</div><div className="mt-0.5 text-[13.5px] font-semibold">{rent.steps.find((s) => s.key === "ejari")?.status === "done" ? "Registered" : "After signing"}</div></div>
+              {[rent, plan].filter(Boolean).map((c) => <button key={c!.id} type="button" onClick={() => go("case", c!.id)} className="rounded-[14px] bg-surface-2 p-3 text-start hairline hover:bg-surface-3"><div className="text-[12px] text-muted">{JOURNEYS[c!.journey].name}</div><div className="mt-0.5 text-[14px] font-semibold">{c!.status === "done" ? "Complete" : JOURNEYS[c!.journey].steps[c!.steps.findIndex((s) => s.status === "active")]?.label}</div></button>)}
+              <div className="rounded-[14px] bg-surface-2 p-3 hairline"><div className="text-[12px] text-muted">Ejari</div><div className="mt-0.5 text-[14px] font-semibold">{rent.steps.find((s) => s.key === "ejari")?.status === "done" ? "Registered" : "After signing"}</div></div>
             </div>
           </Card>
           <Card>
             <CardHeader icon="calendar-check" title="Payment plan" sub="Monthly Ijara plan with Dubai Islamic Bank" action={<Badge tone="brand">{aed(monthly)} a month</Badge>} />
             <div className="grid grid-cols-3 gap-2 px-5 pb-5 sm:grid-cols-6">
-              {months.map((m, i) => <div key={i} className={cn("rounded-[12px] p-2.5 text-center hairline", i === 0 ? "bg-gold-soft" : "bg-surface")}><div className="text-[11px] font-semibold uppercase text-muted">{m.toLocaleDateString("en-GB", { month: "short" })}</div><div className="text-[12.5px] font-semibold tabular">{aed(monthly, { compact: true })}</div></div>)}
+              {months.map((m, i) => <div key={i} className={cn("rounded-[12px] p-2.5 text-center hairline", i === 0 ? "bg-gold-soft" : "bg-surface")}><div className="text-[11px] font-semibold uppercase text-muted">{m.toLocaleDateString("en-GB", { month: "short" })}</div><div className="text-[13px] font-semibold tabular">{aed(monthly, { compact: true })}</div></div>)}
             </div>
           </Card>
           <Card>
@@ -202,7 +202,7 @@ export function MyHome() {
             <div className="text-[13px] font-semibold text-muted">Credit profile from rent</div>
             <div className="mt-1 text-[24px] font-bold">Building</div>
             <Progress value={18} className="mt-3" />
-            <p className="mt-2 text-[12.5px] text-muted">Twelve on-time payments give you a rent record you can share with a bank when you buy. Shared only with your consent.</p>
+            <p className="mt-2 text-[13px] text-muted">Twelve on-time payments give you a rent record you can share with a bank when you buy. Shared only with your consent.</p>
           </Card>
           <ServiceTile orgId="eand" title="Home internet" text="Installed on moving day by e&." action="Book installation" onClick={() => { const c = cases.find((x) => x.journey === "movein"); if (c) go("case", c.id); }} />
           <ServiceTile orgId="dewa" title="DEWA" text="Moved to your name with the Ejari number." />
@@ -241,9 +241,9 @@ export function MyProperties({ param }: ScreenProps) {
       <PageHeader title="My properties" sub="Rent, sell or tokenize, with every step and payment in one record." actions={<Button icon="plus" variant="secondary" onClick={() => toast("Add a property", { description: "Enter the title deed number; Amlak OS reads the record from Dubai REST." })}>Add a property</Button>} />
       <div className="-mx-4 mb-5 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none md:mx-0 md:px-0">
         {properties.map((x) => (
-          <button key={x.id} type="button" onClick={() => setSel(x.id)} className={cn("flex w-[240px] shrink-0 items-center gap-3 rounded-[16px] p-2 text-left transition", x.id === p.id ? "bg-surface shadow-2 ring-2 ring-brand" : "bg-surface hairline")}>
+          <button key={x.id} type="button" onClick={() => setSel(x.id)} className={cn("flex w-[240px] shrink-0 items-center gap-3 rounded-[16px] p-2 text-start transition", x.id === p.id ? "bg-surface shadow-2 ring-2 ring-brand" : "bg-surface hairline")}>
             <Photo k={x.images[0]} className="size-14 shrink-0 rounded-[12px]" w={200} />
-            <span className="min-w-0"><span className="block truncate text-[13.5px] font-semibold">{x.building}</span><span className="block text-[12px] text-muted">{x.beds} bed · {x.community}</span></span>
+            <span className="min-w-0"><span className="block truncate text-[14px] font-semibold">{x.building}</span><span className="block text-[12px] text-muted">{x.beds} bed · {x.community}</span></span>
           </button>
         ))}
       </div>
@@ -253,7 +253,7 @@ export function MyProperties({ param }: ScreenProps) {
             <div className="grid md:grid-cols-[260px_1fr]">
               <Photo k={p.images[0]} className="aspect-[4/3] md:aspect-auto md:h-full" w={600} />
               <div className="p-5">
-                <div className="text-[12.5px] font-semibold text-muted">{p.community}</div>
+                <div className="text-[13px] font-semibold text-muted">{p.community}</div>
                 <div className="text-[20px] font-bold tracking-[-0.02em]">{p.title}</div>
                 <KV className="mt-2" rows={[["Title deed", p.titleDeed], ["Market value", aed(p.value)], ["Service charge", `AED ${num(Math.round(p.serviceCharge * p.area))} a year (Mollak)`], ["Status", t ? `Rented to ${t.plan === "Monthly" ? "a monthly-plan tenant" : "a tenant"} until ${date(t.end)}` : pl.length ? `Listed for ${pl[0].purpose}` : "Vacant"]]} />
               </div>
@@ -281,15 +281,15 @@ export function MyProperties({ param }: ScreenProps) {
               <Button full variant="gold" icon="coins" onClick={() => setSheet("tokenize")}>Tokenize part of it</Button>
             </div>
           </Card>
-          <Card className="p-4 text-[12.5px] text-muted"><b className="text-foreground">Rent guarantee.</b> With a monthly-plan tenant, Dubai Islamic Bank pays you the full year upfront.</Card>
+          <Card className="p-4 text-[13px] text-muted"><b className="text-foreground">Rent guarantee.</b> With a monthly-plan tenant, Dubai Islamic Bank pays you the full year upfront.</Card>
         </div>
       </div>
       <Sheet open={sheet === "list"} onOpenChange={(o) => !o && setSheet(null)} title={purpose === "rent" ? "List for rent" : "List for sale"} sub={p.title} footer={<Button full size="lg" icon="send" onClick={() => {
         addListing({ propertyId: p.id, purpose, price: purpose === "rent" ? p.rent : p.value, agentId: "p_zainab", agencyId: "hnh", permit: `71${Date.now() % 100000000}` });
         setSheet(null); toast.success("Sent to haus & haus", { description: "Zainab Malik prepares the permit and photos. Amlak OS checks licence, permit and title before it goes live." });
       }}>Appoint haus & haus</Button>}>
-        <p className="text-[13.5px] text-muted">Choose an agency. They apply for the Trakheesi permit under your Form A, shoot the photos and publish on Amlak and other portals.</p>
-        <Card className="mt-4 flex items-center gap-3 p-4"><OrgLogo org={useOS.getState().orgs.find((o) => o.id === "hnh")} size={40} /><div className="min-w-0 flex-1"><div className="text-[14.5px] font-semibold">haus & haus</div><div className="text-[12.5px] text-muted">Median {purpose === "rent" ? "21 days to let" : "64 days to sell"} in {p.community}</div></div><Badge tone="brand">Suggested</Badge></Card>
+        <p className="text-[14px] text-muted">Choose an agency. They apply for the Trakheesi permit under your Form A, shoot the photos and publish on Amlak and other portals.</p>
+        <Card className="mt-4 flex items-center gap-3 p-4"><OrgLogo org={useOS.getState().orgs.find((o) => o.id === "hnh")} size={40} /><div className="min-w-0 flex-1"><div className="text-[15px] font-semibold">haus & haus</div><div className="text-[13px] text-muted">Median {purpose === "rent" ? "21 days to let" : "64 days to sell"} in {p.community}</div></div><Badge tone="brand">Suggested</Badge></Card>
         <Card className="mt-3 p-4"><MoneyLine label={purpose === "rent" ? "Suggested rent" : "Suggested price"} value={aed(purpose === "rent" ? p.rent : p.value)} sub="Property Monitor estimate" /></Card>
       </Sheet>
       <Sheet open={sheet === "tokenize"} onOpenChange={(o) => !o && setSheet(null)} title="Tokenize part of this home" sub={p.title} footer={<Button full size="lg" variant="gold" icon="coins" onClick={() => {

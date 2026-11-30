@@ -41,7 +41,7 @@ function CaseTable({ cases, empty = "Nothing waiting" }: { cases: Case[]; empty?
               <td className="font-semibold tabular">{c.amount ? aed(c.amount, { compact: true }) : ""}</td>
               <td>{c.status === "done" ? <Badge tone="success">Complete</Badge> : <span className={cn("text-[13px]", mine && "font-semibold")}>{st?.label}</span>}</td>
               <td className="text-muted">{ago(c.updatedAt)}</td>
-              <td className="text-right">{mine ? <Badge tone="gold" dot>Your step</Badge> : <Icon name="chevron-right" className="ml-auto size-4 text-subtle" />}</td>
+              <td className="text-end">{mine ? <Badge tone="gold" dot>Your step</Badge> : <Icon name="chevron-right" className="ms-auto size-4 text-subtle" />}</td>
             </tr>
           );
         })}
@@ -77,7 +77,7 @@ export function PartnerHome() {
         <Card>
           <CardHeader icon="history" title="Recently completed" />
           <div className="divide-y divide-[var(--border)]">
-            {done.slice(0, 5).map((c) => <button key={c.id} type="button" onClick={() => go("case", c.id)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-2"><Icon name="circle-check" className="size-5 text-success" /><span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{c.title}</span><span className="text-[12px] text-muted">{JOURNEYS[c.journey].name} · {c.ref}</span></span><span className="text-[12px] text-subtle">{ago(c.updatedAt)}</span></button>)}
+            {done.slice(0, 5).map((c) => <button key={c.id} type="button" onClick={() => go("case", c.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2"><Icon name="circle-check" className="size-5 text-success" /><span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{c.title}</span><span className="text-[12px] text-muted">{JOURNEYS[c.journey].name} · {c.ref}</span></span><span className="text-[12px] text-subtle">{ago(c.updatedAt)}</span></button>)}
             {!done.length && <Empty icon="history" title="No completed journeys yet" />}
           </div>
         </Card>
@@ -91,7 +91,7 @@ export function PartnerHome() {
       </div>
       {ledger.length > 0 && (
         <Section title="Money through Amlak OS">
-          <Card className="divide-y divide-[var(--border)]">{ledger.slice(0, 6).map((l) => <div key={l.id} className="flex items-center justify-between gap-3 px-5 py-3 text-[13.5px]"><span className="min-w-0"><span className="block truncate font-medium">{l.memo}</span><span className="text-[12px] text-muted">{l.from} to {l.to} · {l.rail} · {ago(l.at)}</span></span><span className="font-semibold tabular">{aed(l.amount)}</span></div>)}</Card>
+          <Card className="divide-y divide-[var(--border)]">{ledger.slice(0, 6).map((l) => <div key={l.id} className="flex items-center justify-between gap-3 px-5 py-3 text-[14px]"><span className="min-w-0"><span className="block truncate font-medium">{l.memo}</span><span className="text-[12px] text-muted">{l.from} to {l.to} · {l.rail} · {ago(l.at)}</span></span><span className="font-semibold tabular">{aed(l.amount)}</span></div>)}</Card>
         </Section>
       )}
     </div>
@@ -200,12 +200,12 @@ export function Integration() {
         </div>
         <div className="space-y-4">
           <Card className="p-5">
-            <div className="flex items-center gap-3"><OrgLogo org={org} size={44} /><div><div className="text-[15px] font-semibold">{org?.name}</div><div className="text-[12.5px] text-muted">{org?.licence ?? org?.what}</div></div></div>
-            <div className="mt-4 flex items-center gap-2"><Dot tone="success" pulse /><span className="text-[13.5px] font-semibold">Live since {org?.since ? date(org.since) : "2026"}</span></div>
+            <div className="flex items-center gap-3"><OrgLogo org={org} size={44} /><div><div className="text-[15px] font-semibold">{org?.name}</div><div className="text-[13px] text-muted">{org?.licence ?? org?.what}</div></div></div>
+            <div className="mt-4 flex items-center gap-2"><Dot tone="success" pulse /><span className="text-[14px] font-semibold">Live since {org?.since ? date(org.since) : "2026"}</span></div>
             <Button className="mt-4" full variant="outline" icon="refresh-cw" loading={test === "running"} onClick={() => { setTest("running"); setTimeout(() => { setTest("done"); toast.success("42 of 42 contract tests passed", { description: "Sandbox, 1.8 seconds" }); }, 1500); }}>Run sandbox tests</Button>
-            {test === "done" && <div className="mt-2 text-center text-[12.5px] font-medium text-success">All tests passed</div>}
+            {test === "done" && <div className="mt-2 text-center text-[13px] font-medium text-success">All tests passed</div>}
           </Card>
-          <Card className="p-5"><div className="text-[13.5px] font-semibold">Partner terms</div><p className="mt-1 text-[12.5px] text-muted">One agreement covers the portal, financing, tokenization, investment and liquidity businesses. Data is shared only for the purpose a customer consents to, under the UAE Personal Data Protection Law.</p></Card>
+          <Card className="p-5"><div className="text-[14px] font-semibold">Partner terms</div><p className="mt-1 text-[13px] text-muted">One agreement covers the portal, financing, tokenization, investment and liquidity businesses. Data is shared only for the purpose a customer consents to, under the UAE Personal Data Protection Law.</p></Card>
         </div>
       </div>
     </div>
@@ -224,7 +224,7 @@ export function Statements() {
         <Card><CardHeader icon="chart-column" title="Settled each month" /><div className="px-5 pb-5"><Bars data={vals} labels={months} format={(v) => aed(v)} height={160} /></div></Card>
         <Card className="p-5"><KV rows={[["Billing entity", "Amlak OS Platform"], ["Settlement", "Monthly, by the 5th, through the ledger"], ["Currency", "AED"], ["VAT", "5% where applicable, on tax invoices"], ["Disputes", "Raised in the app within 30 days"]]} /></Card>
       </div>
-      <Section title="Movements">{ledger.length ? <Card className="divide-y divide-[var(--border)]">{ledger.map((l) => <div key={l.id} className="flex items-center justify-between gap-3 px-5 py-3 text-[13.5px]"><span className="min-w-0"><span className="block truncate font-medium">{l.memo}</span><span className="text-[12px] text-muted">{l.ref} · {l.rail} · {dateTime(l.at)}</span></span><span className="font-semibold tabular">{aed(l.amount)}</span></div>)}</Card> : <Card><Empty icon="receipt" title="No movements this month" /></Card>}</Section>
+      <Section title="Movements">{ledger.length ? <Card className="divide-y divide-[var(--border)]">{ledger.map((l) => <div key={l.id} className="flex items-center justify-between gap-3 px-5 py-3 text-[14px]"><span className="min-w-0"><span className="block truncate font-medium">{l.memo}</span><span className="text-[12px] text-muted">{l.ref} · {l.rail} · {dateTime(l.at)}</span></span><span className="font-semibold tabular">{aed(l.amount)}</span></div>)}</Card> : <Card><Empty icon="receipt" title="No movements this month" /></Card>}</Section>
     </div>
   );
 }
@@ -270,9 +270,9 @@ export function BankPools() {
                 const inv = orgs.find((o) => o.id === t.investorId);
                 return (
                   <div key={t.name} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                    <span className="w-24 text-[13.5px] font-semibold">{t.name}</span>
-                    <span className="w-28 text-[13.5px] tabular">{aed(t.size, { compact: true })}</span>
-                    <span className="w-24 text-[13.5px] tabular text-muted">{t.profit.toFixed(2)}% a year</span>
+                    <span className="w-24 text-[14px] font-semibold">{t.name}</span>
+                    <span className="w-28 text-[14px] tabular">{aed(t.size, { compact: true })}</span>
+                    <span className="w-24 text-[14px] tabular text-muted">{t.profit.toFixed(2)}% a year</span>
                     <span className="flex min-w-0 flex-1 items-center gap-2">{inv ? <><OrgLogo org={inv} size={24} /><span className="truncate text-[13px]">{inv.short}</span></> : <span className="text-[13px] text-muted">Open for commitment</span>}</span>
                     {t.status === "open" && t.investorId && t.investorId !== orgId ? <Badge tone="warning">Offered</Badge> : t.status === "open" ? <Button size="sm" onClick={() => { commit(p.id, t.name, orgId); toast.success(`${t.name} committed`, { description: `${aed(t.size)} at ${t.profit}%, placed at par` }); }}>Commit</Button> : <Badge tone={t.status === "funded" ? "success" : "info"}>{t.status === "funded" ? "Funded" : "Committed"}</Badge>}
                   </div>
@@ -352,7 +352,7 @@ export function Collections() {
                 <td>{t.plan}{t.funderId ? <span className="text-muted"> · funded by DIB</span> : ""}</td>
                 <td className="font-semibold tabular">{aed(due)}</td>
                 <td className="tabular">{pct((t.paid / t.rent) * 100, 0)}</td>
-                <td className="text-right"><Button size="sm" variant="outline" onClick={() => { pay(t.id, due); toast.success("Receipt posted", { description: `${aed(due)} for ${p.building}` }); }}>Record receipt</Button></td>
+                <td className="text-end"><Button size="sm" variant="outline" onClick={() => { pay(t.id, due); toast.success("Receipt posted", { description: `${aed(due)} for ${p.building}` }); }}>Record receipt</Button></td>
               </tr>
             );
           })}
@@ -383,8 +383,8 @@ export function Distributions() {
           const pending = approvals.find((a) => a.kind === "Payout" && a.title.includes(t.symbol) && a.status === "pending");
           return (
             <Card key={t.id} className="p-5">
-              <div className="flex items-center justify-between"><div><div className="text-[15px] font-semibold">{p.building}</div><div className="text-[12.5px] text-muted">{t.symbol} · {num(t.investors)} holders · {num(t.supply)} tokens</div></div><Badge tone={pending ? "warning" : "neutral"}>{pending ? "With treasury" : "December"}</Badge></div>
-              <div className="mt-3 text-[13.5px]">
+              <div className="flex items-center justify-between"><div><div className="text-[15px] font-semibold">{p.building}</div><div className="text-[13px] text-muted">{t.symbol} · {num(t.investors)} holders · {num(t.supply)} tokens</div></div><Badge tone={pending ? "warning" : "neutral"}>{pending ? "With treasury" : "December"}</Badge></div>
+              <div className="mt-3 text-[14px]">
                 {[["Rent collected", rent], ["Service charge (Mollak)", -sc], ["Management, 5%", -mgmt], ["Maintenance reserve, 3%", -reserve]].map(([k, v]) => <div key={k as string} className="flex justify-between py-1"><span className="text-muted">{k}</span><span className="tabular">{aed(v as number)}</span></div>)}
                 <div className="mt-1 flex justify-between border-t border-[var(--border)] pt-2 font-semibold"><span>To holders</span><span className="tabular">{aed(net)} · AED {(net / t.supply).toFixed(3)} a token</span></div>
               </div>
@@ -418,7 +418,7 @@ export function Maintenance() {
               <td>{people.find((p) => p.id === t.personId)?.name}</td>
               <td className="text-muted">{ago(t.at)}</td>
               <td><Badge tone={t.status === "done" ? "success" : t.status === "scheduled" ? "info" : "warning"}>{t.status === "open" ? "Open" : t.status === "scheduled" ? "Visit booked" : "Done"}</Badge></td>
-              <td className="text-right">{t.status !== "done" && <Button size="sm" variant="outline" onClick={() => { setTicket(t.id, t.status === "open" ? "scheduled" : "done"); toast.success(t.status === "open" ? "Visit booked" : "Closed"); }}>{t.status === "open" ? "Book visit" : "Close"}</Button>}</td>
+              <td className="text-end">{t.status !== "done" && <Button size="sm" variant="outline" onClick={() => { setTicket(t.id, t.status === "open" ? "scheduled" : "done"); toast.success(t.status === "open" ? "Visit booked" : "Closed"); }}>{t.status === "open" ? "Book visit" : "Close"}</Button>}</td>
             </tr>
           ))}
         </Table>
@@ -440,14 +440,14 @@ export function EscrowAccounts() {
         <div className="grid gap-4 md:grid-cols-2">
           {projects.map((p) => (
             <Card key={p.id} className="p-5">
-              <div className="flex items-center gap-3"><OrgLogo org={orgs.find((o) => o.id === p.developerId)} size={36} /><div className="min-w-0 flex-1"><div className="text-[15px] font-semibold">{p.name}</div><div className="text-[12.5px] text-muted">{p.community} · {p.progress}% built</div></div><div className="text-right"><div className="text-[17px] font-bold tabular">{aed(p.escrowBalance, { compact: true })}</div><div className="text-[11.5px] text-muted">balance</div></div></div>
-              <div className="mt-4 space-y-2">{p.milestones.map((m) => <div key={m.name} className="flex items-center gap-2 text-[12.5px]"><Icon name={m.certified ? "circle-check" : "circle"} className={cn("size-4", m.certified ? "text-success" : "text-subtle")} /><span className="flex-1">{m.name} ({m.pct}%)</span><span className="tabular text-muted">{m.released ? aed(m.released, { compact: true }) : ""}</span></div>)}</div>
+              <div className="flex items-center gap-3"><OrgLogo org={orgs.find((o) => o.id === p.developerId)} size={36} /><div className="min-w-0 flex-1"><div className="text-[15px] font-semibold">{p.name}</div><div className="text-[13px] text-muted">{p.community} · {p.progress}% built</div></div><div className="text-end"><div className="text-[17px] font-bold tabular">{aed(p.escrowBalance, { compact: true })}</div><div className="text-[12px] text-muted">balance</div></div></div>
+              <div className="mt-4 space-y-2">{p.milestones.map((m) => <div key={m.name} className="flex items-center gap-2 text-[13px]"><Icon name={m.certified ? "circle-check" : "circle"} className={cn("size-4", m.certified ? "text-success" : "text-subtle")} /><span className="flex-1">{m.name} ({m.pct}%)</span><span className="tabular text-muted">{m.released ? aed(m.released, { compact: true }) : ""}</span></div>)}</div>
             </Card>
           ))}
         </div>
       </Section>
       <Section title="Token offers in escrow">
-        <div className="grid gap-4 md:grid-cols-2">{tokens.map((t) => <Card key={t.id} className="flex items-center justify-between p-5"><div><div className="text-[15px] font-semibold">{t.name}</div><div className="text-[12.5px] text-muted">{t.symbol} · closes {t.closesAt ? ago(t.closesAt) : ""}</div></div><div className="text-right"><div className="text-[17px] font-bold tabular">{aed(t.sold * t.price * 1.02, { compact: true })}</div><div className="text-[11.5px] text-muted">held for {num(t.investors)} investors</div></div></Card>)}</div>
+        <div className="grid gap-4 md:grid-cols-2">{tokens.map((t) => <Card key={t.id} className="flex items-center justify-between p-5"><div><div className="text-[15px] font-semibold">{t.name}</div><div className="text-[13px] text-muted">{t.symbol} · closes {t.closesAt ? ago(t.closesAt) : ""}</div></div><div className="text-end"><div className="text-[17px] font-bold tabular">{aed(t.sold * t.price * 1.02, { compact: true })}</div><div className="text-[12px] text-muted">held for {num(t.investors)} investors</div></div></Card>)}</div>
       </Section>
     </div>
   );
@@ -497,7 +497,7 @@ export function NavScreen() {
           <Card key={f.id} className="p-5">
             <div className="text-[15px] font-semibold">{f.short}</div>
             <div className="mt-1 text-[28px] font-bold tabular">AED {f.nav.toFixed(2)}</div>
-            <div className="text-[12.5px] text-muted">{num(f.units)} units · {aed(f.nav * f.units, { compact: true })}</div>
+            <div className="text-[13px] text-muted">{num(f.units)} units · {aed(f.nav * f.units, { compact: true })}</div>
             <Sparkline data={f.history} height={70} className="mt-3" />
             <KV className="mt-2" rows={[["Dealing", f.dealing], ["Last NAV", date(f.navDate)], ["Status", "Released"]]} />
           </Card>
@@ -530,14 +530,14 @@ export function InstitutionHome() {
         <Stat label="Pool commitments" value={aed(committed, { compact: true })} icon="layers" tone="info" />
         <Stat label="Cash at Zand" value={aed(wallet, { compact: true })} icon="wallet" tone="success" />
       </div>
-      {approvals.length > 0 && <Card className="mt-5 flex items-center gap-3 p-4"><Icon name="clock" className="size-5 text-warning" /><span className="flex-1 text-[13.5px]"><b>{approvals[0].title}</b> is waiting for Amlak treasury and compliance.</span><Badge tone="warning">Second check</Badge></Card>}
+      {approvals.length > 0 && <Card className="mt-5 flex items-center gap-3 p-4"><Icon name="clock" className="size-5 text-warning" /><span className="flex-1 text-[14px]"><b>{approvals[0].title}</b> is waiting for Amlak treasury and compliance.</span><Badge tone="warning">Second check</Badge></Card>}
       <Section title="Mandate limits" sub="Checked live against holdings before any order is accepted">
         <Card className="space-y-4 p-5">
           {[["Single property", 12, 20], ["Tokens in one community", 31, 40], ["Construction finance", 18, 25], ["Cash minimum", 26, 10]].map(([k, v, l]) => <div key={k as string}><div className="flex justify-between text-[13px]"><span>{k}</span><span className="tabular"><b>{v}%</b> <span className="text-muted">limit {l}%</span></span></div><Progress value={((v as number) / (l as number)) * 100 > 100 ? 100 : ((v as number) / (l as number)) * 100} tone={(v as number) > (l as number) && k !== "Cash minimum" ? "danger" : "brand"} className="mt-1.5" thin /></div>)}
         </Card>
       </Section>
       <Section title="Open offers" action={<Button size="sm" variant="ghost" onClick={() => go("c.invest")}>All</Button>}>
-        <div className="grid gap-3 md:grid-cols-2">{tokens.filter((t) => t.status === "Offer open").map((t) => <Card key={t.id} className="flex items-center justify-between p-4" onClick={() => go("c.asset", t.id)}><span><span className="block text-[14.5px] font-semibold">{t.name}</span><span className="text-[12.5px] text-muted">{t.symbol} · {pct(t.netYield)} net · {pct((t.sold / t.supply) * 100, 0)} subscribed</span></span><Icon name="chevron-right" className="size-4 text-subtle" /></Card>)}</div>
+        <div className="grid gap-3 md:grid-cols-2">{tokens.filter((t) => t.status === "Offer open").map((t) => <Card key={t.id} className="flex items-center justify-between p-4" onClick={() => go("c.asset", t.id)}><span><span className="block text-[15px] font-semibold">{t.name}</span><span className="text-[13px] text-muted">{t.symbol} · {pct(t.netYield)} net · {pct((t.sold / t.supply) * 100, 0)} subscribed</span></span><Icon name="chevron-right" className="size-4 text-subtle" /></Card>)}</div>
       </Section>
     </div>
   );
@@ -579,7 +579,7 @@ export function MarketMaking() {
                   <td className="font-semibold tabular text-success">{(t.lastPrice * (1 - s / 200)).toFixed(2)}</td>
                   <td className="font-semibold tabular text-danger">{(t.lastPrice * (1 + s / 200)).toFixed(2)}</td>
                   <td className="tabular">{num(h?.units ?? 0)}</td>
-                  <td className="text-right"><div className="inline-flex items-center gap-1"><Button size="sm" variant="ghost" onClick={() => setSpread({ ...spread, [t.id]: Math.max(0.2, s - 0.2) })}>Tighter</Button><Button size="sm" variant="ghost" onClick={() => setSpread({ ...spread, [t.id]: s + 0.2 })}>Wider</Button></div></td>
+                  <td className="text-end"><div className="inline-flex items-center gap-1"><Button size="sm" variant="ghost" onClick={() => setSpread({ ...spread, [t.id]: Math.max(0.2, s - 0.2) })}>Tighter</Button><Button size="sm" variant="ghost" onClick={() => setSpread({ ...spread, [t.id]: s + 0.2 })}>Wider</Button></div></td>
                 </tr>
               );
             })}
@@ -593,7 +593,7 @@ export function MarketMaking() {
             return (
               <div key={o.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <Avatar person={people.find((p) => p.id === o.personId)} size={30} />
-                <span className="min-w-0 flex-1 text-[13.5px]"><b>{num(o.units)} {t?.symbol}</b> at AED {o.price.toFixed(2)} <span className="text-muted">· {ago(o.at)}</span></span>
+                <span className="min-w-0 flex-1 text-[14px]"><b>{num(o.units)} {t?.symbol}</b> at AED {o.price.toFixed(2)} <span className="text-muted">· {ago(o.at)}</span></span>
                 <Button size="sm" onClick={() => {
                   useOS.setState((s) => ({ orders: s.orders.map((x) => (x.id === o.id ? { ...x, status: "pending" as const } : x)) }));
                   placeOrder({ personId: "p_rami", assetId: o.assetId, kind: "buy", venue: "secondary", units: o.units, price: o.price });

@@ -22,7 +22,7 @@ function PartyRow({ role, id }: { role: string; id: string }) {
     <div className="flex items-center gap-3 py-2.5">
       <PartyMark id={id} size={34} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13.5px] font-semibold">{p.name}</div>
+        <div className="truncate text-[14px] font-semibold">{p.name}</div>
         <div className="truncate text-[12px] text-muted">{PARTY_LABEL[role] ?? role}{p.sub && p.sub !== p.name ? ` · ${p.sub}` : ""}</div>
       </div>
     </div>
@@ -47,7 +47,7 @@ export function CaseScreen({ param }: ScreenProps) {
 
   return (
     <div>
-      <button type="button" onClick={() => back(role.nav[0].id)} className="mb-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Back</button>
+      <button type="button" onClick={() => back(role.nav[0].id)} className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Back</button>
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-5">
           <Card className="overflow-hidden">
@@ -59,14 +59,14 @@ export function CaseScreen({ param }: ScreenProps) {
                 {c.status === "done" ? <Badge tone="success" icon="circle-check">Complete</Badge> : mine ? <Badge tone="gold" dot>Your step</Badge> : <Badge tone="info" dot>In progress</Badge>}
               </div>
               <h1 className="mt-2.5 text-[24px] font-bold tracking-[-0.025em] md:text-[28px]">{def.name}: {c.title}</h1>
-              <div className="mt-1 text-[13.5px] text-muted">Started {date(c.createdAt)} · updated {ago(c.updatedAt)}{c.amount ? ` · ${aed(c.amount)}` : ""}</div>
+              <div className="mt-1 text-[14px] text-muted">Started {date(c.createdAt)} · updated {ago(c.updatedAt)}{c.amount ? ` · ${aed(c.amount)}` : ""}</div>
               <div className="mt-4 flex items-center gap-3">
                 <Progress value={(doneN / c.steps.length) * 100} tone={c.status === "done" ? "success" : "brand"} />
-                <span className="shrink-0 text-[12.5px] font-semibold tabular text-muted">{doneN} of {c.steps.length}</span>
+                <span className="shrink-0 text-[13px] font-semibold tabular text-muted">{doneN} of {c.steps.length}</span>
               </div>
               {a && mine && !a.def.auto && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-gold-soft p-3.5 ring-1 ring-[color-mix(in_oklab,var(--amlak-gold)_35%,transparent)]">
-                  <div className="min-w-0"><div className="text-[13px] font-semibold text-gold-ink">Your step now</div><div className="text-[14.5px] font-semibold">{a.def.label}</div></div>
+                  <div className="min-w-0"><div className="text-[13px] font-semibold text-gold-ink">Your step now</div><div className="text-[15px] font-semibold">{a.def.label}</div></div>
                   <Button icon="arrow-right" onClick={() => setActing(true)}>{a.def.action ?? "Complete"}</Button>
                 </div>
               )}
@@ -106,7 +106,7 @@ export function CaseScreen({ param }: ScreenProps) {
             <Card>
               <CardHeader icon="book-open" title="Money movements" />
               <div className="divide-y divide-[var(--border)] px-5 pb-3">
-                {ledger.map((l) => <div key={l.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]"><span className="min-w-0"><span className="block truncate font-medium">{l.memo}</span><span className="text-[11.5px] text-muted">{l.rail} · {dateTime(l.at)}</span></span><span className="shrink-0 font-semibold tabular">{aed(l.amount)}</span></div>)}
+                {ledger.map((l) => <div key={l.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]"><span className="min-w-0"><span className="block truncate font-medium">{l.memo}</span><span className="text-[12px] text-muted">{l.rail} · {dateTime(l.at)}</span></span><span className="shrink-0 font-semibold tabular">{aed(l.amount)}</span></div>)}
               </div>
             </Card>
           )}
@@ -122,7 +122,7 @@ export function CaseScreen({ param }: ScreenProps) {
               ))}
             </div>
           </Card>
-          <div className="px-1 text-[11.5px] leading-relaxed text-subtle">{orgs.find((o) => o.id === "dld")?.name} remains the record of title. Amlak OS holds references and evidence.</div>
+          <div className="px-1 text-[12px] leading-relaxed text-subtle">{orgs.find((o) => o.id === "dld")?.name} remains the record of title. Amlak OS holds references and evidence.</div>
         </div>
       </div>
       <StepAction c={c} open={acting} onOpenChange={setActing} />
@@ -174,7 +174,7 @@ function OffersCard({ c }: { c: Case }) {
                   <div><div className="text-subtle">Fixed</div><div className="text-[14px] font-semibold">{o.fixedYears} years</div></div>
                   <div><div className="text-subtle">Monthly</div><div className="text-[14px] font-semibold tabular">{aed(o.monthly)}</div></div>
                 </div>
-              ) : <div className="mt-3 text-[12.5px] text-muted">The bank is reviewing the application.</div>}
+              ) : <div className="mt-3 text-[13px] text-muted">The bank is reviewing the application.</div>}
             </div>
           );
         })}
@@ -192,14 +192,14 @@ export function PropertyScreen({ param }: ScreenProps) {
   if (!p) return <Empty title="Property not found" />;
   return (
     <div>
-      <button type="button" onClick={() => back(role.nav[0].id)} className="mb-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Back</button>
+      <button type="button" onClick={() => back(role.nav[0].id)} className="mb-3 inline-flex items-center gap-1 text-[14px] font-semibold text-muted hover:text-foreground"><Icon name="chevron-left" className="size-4" /> Back</button>
       <PageHeader eyebrow={p.community} title={p.title} sub={`${p.type} · ${num(p.area)} sq ft · ${p.status}${p.handover ? `, handover ${p.handover}` : ""}`} />
       <div className="grid gap-3 md:grid-cols-3">
         {p.images.map((k, i) => <Photo key={k + i} k={k} className="aspect-[4/3] rounded-[18px]" w={800} />)}
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Card><CardHeader icon="file-text" title="Record" /><div className="px-5 pb-4"><KV rows={[["Title deed", p.titleDeed], ["Makani", p.makani], ["Market value", aed(p.value)], ["Annual rent", aed(p.rent)], ["Gross yield", pct((p.rent / p.value) * 100)], ["Service charge", `AED ${p.serviceCharge} a sq ft`], ["View", p.view ?? "Not stated"]]} /></div></Card>
-        <Card><CardHeader icon="route" title="Journeys on this property" /><div className="space-y-2 px-5 pb-5">{cases.length ? cases.map((c) => <button key={c.id} type="button" onClick={() => go("case", c.id)} className="flex w-full items-center justify-between gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-left text-[13px] hairline hover:bg-surface-3"><span className="font-semibold">{JOURNEYS[c.journey].name}</span><span className="text-muted">{c.ref}</span></button>) : <div className="text-[13px] text-muted">No open journeys.</div>}{listings.map((l) => <div key={l.id} className="text-[12.5px] text-muted">Listed for {l.purpose} at {aed(l.price)} · permit {l.permit}</div>)}</div></Card>
+        <Card><CardHeader icon="route" title="Journeys on this property" /><div className="space-y-2 px-5 pb-5">{cases.length ? cases.map((c) => <button key={c.id} type="button" onClick={() => go("case", c.id)} className="flex w-full items-center justify-between gap-3 rounded-[12px] bg-surface-2 px-3 py-2.5 text-start text-[13px] hairline hover:bg-surface-3"><span className="font-semibold">{JOURNEYS[c.journey].name}</span><span className="text-muted">{c.ref}</span></button>) : <div className="text-[13px] text-muted">No open journeys.</div>}{listings.map((l) => <div key={l.id} className="text-[13px] text-muted">Listed for {l.purpose} at {aed(l.price)} · permit {l.permit}</div>)}</div></Card>
       </div>
     </div>
   );
