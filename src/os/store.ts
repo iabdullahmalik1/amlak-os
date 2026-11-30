@@ -7,6 +7,7 @@ import type {
 } from "./types";
 import { CARE, seedChats } from "./chat";
 import { APPLICANTS, PRODUCTS } from "./seed/v3";
+import { POSTS, type Post } from "./social";
 import { JOURNEYS } from "./journeys";
 import * as S from "./seed";
 import { ACTOR_ROLE, DEFAULT_ROLE, ROLES, roleByKey, type RoleDef } from "./roles";
@@ -45,6 +46,8 @@ export interface Data {
   products: FinProduct[];
   integrations: Record<string, IntegrationState>;
   market: { halted: string[]; band: Record<string, number>; mm?: Record<string, MakerQuote> };
+  posts: Post[];
+  follows: Record<string, string[]>;
 }
 
 /** The liquidity provider's standing quote on one token: total spread in dirhams, depth, size and lean. */
@@ -60,6 +63,7 @@ const seedData = (): Data => {
     connectors: S.CONNECTOR_STATES, events: S.EVENTS, invoices: S.INVOICES, wallets: S.WALLETS, saved: { p_aisha: ["ls007", "ls009", "ls024"], p_grace: ["ls012"] },
     accounts: [], kyc: APPLICANTS.kyc, chats, messages,
     products: PRODUCTS, integrations: {}, market: { halted: [], band: {} },
+    posts: POSTS, follows: { p_omars: ["p_hassan"], p_aisha: ["p_zainab"] },
     fx: { p_james: { GBP: 18450, USD: 2200 }, p_omars: { USD: 1200 }, p_noura: { USD: 250000 } },
     methods: {
       p_james: [{ id: "pm1", kind: "card", label: "Visa", detail: "•••• 4417", brand: "visa" }, { id: "pm2", kind: "bank", label: "Barclays", detail: "GB •••• 2214", ccy: "GBP" }],
@@ -120,6 +124,11 @@ interface Actions {
   setQuote: (tokenId: string, q: Partial<MakerQuote>) => void;
   fillOrder: (orderId: string, by: string, price?: number) => void;
   addApproval: (a: Omit<Approval, "id" | "createdAt" | "status">) => Approval;
+  likePost: (id: string, by: string) => void;
+  commentPost: (id: string, by: string, text: string) => void;
+  sharePost: (id: string) => void;
+  addPost: (p: Pick<Post, "by" | "text" | "ref" | "tag" | "media">) => void;
+  follow: (by: string, who: string) => void;
   setIntegration: (id: string, st: IntegrationState) => void;
   setProduct: (id: string, patch: Partial<FinProduct>) => void;
   advance: (caseId: string, stepKey: string, by: string, note?: string) => void;
@@ -381,6 +390,11 @@ export const useOS = createWithEqualityFn<Store>()(
         pushLedger({ from: walletName(buyer), to: walletName(seller), amount, rail: "XRP Ledger", memo: `${t.symbol} ${o.units} at AED ${px.toFixed(2)}, delivery versus payment`, business: "liquidity", status: "settled" });
         get().log({ title: `${t.symbol} order filled`, detail: `${o.kind === "sell" ? "Sold" : "Bought"} ${o.units.toLocaleString("en-US")} at AED ${px.toFixed(2)}. Settled on the XRP Ledger.`, tone: "success", actors: ["investor", "liquidity", "os"], business: "liquidity" });
       },
+      likePost: (id, by) => set((s) => ({ posts: s.posts.map((p) => (p.id === id ? { ...p, likes: p.likes.includes(by) ? p.likes.filter((x) => x !== by) : [...p.likes, by] } : p)) })),
+      commentPost: (id, by, text) => set((s) => ({ posts: s.posts.map((p) => (p.id === id ? { ...p, comments: [...p.comments, { id: nextId("cm"), by, text, at: nowIso() }] } : p)) })),
+      sharePost: (id) => set((s) => ({ posts: s.posts.map((p) => (p.id === id ? { ...p, shares: p.shares + 1 } : p)) })),
+      addPost: (p) => set((s) => ({ posts: [{ ...p, id: nextId("po"), at: nowIso(), likes: [], comments: [], shares: 0 }, ...s.posts] })),
+      follow: (by, who) => set((s) => { const cur = s.follows[by] ?? []; return { follows: { ...s.follows, [by]: cur.includes(who) ? cur.filter((x) => x !== who) : [...cur, who] } }; }),
       addApproval: (a) => {
         const ap: Approval = { ...a, id: nextId("ap"), createdAt: nowIso(), status: "pending" };
         set((s) => ({ approvals: [ap, ...s.approvals] }));

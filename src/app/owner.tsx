@@ -6,7 +6,7 @@ import { go } from "@/lib/router";
 import { cn, num, sum } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar, OrgLogo, Photo } from "@/ui/kit";
-import { AppSheet, Btn, Chip, Pill, Screen, Segment, Slider, Steps, UaePassSheet } from "./ui";
+import { AppSheet, Btn, Chip, Pill, Screen, Segment, Slider, Steps, UaePassSheet, AppEmpty } from "./ui";
 import { DealCard, Line, LineChart, estimateFor, useMyCases } from "./common";
 
 export function Properties() {
@@ -18,6 +18,7 @@ export function Properties() {
   const listings = useOS((s) => s.listings);
   return (
     <Screen title={t("Properties", "العقارات")}>
+      {!properties.length ? <AppEmpty icon="building-2" title={t("Add a home you own", "أضف عقاراً تملكه")} text={t("Link a title deed with UAE Pass to rent it out, sell it or tokenize part of it.", "اربط سند الملكية لتأجيره أو بيعه أو ترميزه")} action={t("Find my title deed", "ابحث عن سند الملكية")} onAction={() => go("c.explore")} /> : <>
       <div className="mx-4 mt-1 grid grid-cols-2 gap-2.5">
         <div className="rounded-[18px] bg-surface p-4 edge"><div className="text-[13px] text-muted">{t("Value", "القيمة")}</div><div className="text-[20px] font-bold tabular">{money(sum(properties, (p) => p.value), { compact: true })}</div></div>
         <div className="rounded-[18px] bg-surface p-4 edge"><div className="text-[13px] text-muted">{t("Rent a year", "الإيجار السنوي")}</div><div className="text-[20px] font-bold tabular">{money(sum(tenancies, (x) => x.rent), { compact: true })}</div></div>
@@ -41,7 +42,7 @@ export function Properties() {
             </button>
           );
         })}
-      </div>
+      </div></>}
     </Screen>
   );
 }

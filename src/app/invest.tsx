@@ -9,7 +9,7 @@ import { cn, num } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { OrgLogo, Photo, Sparkline, Donut } from "@/ui/kit";
 import type { Fund, TokenAsset } from "@/os/types";
-import { AppSheet, Btn, Dock, Keypad, Pill, Screen, Segment, UaePassSheet, Done, HScroll } from "./ui";
+import { AppSheet, Btn, Dock, Keypad, Pill, Screen, Segment, UaePassSheet, Done, HScroll, shareLink } from "./ui";
 import { Line, LineChart, useHoldings } from "./common";
 import { AddMoneySheet } from "./money";
 
@@ -156,7 +156,7 @@ export function Asset({ param }: { param?: string }) {
   const manager = orgs.find((o) => o.id === a.managerId);
   const rentYear = Math.round((p.value * a.grossYield) / 100);
   return (
-    <Screen bleed large={false} backTo="c.invest" title={a.symbol} tabbar={false} right={<button type="button" aria-label="share" className="grid size-9 place-items-center rounded-full bg-black/35 text-white backdrop-blur-md"><Icon name="share" className="size-[18px]" /></button>}>
+    <Screen bleed large={false} backTo="c.invest" title={a.symbol} tabbar={false} right={<button type="button" aria-label="share" onClick={() => shareLink(`${a.symbol} on Amlak`, `${a.name}: net yield ${a.netYield}%, from AED ${a.minInvest.toLocaleString("en-US")}.`)} className="grid size-9 place-items-center rounded-full bg-black/35 text-white backdrop-blur-md"><Icon name="share" className="size-[18px]" /></button>}>
       <Photo k={p.images[0]} className="h-[300px]" w={1000} overlay>
         <div className="absolute inset-x-0 bottom-0 p-5 text-white">
           <div className="flex gap-1.5"><Pill tone="dark">{a.symbol}</Pill>{a.dldCertificate && <Pill tone="dark"><Icon name="badge-check" className="size-3" />DLD</Pill>}</div>

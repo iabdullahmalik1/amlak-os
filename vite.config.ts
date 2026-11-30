@@ -11,8 +11,8 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 2000,
     sourcemap: false,
-    // Three ways in: platform views at the root, the Amlak app at /app/, the Amlak team console at /team/.
-    rollupOptions: { input: { main: path.resolve(__dirname, "index.html"), app: path.resolve(__dirname, "app/index.html"), team: path.resolve(__dirname, "team/index.html") } },
+    // Four addresses: the public site at the root, the demo of every stakeholder view at /demo/, the Amlak app at /app/, the team console at /team/.
+    rollupOptions: { input: { site: path.resolve(__dirname, "index.html"), demo: path.resolve(__dirname, "demo/index.html"), app: path.resolve(__dirname, "app/index.html"), team: path.resolve(__dirname, "team/index.html") } },
   },
   server: { port: 5173, host: true },
 });

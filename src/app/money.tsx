@@ -7,7 +7,7 @@ import { go } from "@/lib/router";
 import { cn, num, sum } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { OrgLogo, Photo, Donut } from "@/ui/kit";
-import { AppSheet, Btn, Chip, Keypad, Pill, Screen, Segment, Done } from "./ui";
+import { AppSheet, Btn, Chip, Keypad, Pill, Screen, Segment, Done, AppEmpty } from "./ui";
 import { Line, LineChart, useHoldings } from "./common";
 import { AmlakTile } from "@/brand/brand";
 import type { Ccy } from "@/os/types";
@@ -139,7 +139,7 @@ export function Portfolio() {
             <span className="text-end"><span className="block text-[15px] font-semibold tabular">{money(r.value, { compact: r.value >= 100000 })}</span><span className={cn("block text-[12px] font-semibold tabular", r.gain >= 0 ? "text-brand-ink" : "text-danger")}>{money(r.gain, { sign: true })}</span></span>
           </button>
         ))}
-        {!list.length && <div className="px-4 py-8 text-center text-[15px] text-muted">{t("Nothing here yet", "لا شيء بعد")}</div>}
+        {!list.length && <AppEmpty icon="trending-up" title={t("Nothing here yet", "لا شيء بعد")} text={t("Property tokens and funds you buy appear here with their income.", "تظهر هنا رموز العقارات والصناديق التي تشتريها")} action={t("Explore investments", "استكشف الاستثمارات")} onAction={() => go("c.invest")} />}
       </div>
       <div className="px-4 pt-3"><Btn variant="secondary" className="w-full" icon="plus" onClick={() => go("c.invest")}>{t("Invest more", "استثمر المزيد")}</Btn></div>
     </Screen>
@@ -207,6 +207,7 @@ export async function statementPdf(personId: string, rows: Txn[]) {
 
 export function Wallet({ query }: { query?: URLSearchParams }) {
   const t = useT();
+  const money = useMoney();
   const date = useDate();
   const me = usePersona();
   const { b, total } = useBalances(me.id);
@@ -228,7 +229,7 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#0c653a,#063d24_60%,#04271a)] p-5 text-white shadow-[0_24px_60px_-28px_#0c653a]">
           <svg className="pointer-events-none absolute -end-10 -top-6 h-[220px] w-[220px] opacity-[0.16]" viewBox="0 0 100 100" fill="none" stroke="#DFC42B" strokeWidth="1.2">{[18, 28, 38, 48].map((r) => <path key={r} d={`M${50 - r} 100 V60 a${r} ${r} 0 0 1 ${r * 2} 0 V100`} />)}</svg>
           <div className="flex items-center justify-between"><span className="text-[13px] text-white/70">{t("Total in dirhams", "الإجمالي بالدرهم")}</span><AmlakTile size={30} /></div>
-          <div className="mt-1 text-[34px] font-bold tracking-[-0.03em] tabular">{fmtCcy("AED", total)}</div>
+          <div className="mt-1 text-[34px] font-bold tracking-[-0.03em] tabular">{money(total)}</div>
           <div className="mt-3 flex flex-wrap gap-1.5">{held.map((c) => <span key={c} className="rounded-full bg-white/12 px-2.5 py-1 text-[12px] font-semibold tabular backdrop-blur">{CCY_META[c].flag} {c} {b[c].toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>)}</div>
         </motion.div>
         <div className="mt-3 grid grid-cols-4 gap-2">
@@ -256,7 +257,7 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
               <div key={r.id} className={cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-[var(--border)]")}>
                 <span className={cn("grid size-9 place-items-center rounded-full", r.amount > 0 ? "bg-brand-soft text-brand-ink" : "bg-surface-3 text-foreground")}><Icon name={r.icon} className="size-[18px]" /></span>
                 <div className="min-w-0 flex-1"><div className="truncate text-[15px] font-medium">{r.title}</div><div className="truncate text-[12px] text-muted">{r.sub}</div></div>
-                <div className="text-end"><div className={cn("text-[15px] font-semibold tabular", r.amount > 0 && "text-brand-ink")}>{r.amount > 0 ? "+" : "-"}{fmtCcy("AED", Math.abs(r.amount))}</div>{r.pending && <div className="text-[11px] font-medium text-gold-ink">{t("Pending", "معلق")}</div>}</div>
+                <div className="text-end"><div className={cn("text-[15px] font-semibold tabular", r.amount > 0 && "text-brand-ink")}>{r.amount > 0 ? "+" : "-"}{money(Math.abs(r.amount))}</div>{r.pending && <div className="text-[11px] font-medium text-gold-ink">{t("Pending", "معلق")}</div>}</div>
               </div>
             ))}
           </div>

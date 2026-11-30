@@ -22,7 +22,7 @@ export function MobileApp({ screen, mobile, chrome = true }: { screen: React.Rea
   const tabs = role.nav;
   const isTab = chrome && tabs.some((t) => t.id === route.screen) && !route.param;
   const statusH = mobile ? "env(safe-area-inset-top, 0px)" : `${STATUS_H.ios}px`;
-  const key = chrome ? `${role.key}:${route.screen}:${route.param ?? ""}` : `signin:${role.key}`;
+  const key = chrome ? `${route.screen}:${route.param ?? ""}` : "signin";
   const dir = lang === "ar" ? -1 : 1;
   return (
     <div className={cn("relative h-full overflow-hidden bg-background text-foreground", lang === "ar" && "font-ar")} dir={lang === "ar" ? "rtl" : "ltr"} style={{ ["--status-h" as string]: statusH }}>
@@ -57,7 +57,7 @@ function TabBar() {
         return (
           <button key={t.id} type="button" onClick={() => go(t.id)} className={cn("relative flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 transition-colors", on ? "text-brand-ink" : "text-gray-9")}>
             <span className="relative">
-              <Icon name={t.icon} className="size-[25px]" strokeWidth={on ? 2.2 : 1.8} />
+              <Icon name={t.icon} className="size-[25px]" weight={on ? "fill" : "regular"} />
               {t.id === "c.home" && unread > 0 && <span className="absolute -end-1.5 -top-1 grid min-w-[17px] place-items-center rounded-full bg-danger px-1 text-[11px] font-bold leading-[17px] text-white">{unread}</span>}
             </span>
             <span className="truncate text-[11px] font-medium">{lang === "ar" ? TAB_AR[t.id] ?? t.label : t.label}</span>

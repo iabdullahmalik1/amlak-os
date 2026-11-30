@@ -75,7 +75,7 @@ export function JourneyTrack({ c, compact: small }: { c: Case; compact?: boolean
             {i < def.steps.length - 1 && <span className={cn("absolute left-[13px] top-7 w-[2px] rounded-full", done ? "bg-brand" : "bg-surface-3")} style={{ bottom: 0 }} />}
             <span className={cn("relative z-[1] mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold",
               done ? "bg-brand text-brand-fg" : isActive ? "bg-amlak-gold text-deep ring-4 ring-[color-mix(in_oklab,var(--amlak-gold)_25%,transparent)]" : "bg-surface-3 text-subtle")}>
-              {done ? <Icon name="check" className="size-3.5" strokeWidth={3} /> : isActive && s.auto ? <span className="size-3 animate-spin rounded-full border-2 border-deep border-r-transparent" /> : i + 1}
+              {done ? <Icon name="check" className="size-3.5" weight="bold" /> : isActive && s.auto ? <span className="size-3 animate-spin rounded-full border-2 border-deep border-r-transparent" /> : i + 1}
             </span>
             <div className={cn("min-w-0 flex-1", isActive && !small && "rounded-[16px] bg-gold-soft/60 p-3 -mt-1 ring-1 ring-[color-mix(in_oklab,var(--amlak-gold)_35%,transparent)]")}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

@@ -226,7 +226,10 @@
   [dir="rtl"] .tabular, [dir="rtl"] .font-mono { font-family: var(--font-ui); }
   h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.015em; }
   p { text-wrap: pretty; }
-  button, [role="button"], a { cursor: pointer; }
+  button, [role="button"], a { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  /* Press feedback on every control: a quick sink while held, released on a spring-like curve. */
+  button:not(:disabled), [role="button"], a[href] { transition-property: transform, background-color, color, box-shadow, opacity, filter; transition-duration: 160ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1); }
+  button:not(:disabled):active, [role="button"]:active { transform: scale(0.97); }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
   ::selection { background: color-mix(in oklab, var(--amlak-gold) 45%, transparent); }
@@ -323,3 +326,14 @@
 .amlak-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 6px 13px rgb(0 0 0 / 0.18); }
 .amlak-range:focus-visible { outline: none; }
 .amlak-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 35%, transparent), 0 6px 13px rgb(0 0 0 / 0.18); }
+
+/* Ripple from the press point, added by the ripple listener in src/lib/feel.ts. */
+.ripple-ink { position: absolute; border-radius: 999px; pointer-events: none; background: currentColor; opacity: 0.18; transform: scale(0); animation: ripple 520ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+/* Edge fade for sideways scrollers, so the next item reads as more to swipe. */
+.fade-x { mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 28px), transparent); }
+/* Shimmer for loading and for AI text as it is written. */
+.shimmer { background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.10) 50%, transparent 70%) 0 0 / 220% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.ai-gradient { background: linear-gradient(120deg, #1fa463, #dfc42b, #4fd18e, #1fa463); background-size: 300% 300%; animation: aiflow 6s ease infinite; }
+@keyframes aiflow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }

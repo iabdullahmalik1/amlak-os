@@ -10,6 +10,8 @@ import { Icon } from "@/ui/icon";
 import { Avatar, Photo } from "@/ui/kit";
 import { BarButton, CountUp, HScroll, Ring, Screen, SectionHead } from "./ui";
 import { DealCard, HomeCard, LineChart, useHoldings, useListingRows, useMyCases } from "./common";
+import { StoriesRow } from "./social";
+import { Orb } from "./assistant";
 
 /** Home: what this person is doing right now, then what they might do next. */
 export function AppHome() {
@@ -29,15 +31,35 @@ function Header() {
   const active = useOS((s) => s.cases.filter((c) => c.status === "active" && (c.parties.customer === me.id || c.parties.landlord === me.id)).length);
   const msgs = useUnread(me.id);
   return (
+    <>
     <div className="flex items-center gap-3 px-5 pb-1 pt-2">
       <button type="button" onClick={() => go("c.profile")}><Avatar person={me} size={40} /></button>
       <div className="min-w-0 flex-1">
         <div className="text-[13px] text-muted">{hello}</div>
         <div className="truncate text-[20px] font-bold tracking-[-0.02em]">{me.name.split(" ")[0]}</div>
       </div>
+      <button type="button" onClick={() => go("c.assistant")} aria-label="Amlak AI" className="grid size-10 place-items-center"><Orb size={30} /></button>
       <BarButton icon="message-circle" label={t("Messages", "الرسائل")} badge={msgs} onClick={() => go("c.chats")} />
       <BarButton icon="bell" label={t("Notifications", "الإشعارات")} badge={active} onClick={() => go("c.activity")} />
     </div>
+    <StoriesRow />
+    <CommunityTeaser />
+    </>
+  );
+}
+
+/** The latest community post, and the way into the feed. */
+function CommunityTeaser() {
+  const t = useT();
+  const post = useOS((s) => s.posts[0]);
+  const by = useOS((s) => s.people.find((p) => p.id === post?.by));
+  if (!post) return null;
+  return (
+    <button type="button" onClick={() => go("c.community")} className="mx-5 mt-3 flex w-[calc(100%-40px)] items-center gap-3 rounded-[16px] bg-surface p-3 text-start edge">
+      <Avatar person={by} size={34} />
+      <span className="min-w-0 flex-1"><span className="block text-[12px] font-semibold text-muted">{t("Community", "المجتمع")} · {by?.name}</span><span className="block truncate text-[14px]">{post.text}</span></span>
+      <span className="flex items-center gap-1 text-[12px] text-muted"><Icon name="heart" className="size-4" />{post.likes.length}</span>
+    </button>
   );
 }
 

@@ -12,6 +12,7 @@ import { LivingBackground, OpeningScreen } from "@/brand/start";
 import { EmailCodeFlow } from "@/auth/auth";
 import { Notifications, SearchPalette, useBadge, useCommandK } from "@/shell/common";
 import { SCREENS } from "@/screens";
+import { AiBrief, Copilot, useCopilotKey } from "./copilot";
 
 /* The Amlak team console: its own address, its own sign-in, and nothing a customer or partner sees. */
 
@@ -87,7 +88,9 @@ function TeamShell() {
   const route = useRoute();
   const [menu, setMenu] = React.useState(false);
   const [search, setSearch] = React.useState(false);
+  const [ai, setAi] = React.useState(false);
   useCommandK(() => setSearch(true));
+  useCopilotKey(React.useCallback(() => setAi(true), []));
   const ok = !!SCREENS[route.screen] && (TEAM_NAV.some((n) => n.id === route.screen) || route.screen === "case" || route.screen === "property");
   React.useEffect(() => { if (!ok) go("o.home"); }, [ok]);
   React.useEffect(() => setMenu(false), [route.screen]);
@@ -104,11 +107,12 @@ function TeamShell() {
         )}
       </AnimatePresence>
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} />
+        <TopBar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} onAi={() => setAi(true)} />
         <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
           <div className="mx-auto max-w-[1520px] px-4 py-6 md:px-8 md:py-8">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={`${route.screen}:${route.param ?? ""}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+                {route.screen === "o.home" && <AiBrief onAsk={() => setAi(true)} />}
                 <React.Suspense fallback={<ScreenSkeleton />}>{Screen ? <Screen param={route.param} query={route.query} /> : null}</React.Suspense>
               </motion.div>
             </AnimatePresence>
@@ -116,6 +120,7 @@ function TeamShell() {
         </main>
       </div>
       <SearchPalette open={search} onOpenChange={setSearch} />
+      <Copilot open={ai} onClose={() => setAi(false)} />
       <div id="frame-portal" />
     </div>
   );
@@ -164,7 +169,7 @@ function RailItem({ n, active }: { n: NavItem; active: boolean }) {
   );
 }
 
-function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
+function TopBar({ onMenu, onSearch, onAi }: { onMenu: () => void; onSearch: () => void; onAi: () => void }) {
   const me = usePersona();
   const auth = useAuth("team");
   const theme = useOS((s) => s.theme);
@@ -182,6 +187,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
       <div className="me-auto min-w-0 truncate text-[15px] font-semibold">{title}</div>
       <button type="button" onClick={onSearch} className="hidden h-9 w-72 items-center gap-2 whitespace-nowrap rounded-[10px] bg-surface-3 px-3 text-[13px] text-muted md:flex"><Icon name="search" className="size-4 shrink-0" /><span className="truncate">Search people, cases, tokens</span><kbd className="ms-auto rounded bg-surface px-1.5 font-sans text-[11px]">⌘K</kbd></button>
       <span key={pulse} className="hidden items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand-ink sm:inline-flex"><span className="relative flex size-2"><span className="absolute inset-0 animate-ping rounded-full bg-brand opacity-60" /><span className="relative size-2 rounded-full bg-brand" /></span>Live</span>
+      <button type="button" onClick={onAi} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white ai-gradient"><Icon name="sparkles" className="size-4" weight="fill" /><span className="hidden sm:inline">Ask AI</span></button>
       <Notifications />
       <div className="relative">
         <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-full p-0.5 pe-2 hover:bg-surface-3"><Avatar person={me} size={32} /><span className="hidden text-[13px] font-semibold md:inline">{me.name.split(" ")[0]}</span><Icon name="chevron-down" className="size-3.5 text-muted" /></button>
@@ -195,7 +201,7 @@ function TopBar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void
                   <div className="flex items-center justify-between px-3 py-2 text-muted"><span>Session</span><span className="tabular">{Math.floor(left / 60)}h {left % 60}m left</span></div>
                   <button type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name={theme === "light" ? "moon" : "sun"} className="size-4" />{theme === "light" ? "Dark appearance" : "Light appearance"}</button>
                   <a href={`${import.meta.env.BASE_URL}app/`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="smartphone" className="size-4" />Open the Amlak app</a>
-                  <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="layout-grid" className="size-4" />Platform views</a>
+                  <a href={`${import.meta.env.BASE_URL}demo/`} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="layout-grid" className="size-4" />Platform views</a>
                   <button type="button" onClick={() => { clearSession("team"); useOS.setState({ as: null }); }} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-danger hover:bg-surface-2"><Icon name="log-out" className="size-4" />Sign out</button>
                 </div>
               </motion.div>

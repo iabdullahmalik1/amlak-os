@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar, OrgLogo } from "@/ui/kit";
 import { AmlakTile } from "@/brand/brand";
-import { AppSheet, Btn, Pill, Screen, Segment } from "./ui";
+import { AppSheet, Btn, Pill, Screen, Segment, AppEmpty } from "./ui";
 import { DealCard, JOURNEY_NAME, useMyCases } from "./common";
 import { useUnread } from "./chats";
 import { statementPdf, useStatement } from "./money";
@@ -229,7 +229,7 @@ export function Deals() {
             {c.amount ? <span className="text-[14px] font-semibold tabular">{money(c.amount, { compact: true })}</span> : null}
           </button>
         ))}
-        {!list.length && <div className="py-12 text-center text-[15px] text-muted">{t("Nothing here yet", "لا شيء بعد")}</div>}
+        {!list.length && <AppEmpty icon="briefcase" title={t("No deals yet", "لا صفقات بعد")} text={t("Buy, rent or finance a home and every step shows here with dates.", "اشترِ أو استأجر أو موّل منزلاً وستظهر كل خطوة هنا")} action={t("Find a home", "ابحث عن منزل")} onAction={() => go("c.explore")} />}
       </div>
     </Screen>
   );

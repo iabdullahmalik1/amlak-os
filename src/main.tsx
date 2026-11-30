@@ -4,8 +4,10 @@ import { Toaster } from "sonner";
 import "./styles.css";
 import { App } from "./App";
 import { startSync, useOS } from "./os/store";
+import { startFeel } from "./lib/feel";
 
 startSync();
+startFeel();
 // A view opened beside another (?role=bank) starts in that role, straight into the platform.
 const q = new URLSearchParams(location.search);
 if (q.get("role")) {

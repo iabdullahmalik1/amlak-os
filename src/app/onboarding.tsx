@@ -7,7 +7,7 @@ import { Icon } from "@/ui/icon";
 import { Avatar } from "@/ui/kit";
 import { kycFor, SIGNUP_COUNTRIES, FLAG, DIAL, type IdOption } from "@/lib/kyc-countries";
 import type { KycFile } from "@/os/types";
-import { AppSheet, Btn, Chip, Done, Ring, Steps } from "./ui";
+import { AppSheet, Btn, Chip, Done, Ring, Steps, AppEmpty } from "./ui";
 
 /* Opening an account: identity, liveness, address, tax, investor profile and declarations, then the checks. */
 
@@ -370,7 +370,7 @@ export function KycStatus() {
     const t = setTimeout(() => { if (useOS.getState().kyc.find((k) => k.personId === me.id)?.status === "review") decide(me.id, "approved", "rules"); }, 6000);
     return () => clearTimeout(t);
   }, [n, file?.status, file?.risk]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!file) return null;
+  if (!file) return <div className="h-full bg-background">{me.kyc === "verified" ? <Done title="You're verified" sub="Your identity, address and screening are complete." onDone={() => go("c.home")} doneLabel="Done" /> : <AppEmpty icon="shield-check" title="Verify your account" text="Verification takes about five minutes with a digital ID or your passport." action="Start" onAction={() => go("c.onboarding")} className="pt-40" />}</div>;
   if (file.status === "approved") return <div className="h-full bg-background"><Done title="You're verified" sub="Your account is open. Add money to start investing." onDone={() => go("c.wallet", undefined, { add: "1" })} doneLabel="Add money" /></div>;
   return (
     <div className="flex h-full flex-col bg-background px-6" style={{ paddingTop: "calc(var(--status-h) + 40px)" }}>

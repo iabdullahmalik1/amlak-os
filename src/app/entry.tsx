@@ -32,8 +32,8 @@ export function CustomerApp() {
   const [opening, setOpening] = React.useState(() => !sessionStorage.getItem("amlak-app.opened"));
   const person = useOS((s) => (auth?.personId ? s.people.find((p) => p.id === auth.personId) : undefined));
 
-  // Signed in: this tab shows that account; its role follows who the person is.
-  React.useEffect(() => {
+  // Signed in: this tab shows that account; its role follows who the person is. Set before paint, so the first screen does not slide twice.
+  React.useLayoutEffect(() => {
     if (!auth?.personId) { useOS.setState({ as: null }); return; }
     useOS.setState({ role: PERSONA_ROLE[auth.personId] ?? "member", as: auth.personId });
     useOS.getState().touchAccount(auth.personId);
@@ -130,7 +130,7 @@ function AppPanel() {
       {auth && <button type="button" onClick={() => { clearSession("app"); go("c.home"); }} className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] text-[13px] font-medium text-white/80 hover:bg-white/[0.05]"><Icon name="log-out" className="size-4" />{t("Sign out", "تسجيل الخروج")}</button>}
       <div className="mt-auto space-y-2 pt-6 text-[13px]">
         <a href={`${base}team/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="shield-check" className="size-4" />Amlak team console</a>
-        <a href={base} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="layout-grid" className="size-4" />Platform views</a>
+        <a href={`${base}demo/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="layout-grid" className="size-4" />Platform views</a>
         <div className="pt-4"><PoweredByDao height={22} /></div>
       </div>
     </aside>
@@ -161,7 +161,7 @@ function ActivityPanel() {
     ...events.filter((e) => e.detail.includes(me.name) || e.detail.includes(auth.email)).slice(0, 4).map((e) => ({ id: e.id, at: e.at, icon: "bell", title: e.title, detail: e.detail, go: () => go("c.home") })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
   return (
-    <aside className="hidden w-[320px] shrink-0 flex-col p-6 2xl:flex 2xl:w-[360px] 2xl:p-8">
+    <aside className="hidden w-[300px] shrink-0 flex-col p-6 xl:flex 2xl:w-[360px] 2xl:p-8">
       <div className="flex items-center gap-2 text-[12px] font-medium text-white/55"><span className="size-1.5 rounded-full bg-[#30d158] shadow-[0_0_8px_#30d158]" />{t("Live on this account", "مباشر على هذا الحساب")}</div>
       <div className="mt-3 space-y-2">
         <AnimatePresence initial={false}>

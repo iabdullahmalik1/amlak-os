@@ -12,6 +12,8 @@ import { Portfolio, Wallet } from "./money";
 import { Account, Deals } from "./account";
 import { Onboarding, KycStatus } from "./onboarding";
 import { Chats, ChatScreen } from "./chats";
+import { Assistant } from "./assistant";
+import { Reels, Community } from "./social";
 
 /** The Amlak app's screens. Customers see these inside the phone; workspaces keep their own desktop screens. */
 export const APP_SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
@@ -37,4 +39,7 @@ export const APP_SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   "c.kyc": KycStatus,
   "c.chats": Chats,
   "c.chat": ChatScreen,
+  "c.assistant": Assistant,
+  "c.reels": Reels,
+  "c.community": Community,
 };

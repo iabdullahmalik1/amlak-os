@@ -1,4 +1,6 @@
 import * as React from "react";
+import { StoriesRow } from "./social";
+import { Orb } from "./assistant";
 import { motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
 import { useT } from "@/lib/i18n";
@@ -31,8 +33,10 @@ export function MemberHome() {
       <div className="flex items-center gap-3 px-5 pb-1 pt-2">
         <button type="button" onClick={() => go("c.profile")}><Avatar person={me} size={40} /></button>
         <div className="min-w-0 flex-1"><div className="text-[13px] text-muted">{h < 12 ? t("Good morning", "صباح الخير") : h < 18 ? t("Good afternoon", "مساء الخير") : t("Good evening", "مساء الخير")}</div><div className="truncate text-[20px] font-bold tracking-[-0.02em]">{me.name.split(" ")[0]}</div></div>
+        <button type="button" onClick={() => go("c.assistant")} aria-label="Amlak AI" className="grid size-10 place-items-center"><Orb size={30} /></button>
         <BarButton icon="message-circle" label="Messages" badge={msgs} onClick={() => go("c.chats")} />
       </div>
+      <StoriesRow />
 
       <div className="px-4 pt-3">
         {status === "approved" ? (

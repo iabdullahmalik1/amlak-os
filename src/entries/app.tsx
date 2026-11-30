@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 import { Toaster } from "sonner";
 import "../styles.css";
 import { startSync } from "@/os/store";
+import { startFeel } from "@/lib/feel";
 import { CustomerApp } from "@/app/entry";
 
 startSync();
+startFeel();
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <CustomerApp />

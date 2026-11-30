@@ -7,7 +7,7 @@ import { back, go, type Route } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { OrgLogo } from "@/ui/kit";
-import { Btn, CountUp, Dock, Ring, Screen, Segment, Slider, Steps, UaePassSheet } from "./ui";
+import { Btn, CountUp, Dock, Ring, Screen, Segment, Slider, Steps, UaePassSheet, AppEmpty } from "./ui";
 import { DealCard, Line, monthly, useMyCases } from "./common";
 
 /* --------------------------------- Hub ------------------------------------ */
@@ -248,7 +248,7 @@ export function Offers({ param }: { param?: string }) {
   const accept = useOS((s) => s.acceptOffer);
   const [pick, setPick] = React.useState<string | null>(null);
   const [sign, setSign] = React.useState(false);
-  if (!c?.finance) return <Screen title="" backTo="c.finance"><div /></Screen>;
+  if (!c?.finance) return <Screen title={t("Bank offers", "عروض البنوك")} backTo="c.finance"><AppEmpty icon="landmark" title={t("No offers yet", "لا عروض بعد")} text={t("Get pre-approved and banks send their offers here, side by side.", "احصل على موافقة مبدئية وستصلك العروض هنا")} action={t("Get pre-approved", "احصل على موافقة مبدئية")} onAction={() => go("c.preapprove")} /></Screen>;
   const f = c.finance;
   const offered = f.offers.filter((o) => o.status === "offered" || o.status === "accepted");
   const cost = (o: (typeof offered)[number]) => o.monthly * f.tenorYears * 12 + o.fee;

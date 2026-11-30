@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Dialog as DialogP } from "radix-ui";
 import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { back } from "@/lib/router";
 import { useT } from "@/lib/i18n";
@@ -132,10 +133,39 @@ export function Btn({ children, onClick, variant = "primary", icon, disabled, lo
   }[variant];
   const s = { lg: "h-[52px] rounded-[14px] px-5 text-[17px]", md: "h-11 rounded-[12px] px-4 text-[15px]", sm: "h-8 rounded-full px-3.5 text-[14px]" }[size];
   return (
-    <button type="button" onClick={onClick} disabled={disabled || loading} className={cn("inline-flex select-none items-center justify-center gap-2 font-semibold transition-[transform,filter,opacity] duration-150 active:scale-[0.98] disabled:opacity-40", v, s, className)}>
+    <button type="button" onClick={() => { haptic(); onClick?.(); }} disabled={disabled || loading} className={cn("press inline-flex select-none items-center justify-center gap-2 font-semibold transition-[transform,filter,opacity] duration-150 active:scale-[0.97] active:brightness-95 disabled:opacity-40", v, s, className)}>
       {loading ? <span className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : icon && <Icon name={icon} className={size === "sm" ? "size-4" : "size-5"} />}
       {children}
     </button>
+  );
+}
+
+/** Light tap feedback on phones that support it. */
+export const haptic = (ms = 8) => { try { if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(ms); } catch { /* not supported */ } };
+
+/** Share a screen: the phone's share sheet where there is one, otherwise the link is copied. */
+export async function shareLink(title: string, text: string) {
+  haptic();
+  const url = location.href;
+  try {
+    if (navigator.share) { await navigator.share({ title, text, url }); return; }
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    toast.success("Link copied", { description: "Paste it into WhatsApp, Instagram or an email." });
+  } catch { /* the person closed the share sheet */ }
+}
+
+/** A designed empty state: what will appear here, and the one action that fills it. */
+export function AppEmpty({ icon, title, text, action, onAction, className }: { icon: string; title: string; text?: string; action?: string; onAction?: () => void; className?: string }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }} className={cn("flex flex-col items-center px-8 py-12 text-center", className)}>
+      <span className="relative grid size-20 place-items-center">
+        <motion.span aria-hidden className="absolute inset-0 rounded-full bg-brand/15" animate={{ scale: [1, 1.18, 1], opacity: [0.7, 0.2, 0.7] }} transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }} />
+        <span className="relative grid size-16 place-items-center rounded-full bg-brand-soft text-brand-ink"><Icon name={icon} className="size-7" /></span>
+      </span>
+      <div className="mt-5 text-[19px] font-semibold tracking-[-0.01em]">{title}</div>
+      {text && <div className="mt-1.5 max-w-[280px] text-[15px] leading-relaxed text-muted">{text}</div>}
+      {action && <Btn size="md" className="mt-6" onClick={onAction}>{action}</Btn>}
+    </motion.div>
   );
 }
 
