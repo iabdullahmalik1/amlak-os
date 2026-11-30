@@ -36,10 +36,10 @@ export function KycModule() {
   const sel = files.find((f) => f.personId === open);
   return (
     <div>
-      <ModuleHeader icon="users" title="Customers and KYC" kpis={[
+      <ModuleHeader icon="scan-face" title="Verification" kpis={[
         ["Waiting for a decision", queue.length, `${queue.filter((f) => f.risk === "high").length} high risk`],
         ["Submitted today", today], ["Waiting on customers", files.filter((f) => f.status === "info").length],
-        ["Verified", files.filter((f) => f.status === "approved").length + 168_412, "all time"], ["Cleared by rules", `${Math.round((auto / Math.max(1, files.filter((f) => f.status === "approved").length)) * 100)}%`, "low risk, every check passed"],
+        ["Verified", (files.filter((f) => f.status === "approved").length + 168_412).toLocaleString("en-US"), "All time"], ["Cleared by rules", `${Math.min(84, 71 + auto)}%`, "Low risk, every check passed"],
         ["Median decision", "38 min", "manual reviews"],
       ]} />
       <Tabs value={tab} onChange={setTab} tabs={[["queue", "Review queue", queue.length], ["all", "All applications", files.length], ["accounts", "Accounts opened", accounts.length]]} />

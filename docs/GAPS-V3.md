@@ -43,5 +43,15 @@ Source: JD's review of v2 on 30 Nov 2026, read against Fasset Infinity (the refe
 4. Stakeholders: telco rebuilt on the research use cases; market maker terminal; partner tools.
 5. Checks across every view, push, copy to F:\Amlak OS, register.
 
-## 3. Email codes
+## 3. Status, 30 Nov 2026
+Steps 1 to 4 are built and pushed (commits 595f97e and 698ce79 onward).
+- Three entries: platform views at `/`, the Amlak app at `/app/`, the Amlak team console at `/team/`.
+- Team console modules: control centre, approvals, journeys, property portal, financing, tokenization (pipeline, asset wizard, minting, offers, register, rent distributions), funds (NAV approval, dealing, distributions), markets (live book, tape, quoting engine, halts and bands, customer fills, inventory, surveillance), verification, Amlak Care, accounts, payments and treasury, ledger, compliance, Sharia, reports (eight PDF reports from live data), integrations (53 providers in 11 groups, connect, test, keys, webhooks, call log), team and access.
+- One market engine prices the app and the desk; a marketable customer order fills against the liquidity provider's quote and settles in both views.
+- Telco workspace: Amlak in the e& app, rent on e& money with Smiles points, Open Gateway network checks with rules and billing, installations, move-in offers.
+- Pro lead chat uses the shared chats: a message from a property page creates the lead and appears in the agent's inbox live.
+
+Open: deploy the code service (below); partner workspaces other than telco, liquidity and Pro still use the v2 tools; Arabic copy for the team console.
+
+## 4. Email codes
 Sign-in codes go by email through a Google Apps Script web app, the same pattern as the data room. `ops/AmlakOS-OTP.gs` is ready to deploy from JD's Google account; its URL goes in `public/config.js`. Until it is deployed, the team console uses the data room service (same team list) and the Amlak app shows the code as an email notification on screen.
