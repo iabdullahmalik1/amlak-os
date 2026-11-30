@@ -15,10 +15,15 @@
 - Copy: titles and labels only. Numbers carry their unit. Badges are icons with a tooltip.
 
 ## Build order
-1. Foundations: fonts, tokens, i18n, phone stage, new shells. (status: in progress)
+1. Foundations: fonts, tokens, i18n, phone stage, new shells.
 2. Amlak app (phone): sign-in with UAE Pass, home per persona, search with map and filters, property page, viewing and offer, mortgage pre-approval wizard and tracker, deal room, rent and Ejari, owner wallet, invest marketplace and buy flow, trading, portfolio, wallet, profile.
 3. Amlak Pro: lead inbox with conversation, pipeline board, listing manager with quality score, listing wizard, viewings calendar, deals, performance.
 4. Bank workspace: pipeline with SLA, loan file (applicant, income, bureau, property, conditions, decision), offer letter.
 5. Developer: inventory grid, unit hold and booking, collections, escrow, broker channel.
 6. Console and supervisory views: restyle, remove explanatory copy, live visuals.
 7. Remaining partner workspaces: restyle and remove copy.
+
+## Status, 30 Nov 2026
+- Done: 1, 2, 3 (lead inbox and pipeline), 4 (queue, loan file, decision, offer letter), 5 (stack plan with hold and reserve), and the copy pass on 6 and 7 (header subtitles removed across every workspace).
+- Every role and every Amlak app screen loads without runtime errors in English and Arabic (smoke test across 35 roles).
+- Next: listing wizard with quality score and viewings calendar in Pro; collections and escrow releases for developers; live visuals in the console; Arabic for workspaces.
