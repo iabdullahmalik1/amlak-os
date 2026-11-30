@@ -1,0 +1,277 @@
+/*
+  Amlak OS: design direction
+  ---------------------------------------------------------------------------
+  Type:     Apple system sans (SF Pro Display and Text) first, Inter as the web fallback.
+            One family; tabular figures for every amount and count.
+  Colour:   Amlak Green #0C653A carries the brand, Amlak Gold #DFC42B is the single accent,
+            deep green #001E20 for the presenter frame and dark surfaces. Neutrals follow the
+            Apple grey ramp, tinted a touch toward green so the brand sits naturally on it.
+  Shape:    10px controls, 16px cards, 22px panels, pill primary buttons. Concentric radii.
+  Depth:    Surface tiers first (background, card, raised), then three soft shadows.
+  Material: Translucent bars with backdrop blur, as on iOS and macOS.
+  Motion:   Material 3 easing tokens. State 150ms, enter 250ms, panels 400ms.
+  Living:   One aurora band behind the splash and the hero cards, tinted green and gold.
+*/
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+
+  /* brand */
+  --amlak-green: #0c653a;
+  --amlak-logo: #005a50;
+  --amlak-deep: #001e20;
+  --amlak-gold: #dfc42b;
+  --amlak-lime: #d8cc20;
+  --amlak-yellow: #fde428;
+
+  --brand: #0c653a;
+  --brand-hover: #0a5530;
+  --brand-fg: #ffffff;
+  --brand-soft: #e7f0eb;
+  --brand-ink: #0c653a;
+  --gold: #c7a90f;
+  --gold-soft: #f7f3cf;
+  --gold-ink: #7a6608;
+
+  /* Apple grey ramp, leaning green */
+  --gray-1: #fbfbfc;
+  --gray-2: #f5f5f7;
+  --gray-3: #efeff2;
+  --gray-4: #e8e8ed;
+  --gray-5: #dedee3;
+  --gray-6: #d2d2d7;
+  --gray-7: #c7c7cc;
+  --gray-8: #aeaeb2;
+  --gray-9: #8e8e93;
+  --gray-10: #76767c;
+  --gray-11: #6e6e73;
+  --gray-12: #1d1d1f;
+
+  --background: #f5f5f7;
+  --foreground: #1d1d1f;
+  --surface: #ffffff;
+  --surface-2: #fafafb;
+  --surface-3: #f2f2f5;
+  --muted: #6e6e73;
+  --subtle: #8e8e93;
+  --border: rgb(0 0 0 / 0.08);
+  --border-strong: rgb(0 0 0 / 0.14);
+  --ring: #0c653a;
+
+  --success: #1f8a4c;
+  --success-soft: #e4f4ea;
+  --warning: #b26a00;
+  --warning-soft: #fff2db;
+  --danger: #d1343b;
+  --danger-soft: #fde8e8;
+  --info: #0a6ad6;
+  --info-soft: #e5f0fd;
+
+  --chart-1: #0c653a;
+  --chart-2: #dfc42b;
+  --chart-3: #3a8f6a;
+  --chart-4: #7fb89a;
+  --chart-5: #005a50;
+  --chart-6: #b9a224;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.03);
+  --shadow-2: 0 10px 30px -12px rgb(0 30 32 / 0.18), 0 2px 6px -2px rgb(0 30 32 / 0.06);
+  --shadow-3: 0 30px 80px -20px rgb(0 30 32 / 0.35), 0 10px 24px -10px rgb(0 30 32 / 0.15);
+
+  --bar: rgb(255 255 255 / 0.86);
+  --tabbar: rgb(255 255 255 / 0.95);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  color-scheme: light;
+}
+
+.dark {
+  --brand: #2fa36b;
+  --brand-hover: #3bb57a;
+  --brand-fg: #00140c;
+  --brand-soft: #0f2a1e;
+  --brand-ink: #5cc994;
+  --gold: #e2c93a;
+  --gold-soft: #2b260a;
+  --gold-ink: #ead567;
+
+  --gray-1: #0b0f0e;
+  --gray-2: #111615;
+  --gray-3: #161c1b;
+  --gray-4: #1c2321;
+  --gray-5: #232b29;
+  --gray-6: #2c3533;
+  --gray-7: #39433f;
+  --gray-8: #4f5a56;
+  --gray-9: #6d7874;
+  --gray-10: #86908c;
+  --gray-11: #a3ada9;
+  --gray-12: #f2f4f3;
+
+  --background: #070b0a;
+  --foreground: #f2f4f3;
+  --surface: #101615;
+  --surface-2: #141b19;
+  --surface-3: #1a2220;
+  --muted: #a3ada9;
+  --subtle: #7c8783;
+  --border: rgb(255 255 255 / 0.08);
+  --border-strong: rgb(255 255 255 / 0.14);
+  --ring: #5cc994;
+
+  --success: #46c27e;
+  --success-soft: #0f2a1c;
+  --warning: #f0b14a;
+  --warning-soft: #2d220c;
+  --danger: #ff6b6f;
+  --danger-soft: #341516;
+  --info: #6aa8ff;
+  --info-soft: #11223a;
+
+  --chart-1: #2fa36b;
+  --chart-2: #e2c93a;
+  --chart-3: #5cc994;
+  --chart-4: #9fd9bb;
+  --chart-5: #1b7f73;
+  --chart-6: #c9b445;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-2: 0 12px 30px -12px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 30px 80px -16px rgb(0 0 0 / 0.85);
+  --bar: rgb(16 22 21 / 0.88);
+  --tabbar: rgb(16 22 21 / 0.96);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-ink: var(--gold-ink);
+  --color-deep: var(--amlak-deep);
+  --color-amlak: var(--amlak-green);
+  --color-amlak-gold: var(--amlak-gold);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-gray-1: var(--gray-1);
+  --color-gray-2: var(--gray-2);
+  --color-gray-3: var(--gray-3);
+  --color-gray-4: var(--gray-4);
+  --color-gray-5: var(--gray-5);
+  --color-gray-6: var(--gray-6);
+  --color-gray-8: var(--gray-8);
+  --color-gray-9: var(--gray-9);
+  --color-gray-11: var(--gray-11);
+  --color-gray-12: var(--gray-12);
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+  --animate-enter: enter 260ms var(--ease-decel) both;
+  --animate-fade: fade 220ms var(--ease-standard) both;
+  --animate-rise: rise 420ms var(--ease-decel) both;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font-ui);
+    background: var(--amlak-deep);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01", "cv11";
+    touch-action: manipulation;
+  }
+  h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.022em; }
+  p { text-wrap: pretty; }
+  button, [role="button"], a { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+  ::selection { background: color-mix(in oklab, var(--amlak-gold) 45%, transparent); }
+  img { max-width: 100%; }
+  /* A grid without explicit columns gets one shrinkable column, so long text never pushes it wider than the screen. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--gray-6) transparent; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .glass { background: var(--bar); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+  .glass-strong { background: var(--tabbar); }
+  .hairline { box-shadow: inset 0 0 0 1px var(--border); }
+  .text-balance { text-wrap: balance; }
+  .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
+}
+
+/* Living background: one aurora band, tinted to Amlak green and gold. */
+.aurora { position: absolute; inset: -20%; pointer-events: none; opacity: 0.55; filter: blur(40px);
+  background:
+    radial-gradient(40% 35% at 20% 30%, color-mix(in oklab, var(--amlak-green) 70%, transparent), transparent 70%),
+    radial-gradient(35% 30% at 75% 25%, color-mix(in oklab, var(--amlak-gold) 45%, transparent), transparent 70%),
+    radial-gradient(45% 40% at 60% 80%, color-mix(in oklab, var(--amlak-logo) 70%, transparent), transparent 70%);
+  animation: aurora 26s var(--ease-standard) infinite alternate; }
+@keyframes aurora {
+  0% { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3%, 2%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(-2%, 4%, 0) rotate(-6deg) scale(1.02); }
+}
+.grid-fade { position: absolute; inset: 0; pointer-events: none;
+  background-size: 44px 44px;
+  background-image: linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 15%, transparent 70%); }
+
+@keyframes enter { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+@keyframes ping-soft { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes dash { to { stroke-dashoffset: -24; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-left { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes beam { to { offset-distance: 100%; } }
+
+.skeleton { background: linear-gradient(90deg, var(--gray-3) 0, var(--gray-4) 40px, var(--gray-3) 80px); background-size: 800px 100%; animation: shimmer 1.4s linear infinite; border-radius: 8px; }
+.ping-soft { animation: ping-soft 1.6s var(--ease-standard) infinite; }
+.flow-dash { stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
+
+/* Presenter frame */
+.presenter-canvas { background:
+  radial-gradient(1200px 500px at 10% -10%, rgb(12 101 58 / 0.35), transparent 60%),
+  radial-gradient(900px 400px at 100% 0%, rgb(223 196 43 / 0.10), transparent 60%),
+  #001416; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .aurora { animation: none; }
+}
