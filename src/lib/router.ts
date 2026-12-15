@@ -47,9 +47,11 @@ function fromPath(path: string): { screen: string; param?: string } {
   if (!segs.length) return { screen: "" };
   // Internal ids still work (old links, platform views): #/c.home, #/p.leads/l01
   if (segs[0].includes(".")) return { screen: segs[0], param: segs.length > 1 ? decodeURIComponent(segs.slice(1).join("/")) : undefined };
-  for (const [id, pat] of PATHS) {
+  // Exact matches first, so "os/integrations" is the integrations page rather than "os" with a parameter.
+  const exact = PATHS.filter(([, pat]) => pat.split("/").length === segs.length);
+  const loose = PATHS.filter(([, pat]) => pat.split("/").length + 1 === segs.length && !pat.includes(":id"));
+  for (const [id, pat] of [...exact, ...loose]) {
     const ps = pat.split("/");
-    if (ps.length !== segs.length && !(ps.length + 1 === segs.length && !pat.includes(":id"))) continue;
     let ok = true; let param: string | undefined;
     for (let i = 0; i < ps.length; i++) {
       if (ps[i] === ":id") param = decodeURIComponent(segs[i]);

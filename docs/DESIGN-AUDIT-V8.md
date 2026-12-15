@@ -131,25 +131,28 @@ Priority: P1 blocks a persona or breaks a guardrail; P2 hurts comprehension or t
 | # | Page | Finding | Questions | Priority | Fix |
 |---|---|---|---|---|---|
 | C1 | Control centre | Greeting and KPI strip ahead of the queue | P1 | P2 | Phase C: queue first, KPIs with comparison |
-| C2 | Investment Products | Page still says Funds | W4 | P2 | Rename to Vaults (Phase C) |
-| C3 | Integrations | Logo grid without last activity, test or owner | G1 | P1 | Phase C: four-job integration directory |
-| C4 | CRM | Overview tab of charts before the pipeline; no record preview from the board | G2, P2 | P1 | Phase C: pipeline board with side preview |
-| C5 | Verification, Customers | Decision buttons in the row with no evidence beside them | P2 | P1 | Phase C: side sheet with documents, checks and decision |
+| C2 | Investment Products | Page still says Funds | W4 | P2 | Done: Property Vaults |
+| C3 | Integrations | Directory already searches, groups, tests and manages; cards lacked last activity and degraded providers had no banner | G1 | P2 | Done: last call on every card, attention banner with Open and test |
+| C4 | CRM | Opened on charts before the pipeline; a card left the board for the contact page | G2, P2 | P1 | Done: opens on the pipeline; a card opens a side preview with stage, tasks, history, call and message |
+| C5 | Verification | Rows already open a drawer with evidence and decision | P2 | P3 | Kept |
+| C8 | Navigation | Paths such as os/integrations, portal/listings and tokenization/assets resolved to the venture overview, so many sidebar links opened the wrong page | S5 | P1 | Done: exact paths match first; every sidebar item in all eight spaces checked by a click test |
 | C6 | Every page | No bulk actions; shortcuts not shown | P3, P5 | P3 | Phase C |
-| C7 | Sidebar | DAO Proptech credit is small and grey | B2 | P2 | Clear lockup in the sidebar footer |
+| C7 | Sidebar | DAO Proptech credit is small and grey | B2 | P2 | Done: Built by lockup at a readable size in every footer |
 
 ### Website
 
 | # | Section | Finding | Priority | Fix |
 |---|---|---|---|---|
-| W1 | Footer | "Powered by" credit is small at the end of a line | P2 | Phase D: credit block with the full DAO Proptech Consultants lockup |
+| W1 | Footer | "Powered by" credit is small at the end of a line | P2 | Done: Built by with the full lockup, never below 24 px |
 | W2 | Ventures | Card copy is good; cards need product icons in each chip | P3 | Phase D |
 | W3 | Journey | Phone cards are drawn; the app screens behind them should match v8 | P3 | Phase D, after the app |
+
+Status of the app findings: A1 to A5 and A7 to A11 are done in v8; A6 is done for Property Share (no map button there); A12 is kept.
 
 ## 5. Phases
 
 1. Research and this audit (done).
-2. App: foundation pieces, Home, listing card, Property Share explainer, Explore, Wallet, My home, Portfolio, Account and credit.
-3. Console: control centre queue, verification side sheet, CRM board with preview, integrations directory, Vaults naming, credit.
-4. Website: footer credit, venture chips, journey screens refreshed.
+2. App (done): foundation pieces, Home, listing card, Property Share explainer, Explore, Wallet, My home, Portfolio, Account and credit.
+3. Console (done in part): CRM board with preview, integrations banner and last activity, Vaults naming, credit, navigation fix. Next: control centre queue redesign, bulk actions, shortcuts in tooltips.
+4. Website (done in part): footer credit. Next: venture chips with icons, journey screens refreshed to v8.
 5. Verification as each persona, on phone and desktop, against this list.

@@ -72,7 +72,7 @@ export function Crm({ param }: { param?: string }) {
 }
 
 function CrmHome() {
-  const [tab, setTab] = useTab<Tab>("overview");
+  const [tab, setTab] = useTab<Tab>("pipeline");
   const deals = useCrm((s) => s.deals);
   const tasks = useCrm((s) => s.tasks);
   const leads = useOS((s) => s.leads);
@@ -94,7 +94,7 @@ function CrmHome() {
           <Button icon="user-plus" onClick={() => setCreate("contact")}>New contact</Button>
         </>}
         kpis={[["Open pipeline", aedK(open.reduce((a, d) => a + d.value, 0)), `${open.length} deals`], ["Weighted", aedK(weighted), "by stage probability"], ["Won this month", aedK(wonMonth)], ["Tasks due", due, "today and overdue"], ["Speed to lead", `${median} min`, "median first reply"], ["Contacts", customers.length]]} />
-      <Tabs value={tab} onChange={setTab} tabs={[["overview", "Overview"], ["contacts", "Contacts", customers.length], ["pipeline", "Pipeline", open.length], ["tasks", "Tasks", due], ["segments", "Segments"], ["automation", "Routing and rules"]]} />
+      <Tabs value={tab} onChange={setTab} tabs={[["pipeline", "Pipeline", open.length], ["contacts", "Contacts", customers.length], ["tasks", "Tasks", due], ["segments", "Segments"], ["automation", "Routing and rules"], ["overview", "Reports"]]} />
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
           {tab === "overview" && <Overview />}
@@ -323,6 +323,7 @@ function Pipeline() {
   const [biz, setBiz] = React.useState<"all" | Business>("all");
   const [over, setOver] = React.useState<DealStage | null>(null);
   const [drag, setDrag] = React.useState<string | null>(null);
+  const [peek, setPeek] = React.useState<string | null>(null);
   const shown = deals.filter((d) => biz === "all" || d.business === biz);
   const cols = [...OPEN_STAGES, DEAL_STAGES.find((s) => s.key === "won")!];
   const drop = (stage: DealStage) => {
@@ -335,7 +336,7 @@ function Pipeline() {
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {(["all", "portal", "financing", "tokenization", "investment"] as const).map((b) => <button key={b} type="button" onClick={() => setBiz(b)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors", biz === b ? "bg-foreground text-background" : "bg-surface-3 text-muted hover:text-foreground")}>{b !== "all" && <Icon name={BIZ[b][1]} className="size-3.5" />}{b === "all" ? "All ventures" : BIZ[b][0]}</button>)}
-        <span className="ms-auto text-[12.5px] text-muted">Drag a card to move it. Portal deals update the agent's lead too.</span>
+        <span className="ms-auto text-[12.5px] text-muted">Open a card to preview it, or drag it to another stage. Portal deals update the agent's lead too.</span>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-3 scrollbar-thin">
         {cols.map((c) => {
@@ -350,18 +351,59 @@ function Pipeline() {
                 <span className="ms-auto text-[12px] tabular text-muted">{aedK(list.reduce((a, d) => a + d.value, 0))}</span>
               </div>
               <div className="min-h-[120px] flex-1 space-y-2 overflow-y-auto px-2.5 pb-3 scrollbar-none" style={{ maxHeight: "calc(100vh - 360px)" }}>
-                {list.map((d) => <DealCard key={d.id} d={d} person={people.find((p) => p.id === d.personId)} dragging={drag === d.id} onDrag={setDrag} />)}
+                {list.map((d) => <DealCard key={d.id} d={d} person={people.find((p) => p.id === d.personId)} dragging={drag === d.id} onDrag={setDrag} onPeek={setPeek} />)}
                 {!list.length && <div className="grid h-24 place-items-center rounded-[12px] border border-dashed border-[var(--border-strong)] text-[12px] text-subtle">Drop here</div>}
               </div>
             </div>
           );
         })}
       </div>
+      <DealPeek id={peek} onClose={() => setPeek(null)} />
     </div>
   );
 }
 
-function DealCard({ d, person, dragging, onDrag }: { d: Deal; person?: Person; dragging: boolean; onDrag: (id: string | null) => void }) {
+/** A deal opened from the board: who, where it stands, what is due, what happened, and the next move, without leaving the board. */
+function DealPeek({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const d = useCrm((s) => s.deals.find((x) => x.id === id));
+  const allTasks = useCrm((s) => s.tasks);
+  const allActs = useCrm((s) => s.activities);
+  const tasks = React.useMemo(() => allTasks.filter((x) => x.personId === d?.personId && !x.done).slice(0, 3), [allTasks, d?.personId]);
+  const acts = React.useMemo(() => allActs.filter((x) => x.personId === d?.personId).slice(0, 4), [allActs, d?.personId]);
+  const move = useCrm((s) => s.moveDeal);
+  const person = useOS((s) => s.people.find((p) => p.id === d?.personId));
+  if (!d) return <Drawer open={false} onOpenChange={onClose} title=""><div /></Drawer>;
+  const stage = DEAL_STAGES.find((x) => x.key === d.stage);
+  const days = Math.floor((Date.now() - +new Date(d.updatedAt)) / 864e5);
+  return (
+    <Drawer open onOpenChange={(o) => !o && onClose()} title={d.title} sub={`${BIZ[d.business][0]} · ${aedK(d.value)} · ${stage?.label}`}
+      footer={<div className="flex gap-2"><Button variant="ghost" onClick={onClose}>Close</Button><span className="flex-1" /><Button variant="outline" icon="user" onClick={() => { onClose(); go("o.crm", d.personId); }}>Open contact</Button></div>}>
+      <div className="space-y-5">
+        <div className="flex items-center gap-3 rounded-[14px] bg-surface-2 p-3">
+          <Avatar person={person} size={44} />
+          <div className="min-w-0 flex-1"><div className="font-semibold">{person?.name}</div><div className="truncate text-[12.5px] text-muted">{person?.email}</div></div>
+          <button type="button" onClick={() => toast("Calling from the console", { description: person?.name })} aria-label="Call" className="grid size-9 place-items-center rounded-full bg-surface-3 hover:bg-surface"><Icon name="phone" className="size-4" /></button>
+          <button type="button" onClick={() => { onClose(); go("o.care"); }} aria-label="Message" className="grid size-9 place-items-center rounded-full bg-surface-3 hover:bg-surface"><Icon name="message-circle" className="size-4" /></button>
+        </div>
+        <div>
+          <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Stage</div>
+          <div className="flex flex-wrap gap-1.5">{DEAL_STAGES.map((x) => <button key={x.key} type="button" onClick={() => { if (x.key !== d.stage) { move(d.id, x.key); sound(x.key === "won" ? "coin" : "tick"); } }} className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors", x.key === d.stage ? "bg-foreground text-background" : "bg-surface-3 text-muted hover:text-foreground")}>{x.label}</button>)}</div>
+          <div className="mt-2 text-[12.5px] text-muted">{days === 0 ? "Updated today" : `Updated ${days} days ago`}{days >= 14 && d.stage !== "won" ? ", stalled" : ""} · {Math.round((stage?.p ?? 0) * 100)}% likely to close</div>
+        </div>
+        <div>
+          <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Next tasks</div>
+          {tasks.length ? <div className="space-y-1.5">{tasks.map((x) => <div key={x.id} className="flex items-center gap-2.5 rounded-[12px] bg-surface-2 px-3 py-2 text-[13px]"><Icon name={KIND_ICON[x.kind]} className="size-4 text-brand-ink" /><span className="flex-1">{x.title}</span><span className="text-[12px] text-muted">{new Date(x.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></div>)}</div> : <div className="text-[13px] text-muted">No open tasks.</div>}
+        </div>
+        <div>
+          <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Recent</div>
+          {acts.length ? <ol className="space-y-2.5 border-s border-[var(--border)] ps-4">{acts.map((a) => <li key={a.id} className="relative text-[13px]"><span className="absolute -start-[21px] top-1 grid size-2.5 place-items-center rounded-full bg-brand" /><div className="font-medium">{a.text}</div><div className="text-[12px] text-muted">{new Date(a.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {a.kind}</div></li>)}</ol> : <div className="text-[13px] text-muted">Nothing logged yet.</div>}
+        </div>
+      </div>
+    </Drawer>
+  );
+}
+
+function DealCard({ d, person, dragging, onDrag, onPeek }: { d: Deal; person?: Person; dragging: boolean; onDrag: (id: string | null) => void; onPeek: (id: string) => void }) {
   const move = useCrm((s) => s.moveDeal);
   const days = Math.floor((Date.now() - +new Date(d.updatedAt)) / 864e5);
   const stalled = days >= 14 && d.stage !== "won";
@@ -369,7 +411,7 @@ function DealCard({ d, person, dragging, onDrag }: { d: Deal; person?: Person; d
     <div draggable onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; onDrag(d.id); }} onDragEnd={() => onDrag(null)}
       className={cn("group cursor-grab rounded-[12px] border border-[var(--border)] bg-surface p-3 shadow-1 transition-[opacity,transform] active:cursor-grabbing", dragging && "rotate-1 opacity-50")}>
       <div className="flex items-start gap-2">
-        <button type="button" onClick={() => go("o.crm", d.personId)} className="min-w-0 flex-1 text-start"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{d.title}</span></button>
+        <button type="button" onClick={() => onPeek(d.id)} className="min-w-0 flex-1 text-start"><span className="line-clamp-2 text-[13px] font-semibold leading-snug">{d.title}</span></button>
         <Icon name="grip-vertical" className="size-4 shrink-0 text-subtle opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
       <div className="mt-2 text-[16px] font-semibold tabular tracking-[-0.02em]">{aedK(d.value)}</div>

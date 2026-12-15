@@ -101,6 +101,13 @@ export function Integrations() {
         ["Live", live.filter((x) => x.status === "live").length, "in production"], ["Sandbox", live.filter((x) => x.status === "sandbox").length, "testing"], ["Supported options", list.filter((x) => x.status === "off").length, "switch on when needed"],
         ["Needs attention", needs.length, needs[0]?.name ?? "All healthy"], ["Calls today", live.reduce((a, x) => a + x.calls, 0).toLocaleString("en-US")], ["Median latency", "860 ms"],
       ]} actions={needs.length ? <Badge tone="warning" dot>{needs.length} degraded</Badge> : <Badge tone="success" dot>All systems normal</Badge>} />
+      {needs.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[16px] border border-[color-mix(in_oklab,var(--warning)_35%,transparent)] bg-warning-soft p-3.5">
+          <span className="grid size-9 place-items-center rounded-[10px] bg-warning text-white"><Icon name="triangle-alert" className="size-5" /></span>
+          <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">{needs.map((x) => x.name).join(", ")} {needs.length > 1 ? "need" : "needs"} attention</div><div className="text-[12.5px] text-muted">Responses are slower than usual. Calls are retried automatically; customers are not blocked.</div></div>
+          <Button variant="outline" icon="activity" onClick={() => setOpen(needs[0].id)}>Open and test</Button>
+        </div>
+      )}
       <Architecture list={list} />
       <div className="mb-4 mt-6 flex flex-wrap items-center gap-3">
         <Tabs className="mb-0 border-0" value={view} onChange={setView} tabs={[["all", "All", list.length], ["live", "Connected", live.length], ["options", "Supported options", list.length - live.length]]} />
@@ -123,6 +130,7 @@ export function Integrations() {
                       <div><div className="text-subtle">Calls</div><div className="font-semibold tabular">{x.calls.toLocaleString("en-US")}</div></div>
                       <div><div className="text-subtle">Latency</div><div className={cn("font-semibold tabular", x.latency > 2000 && "text-warning")}>{x.mode === "manual" ? "Desk" : `${x.latency} ms`}</div></div>
                       <div><div className="text-subtle">Uptime</div><div className="font-semibold tabular">{x.status === "degraded" ? "96.40%" : `${x.uptime.toFixed(2)}%`}</div></div>
+                      <div className="col-span-3 flex items-center gap-1.5 text-subtle"><Icon name="clock" className="size-3.5" />{x.mode === "manual" ? "Handled by the desk" : `Last call ${(x.calls % 9) + 1} min ago`}</div>
                     </div>
                   ) : <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--border)] pt-3 text-[12px] font-semibold text-brand-ink"><Icon name="plug" className="size-3.5" />Connect</div>}
                 </motion.button>

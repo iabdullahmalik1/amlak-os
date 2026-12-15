@@ -36,8 +36,8 @@ export function ConsoleHome() {
   const bizTiles: { b: Business; k: string; v: string; sub: string; series: number[]; fee: number }[] = [
     { b: "portal", k: "Live listings", v: num(last(SERIES.listings)), sub: `${num(last(SERIES.agencies))} agencies · ${compact(last(SERIES.leads))} leads a month`, series: SERIES.listings, fee: last(fees.portal) },
     { b: "financing", k: "Financing arranged, month", v: `AED ${last(SERIES.financing)}M`, sub: "4 partner banks · 3 pools", series: SERIES.financing, fee: last(fees.financing) },
-    { b: "tokenization", k: "Tokenized, month", v: `AED ${last(SERIES.tokenized)}M`, sub: `${num(last(SERIES.investors))} investors · 13 properties`, series: SERIES.tokenized, fee: last(fees.tokenization) },
-    { b: "investment", k: "Assets in funds", v: `AED ${last(SERIES.aum)}M`, sub: "3 funds · Apex administered", series: SERIES.aum, fee: last(fees.investment) },
+    { b: "tokenization", k: "Property Share issued, month", v: `AED ${last(SERIES.tokenized)}M`, sub: `${num(last(SERIES.investors))} investors · 13 properties`, series: SERIES.tokenized, fee: last(fees.tokenization) },
+    { b: "investment", k: "Assets in Property Vaults", v: `AED ${last(SERIES.aum)}M`, sub: "3 vaults · Apex administered", series: SERIES.aum, fee: last(fees.investment) },
     { b: "liquidity", k: "Resale volume, month", v: `AED ${last(SERIES.resale)}M`, sub: "4 tokens trading · Al Mal Capital quoting", series: SERIES.resale, fee: last(fees.liquidity) },
     { b: "os", k: "Partners connected", v: String(orgs.filter((o) => o.connected === "live").length), sub: `${connectors.filter((c) => c.status === "live").length} of ${connectors.length} connections healthy`, series: SERIES.verified, fee: last(fees.os) },
   ];
@@ -52,7 +52,7 @@ export function ConsoleHome() {
         <Stat label="Registered users" value={compact(last(SERIES.users))} icon="users" trend={growth(SERIES.users)} sub="month on month" />
         <Stat label="Verified with UAE Pass or passport" value={compact(last(SERIES.verified))} icon="badge-check" tone="success" trend={growth(SERIES.verified)} />
         <Stat label="Journeys in progress" value={num(active.length + 1840)} icon="route" tone="info" sub={`${tasks.length} need you`} />
-        <Stat label="Fees this month" value={`AED ${feeTotal.toFixed(2)}M`} icon="receipt" tone="gold" trend={8.6} sub="across six companies" />
+        <Stat label="Fees this month" value={`AED ${feeTotal.toFixed(2)}M`} icon="receipt" tone="gold" trend={8.6} sub="across six ventures" />
           </>
   );
   const KPIS: Record<string, React.ReactNode> = {
@@ -479,7 +479,7 @@ export function InvestmentOps() {
           <div className="divide-y divide-[var(--border)]">{orders.map((o) => <div key={o.id} className="flex items-center gap-3 px-5 py-2.5"><Avatar person={people.find((p) => p.id === o.personId)} size={28} /><span className="min-w-0 flex-1 text-[14px]"><b>{people.find((p) => p.id === o.personId)?.name}</b> <span className="text-muted">· {funds.find((f) => f.id === o.assetId)?.short}</span></span><span className="font-semibold tabular">{aed(o.amount, { compact: true })}</span><Badge tone={o.status === "settled" ? "success" : "warning"}>{o.status === "settled" ? "Allotted" : "Pending"}</Badge></div>)}</div>
         </Card>
       </div>
-      <Section title="Funds">
+      <Section title="Property Vaults">
         <div className="grid gap-4 md:grid-cols-3">
           {funds.map((f) => <Card key={f.id} className="p-5" onClick={() => go("c.fund", f.id)}><div className="text-[15px] font-semibold">{f.name}</div><div className="mt-2 flex items-baseline gap-2"><span className="text-[26px] font-bold tabular">AED {f.nav.toFixed(2)}</span><span className="text-[13px] font-semibold text-success">+{pct(f.ytd)} this year</span></div><Sparkline data={f.history} height={50} className="mt-2" /><KV className="mt-2" rows={[["Income", pct(f.distYield)], ["Fees", `${f.mgmtFee}%${f.perfFee ? ` + ${f.perfFee}% over ${f.hurdle}%` : ""}`], ["Open to", f.eligibility]]} /></Card>)}
         </div>

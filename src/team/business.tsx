@@ -310,7 +310,7 @@ export function FundsDesk() {
   const pending = orders.filter((o) => o.status === "pending" || o.status === "open");
   return (
     <div>
-      <ModuleHeader icon="chart-pie" title="Funds" kpis={[
+      <ModuleHeader icon="layers" title="Property Vaults" kpis={[
         ["Assets under management", aedK(aum), `${funds.length} funds`], ["Dealing today", pending.length, aedK(pending.reduce((a, o) => a + o.amount, 0))],
         ["Unit holders", (funds.reduce((a, f) => a + Math.round(f.units / 900), 0)).toLocaleString("en-US"), "Across all funds"], ["Year to date", `${(funds.reduce((a, f) => a + f.ytd, 0) / Math.max(1, funds.length)).toFixed(1)}%`, "Average total return"],
         ["Administrator", "Apex Group", "NAV and transfer agency"], ["Next NAV", "Tomorrow, 16:00", "Daily dealing funds"],

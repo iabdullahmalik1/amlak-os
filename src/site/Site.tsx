@@ -185,7 +185,7 @@ function Footer() {
           <span>© {new Date().getFullYear()} Amlak Finance PJSC · Dubai, United Arab Emirates</span>
           <a href="https://www.amlakfinance.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-white">amlakfinance.com<Icon name="external-link" className="size-3.5" /></a>
           <button type="button" onClick={() => (window.__lenis ? window.__lenis.scrollTo(0) : scrollTo({ top: 0, behavior: "smooth" }))} className="inline-flex items-center gap-1 hover:text-white md:ms-auto">Back to top<Icon name="arrow-up" className="size-3.5" /></button>
-          <PoweredByDao height={20} />
+          <PoweredByDao height={34} />
         </div>
       </div>
     </footer>

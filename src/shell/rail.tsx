@@ -81,7 +81,7 @@ export function Rail({ nav, role, product, sub, collapsed = false, onToggle, onA
         </div>
       )}
       <div className={cn("flex items-center gap-2 border-t border-night-line px-4 py-3", collapsed && "justify-center px-0")}>
-        {!collapsed && <PoweredByDao height={15} className="opacity-80" />}
+        {!collapsed && <PoweredByDao height={26} />}
         {onToggle && <button type="button" onClick={onToggle} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} className="ms-auto grid size-7 place-items-center rounded-full text-night-muted hover:bg-white/10 hover:text-white"><Icon name="panel-left" className="size-4" /></button>}
       </div>
     </nav>

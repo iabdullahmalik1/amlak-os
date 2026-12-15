@@ -35,12 +35,14 @@ export function AmlakLockup({ product = "Amlak OS", tone = "dark", size = 34, su
 }
 
 /** "Powered by DAO Proptech" with the DAO Proptech logo. */
-export function PoweredByDao({ tone = "light", className, height = 22 }: { tone?: "light" | "dark"; className?: string; height?: number }) {
+export function PoweredByDao({ tone = "light", className, height = 30 }: { tone?: "light" | "dark"; className?: string; height?: number }) {
+  // The lockup has three lines of type, so it is never drawn below 24px tall: smaller than that it cannot be read.
+  const h = Math.max(24, height);
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <span className={cn("text-[11px] font-semibold uppercase tracking-[0.08em]", tone === "light" ? "text-white/55" : "text-subtle")}>Powered by</span>
-      <img src={asset(tone === "light" ? "brand/dao-logo-w.png" : "brand/dao-logo.png")} alt="DAO Proptech" style={{ height }} className="w-auto" />
-    </span>
+    <a href="https://daoproptech.com" target="_blank" rel="noreferrer" aria-label="Built by DAO Proptech Consultants" className={cn("inline-flex items-center gap-2.5", className)}>
+      <span className={cn("text-[11px] font-semibold uppercase tracking-[0.1em]", tone === "light" ? "text-white/60" : "text-subtle")}>Built by</span>
+      <img src={asset(tone === "light" ? "brand/dao-logo-w.png" : "brand/dao-logo.png")} alt="DAO Proptech Consultants" style={{ height: h }} className="w-auto" />
+    </a>
   );
 }
 
