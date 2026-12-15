@@ -135,7 +135,7 @@ export function NoteBanners() {
   const [queue, setQueue] = React.useState<Note[]>([]);
   React.useEffect(() => {
     // Only what happens while the app is open becomes a banner; everything older waits in the list.
-    const fresh = notes.filter((n) => !seen.current.has(n.id) && Date.parse(n.at) > since.current - 1500);
+    const fresh = notes.filter((n) => !seen.current.has(n.id) && Date.parse(n.at) > since.current + 2500);
     notes.forEach((n) => seen.current.add(n.id));
         // A message in the chat that is open needs no banner.
     const shown = fresh.filter((n) => !(n.kind === "message" && route.screen === "c.chat" && route.param === n.link[1]));

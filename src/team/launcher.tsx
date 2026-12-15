@@ -375,8 +375,15 @@ export function MembershipAdmin(_: ScreenProps) {
             </div>
           </Panel>
           <Panel title="How members earn points">
-            <Pairs rows={[["Finish verification", "250 points"], ["Book and attend a viewing", "100 points"], ["First Property Share purchase", "500 points"], ["Each AED 1,000 held for a year", "50 points"], ["A reel or guide others save", "10 points each, up to 200 a month"], ["Refer a friend who verifies", "300 points"]]} />
+            <Pairs rows={[["Finish verification", "250 points"], ["View ten listings", "50 points"], ["Book and attend a viewing", "100 points"], ["First Property Share purchase", "500 points"], ["Each AED 1,000 held for a year", "50 points"], ["A reel or guide others save", "10 points each, up to 200 a month"], ["Refer a friend who verifies", "300 points"]]} />
             <p className="mt-3 text-[12.5px] leading-relaxed text-muted">Points unlock tiers and partner perks. They have no cash value and cannot be sold.</p>
+          </Panel>
+          <Panel title="Privileges by role" className="lg:col-span-2" pad={false}>
+            <div className="grid divide-y divide-[var(--border)] md:grid-cols-4 md:divide-x md:divide-y-0">
+              {[["handshake", "Brokers", "Verified badge on every listing, priority listing review, lead credits for reels people save"], ["hard-hat", "Developers", "Featured launch slots, a launch lounge for Gold members, buyer demand by community"], ["chart-pie", "Investors", "Early access to Property Share offers, lower resale fees at higher tiers"], ["landmark", "Funds and family offices", "Private offers, a named desk contact and quarterly reporting"]].map(([i, r, d]) => (
+                <div key={r} className="p-5"><span className="grid size-9 place-items-center rounded-[11px] bg-[color-mix(in_oklab,var(--brand)_14%,transparent)] text-brand-ink"><Icon name={i} className="size-[18px]" /></span><div className="mt-3 text-[14px] font-semibold">{r}</div><div className="mt-1 text-[12.5px] leading-relaxed text-muted">{d}</div></div>
+              ))}
+            </div>
           </Panel>
         </div>
       )}

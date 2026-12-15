@@ -39,11 +39,11 @@ export function Tokenization() {
   const paid12 = live.reduce((a, t) => a + t.distributions.slice(-12).reduce((x, d) => x + d.perToken * t.sold, 0), 0);
   return (
     <div>
-      <ModuleHeader icon="coins" title="Tokenization" kpis={[
+      <ModuleHeader icon="coins" title="Assets and offers" kpis={[
         ["Tokenized value", aedK(aum), `${live.length} properties trading`], ["Raised to date", aedK(raised), `${tokens.reduce((a, t) => a + t.investors, 0).toLocaleString("en-US")} investments`],
         ["Offers open", offers.length, offers.map((t) => t.symbol).join(", ") || "None"], ["In pipeline", tokens.filter((t) => STAGES.indexOf(t.status) < 3).length, "Submitted to approved"],
         ["Holders", holders.toLocaleString("en-US"), "Unique accounts"], ["Rent paid, 12 months", aedK(paid12), "To token holders"],
-      ]} actions={<Button icon="plus" onClick={() => setWizard(true)}>Tokenize an asset</Button>} />
+      ]} actions={<Button icon="plus" onClick={() => setWizard(true)}>Offer shares in a property</Button>} />
       <Tabs value={tab} onChange={setTab} tabs={[["pipeline", "Pipeline", tokens.length], ["offers", "Offerings", offers.length], ["register", "Register"], ["income", "Rent distributions"]]} />
       {tab === "pipeline" && <Pipeline onOpen={setOpen} />}
       {tab === "offers" && <Offerings onOpen={setOpen} />}
@@ -344,7 +344,7 @@ function Wizard({ open, onClose, onDone }: { open: boolean; onClose: () => void;
 
   const owner = people.find((x) => x.id === p?.ownerId);
   return (
-    <Drawer open={open} onOpenChange={(o) => !o && onClose()} width={980} title="Tokenize an asset" sub={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}
+    <Drawer open={open} onOpenChange={(o) => !o && onClose()} width={980} title="Offer shares in a property" sub={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}
       footer={<div className="flex items-center gap-2"><Button variant="ghost" onClick={() => (step ? setStep(step - 1) : onClose())}>{step ? "Back" : "Cancel"}</Button><span className="me-auto" />{step < STEPS.length - 1 ? <Button iconRight="arrow-right" disabled={!ok} onClick={() => setStep(step + 1)}>Continue</Button> : <Button icon="send" onClick={submit}>Submit for approval</Button>}</div>}>
       <FillBar tokens={tokens} filled={filled} onUndo={() => { if (undo) setD(undo); setFilled(null); }} onSheet={(ts, from) => applySheet(ts, from)} onCopy={(id) => {
         const t = tokens.find((x) => x.id === id); if (!t) return;
@@ -474,7 +474,7 @@ function FillBar({ tokens, filled, onSheet, onCopy, onUndo }: { tokens: { id: st
       <div className="flex flex-wrap items-center gap-2">
         <span className="me-1 flex items-center gap-2 text-[13px] font-semibold"><span className="grid size-8 place-items-center rounded-[10px] bg-brand-soft text-brand-ink"><Icon name="wand-sparkles" className="size-4" /></span>Fill faster</span>
         <input ref={ref} type="file" accept="application/pdf,.pdf,.txt" className="hidden" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ""; }} />
-        <Button size="sm" icon="file-up" loading={reading} onClick={() => ref.current?.click()}>Import a term sheet</Button>
+        <Button size="sm" icon="file-up" loading={reading} onClick={() => ref.current?.click()}>Import a white paper or term sheet</Button>
         <select value="" onChange={(e) => e.target.value && onCopy(e.target.value)} className="h-8 max-w-[230px] rounded-full bg-surface px-3 text-[13px] font-semibold outline-none hairline" aria-label="Copy terms from an existing offer">
           <option value="">Copy terms from…</option>
           {tokens.map((t) => <option key={t.id} value={t.id}>{t.symbol}, {t.name}</option>)}

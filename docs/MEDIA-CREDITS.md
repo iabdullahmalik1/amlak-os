@@ -2,7 +2,7 @@
 
 All motion footage in Amlak OS is real video from Pexels, used under the Pexels licence (https://www.pexels.com/license/). The licence allows free commercial use and does not require attribution; we credit each creator here, in the site footer and on every reel.
 
-Each clip streams from the Pexels CDN. If that address cannot be reached, the player falls back to a short clip rendered from Amlak's own photographs in `public/video/`.
+Each clip streams from the Pexels CDN, with the clip's own still frame shown until it can play. Nothing in Amlak OS is rendered from photographs; the clips made from still images in earlier versions were removed on 15 Dec 2026.
 
 | Key | Used for | Creator | Pexels page |
 |---|---|---|---|
@@ -21,7 +21,19 @@ Each clip streams from the Pexels CDN. If that address cannot be reached, the pl
 | `p-yachts` | Dubai Marina waterfront | Nelemson G | https://www.pexels.com/video/31873248/ |
 | `p-sunrise` | Burj Khalifa at sunrise | Irshad Ahmad | https://www.pexels.com/video/33335887/ |
 | `p-couple` | A couple receiving their keys | Alena Darmel | https://www.pexels.com/video/7646762/ |
+| `p-apartment` | Dubai apartment with a skyline view | Wilfred Panakkal | https://www.pexels.com/video/34593442/ |
+| `p-oceanroom` | Bedroom with a sea view | Misbaa eri | https://www.pexels.com/video/35311246/ |
+| `p-jvc` | Tower in Jumeirah Village Circle | Abid Ali | https://www.pexels.com/video/27609025/ |
+| `p-burj` | Burj Khalifa and Downtown from the air | Hom Patel | https://www.pexels.com/video/26804170/ |
+| `p-marina-day` | Dubai Marina by day | Nelemson G | https://www.pexels.com/video/35486126/ |
+| `p-waterfront` | Marina waterfront and yachts | Nelemson G | https://www.pexels.com/video/35791083/ |
+| `p-drive` | Driving on Sheikh Zayed Road | Tom Shutkin | https://www.pexels.com/video/18316572/ |
+| `p-viewing` | An agent showing a home | Kampus Production | https://www.pexels.com/video/8814190/ |
+| `p-handover` | Keys handed to a new owner | Pavel Danilyuk | https://www.pexels.com/video/7817162/ |
+| `p-family` | A family viewing a new home | Alena Darmel | https://www.pexels.com/video/7646363/ |
+| `p-living` | Living room and lighting | Sajjad Hossen | https://www.pexels.com/video/37674127/ |
+| `villa` | Villa with a pool | Astrella Visuals | https://www.pexels.com/video/36473810/ |
 
 Portrait clips (keys starting `p-`) feed stories, reels and the app welcome screen. Landscape clips feed the public site, the team console sign-in and the six business cards.
 
-Fonts: DM Sans and DM Mono (SIL Open Font License), Noto Kufi Arabic (SIL Open Font License). Icons: Lucide (ISC licence).
+Fonts: Inter (SIL Open Font License, self-hosted in `public/fonts`), DM Mono (SIL Open Font License), Noto Kufi Arabic (SIL Open Font License). Icons: Lucide (ISC licence).
