@@ -22,7 +22,7 @@ const PATHS: [string, string][] = [
   ["c.deal", "deals/:id"], ["c.activity", "deals"], ["c.rent", "my-home"], ["c.ownprop", "my-properties/:id"], ["c.owner", "my-properties"],
   ["c.asset", "invest/shares/:id"], ["c.fund", "invest/vaults/:id"], ["c.invest", "invest"], ["c.portfolio", "portfolio"], ["c.wallet", "wallet"],
   ["c.onboarding", "account/verify"], ["c.kyc", "account/verification"], ["c.profile", "account"],
-  ["c.chat", "messages/:id"], ["c.chats", "messages"], ["c.assistant", "assistant"], ["c.reels", "reels"], ["c.community", "community"], ["c.notifications", "notifications"],
+  ["c.chat", "messages/:id"], ["c.chats", "messages"], ["c.assistant", "assistant"], ["c.reels", "reels"], ["c.community", "community"], ["c.notifications", "notifications"], ["c.learn", "learn/:id"],
   // Team console
   ["o.launch", "ventures"], ["s.group", "group/revenue"], ["o.home", "group/overview"], ["o.approvals", "approvals"], ["o.journeys", "journeys"], ["o.reports", "reports"],
   ["s.portal", "portal"], ["o.portal", "portal/listings"], ["o.social", "portal/reels"], ["o.crm", "customers/crm"],

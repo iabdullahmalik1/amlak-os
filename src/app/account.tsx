@@ -1,4 +1,5 @@
 import * as React from "react";
+import { DaoCredit } from "./blocks";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
@@ -58,7 +59,7 @@ export function Account() {
         <Item icon="heart" tint="bg-[#ff375f]" title={t("Saved homes", "المنازل المحفوظة")} border onClick={() => go("c.saved")} />
         <Item icon="key-round" tint="bg-[#0a84ff]" title={t("My home", "منزلي")} border onClick={() => go("c.rent")} />
         <Item icon="building-2" tint="bg-[#5e5ce6]" title={t("My properties", "عقاراتي")} border onClick={() => go("c.owner")} />
-        <Item icon="landmark" tint="bg-[#64748b]" title={t("Home finance with partner banks", "التمويل عبر البنوك الشريكة")} border onClick={() => go("c.finance")} />
+        <Item icon="landmark" tint="bg-[#64748b]" title={t("Home finance with partner banks", "التمويل عبر البنوك الشريكة")} value={t("Later", "لاحقاً")} border onClick={() => go("c.finance")} />
         <Item icon="users" tint="bg-[#30d158]" title={t("Community", "المجتمع")} border onClick={() => go("c.community")} />
       </Group>
 
@@ -86,10 +87,12 @@ export function Account() {
 
       <Group>
         <Item icon="message-circle" tint="bg-brand" title={t("Help and chat", "المساعدة والدردشة")} onClick={() => toast(t("Connecting you to the Amlak team", "جارٍ توصيلك بفريق أملاك"))} />
+        <Item icon="circle-play" tint="bg-[#b8860b]" title={t("How Property Share works", "كيف تعمل حصص العقار")} border onClick={() => go("c.learn", "property-share")} />
         <Item icon="file-text" tint="bg-[#64748b]" title={t("Terms and privacy", "الشروط والخصوصية")} border onClick={() => toast(t("Terms and privacy", "الشروط والخصوصية"))} />
       </Group>
       <div className="px-4 pt-2"><Btn variant="danger" className="w-full" onClick={() => { signOut(me.id); go("c.home"); }}>{t("Sign out", "تسجيل الخروج")}</Btn></div>
-      <div className="flex flex-col items-center gap-1 pb-4 pt-6 text-[12px] text-subtle"><AmlakTile size={22} /><span>Amlak 4.2.0</span></div>
+      <div className="flex flex-col items-center gap-1.5 pb-2 pt-8 text-[12px] text-subtle"><AmlakTile size={28} /><span className="font-medium">Amlak · Version 8.0</span><span>Amlak Finance PJSC, Dubai</span></div>
+      <DaoCredit className="pb-8 pt-5" compact />
 
       <DocsSheet open={sheet === "docs"} onOpenChange={(o) => !o && setSheet(null)} />
       <SharingSheet open={sheet === "sharing"} onOpenChange={(o) => !o && setSheet(null)} />

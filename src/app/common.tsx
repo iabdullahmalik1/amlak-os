@@ -135,16 +135,25 @@ export function HomeCard({ l, p, wide, onOpen }: { l: Listing; p: Property; wide
   const me = usePersona();
   const saved = useOS((s) => (s.saved[me.id] ?? []).includes(l.id));
   const toggle = useOS((s) => s.toggleSave);
+  // A home that also has Property Share on offer says so on its card.
+  const share = useOS((s) => s.tokens.find((x) => x.propertyId === p.id && (x.status === "Offer open" || x.status === "Live")));
   const [i, setI] = React.useState(0);
+  const x0 = React.useRef<number | null>(null);
+  const swiped = React.useRef(false);
+  const days = Math.max(0, Math.round((Date.now() - new Date(l.createdAt).getTime()) / 864e5));
+  const checked = days === 0 ? t("today", "اليوم") : days === 1 ? t("1d ago", "أمس") : `${Math.min(days, 30)}${t("d ago", " يوم")}`;
+  const open = onOpen ?? (() => go("c.property", p.id));
   return (
-    <div className={cn("overflow-hidden rounded-[18px] bg-surface edge", wide ? "w-[280px] shrink-0" : "w-full")}>
-      <div className="relative">
-        <button type="button" onClick={onOpen ?? (() => go("c.property", p.id))} className="block w-full">
+    <div className={cn("overflow-hidden rounded-[20px] bg-surface edge", wide ? "w-[280px] shrink-0" : "w-full")}>
+      <div className="relative touch-pan-y"
+        onPointerDown={(e) => { x0.current = e.clientX; swiped.current = false; }}
+        onPointerUp={(e) => { if (x0.current === null) return; const dx = e.clientX - x0.current; x0.current = null; if (Math.abs(dx) > 36 && p.images.length > 1) { swiped.current = true; setI((v) => (v + (dx < 0 ? 1 : p.images.length - 1)) % p.images.length); } }}>
+        <button type="button" onClick={() => { if (!swiped.current) open(); }} className="block w-full" aria-label={`${p.building}, ${money(l.price)}`}>
           <Photo k={p.images[i % p.images.length]} className={wide ? "aspect-[4/3]" : "aspect-[16/11]"} w={700} />
         </button>
         <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
           <span className="flex gap-1.5">
-            {l.checks.title && l.checks.permit && <span className="inline-flex h-6 items-center gap-1 rounded-full bg-black/55 px-2 text-[12px] font-semibold text-white backdrop-blur-md"><Icon name="badge-check" className="size-3.5 text-[#7be3ad]" />{t("Verified", "موثّق")}</span>}
+            {l.checks.title && l.checks.permit && <span className="inline-flex h-6 items-center gap-1 rounded-full bg-black/55 px-2 text-[12px] font-semibold text-white backdrop-blur-md"><Icon name="badge-check" className="size-3.5 text-[#7be3ad]" />{t("Checked", "تم التحقق")} {checked}</span>}
             {p.status === "Off-plan" && <span className="inline-flex h-6 items-center rounded-full bg-amlak-gold px-2 text-[12px] font-semibold text-[#1d1700]">{p.handover}</span>}
           </span>
           <button type="button" aria-label={t("Save", "حفظ")} onClick={() => toggle(me.id, l.id)} className="grid size-9 place-items-center rounded-full bg-black/35 text-white backdrop-blur-md">
@@ -153,13 +162,18 @@ export function HomeCard({ l, p, wide, onOpen }: { l: Listing; p: Property; wide
             </motion.span>
           </button>
         </div>
+        {share && (
+          <button type="button" onClick={() => go("c.asset", share.id)} className="absolute bottom-2.5 start-2.5 inline-flex h-7 items-center gap-1.5 rounded-full bg-[#dfc42b] ps-1.5 pe-2.5 text-[12px] font-semibold text-[#1d1700] shadow-[0_6px_16px_-6px_rgb(0_0_0/0.6)]" aria-label={t("Property Share on offer", "حصص متاحة")}>
+            <span className="grid size-5 place-items-center rounded-full bg-[#1d1700]/12"><Icon name="chart-pie" className="size-3.5" /></span>{t("Shares from AED 500", "حصص من 500 درهم")}
+          </button>
+        )}
         {p.images.length > 1 && (
-          <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1">
-            {p.images.slice(0, 5).map((_, k) => <button key={k} type="button" aria-label={`${k + 1}`} onClick={() => setI(k)} className={cn("size-1.5 rounded-full transition-colors", k === i % p.images.length ? "bg-white" : "bg-white/45")} />)}
+          <div className={cn("pointer-events-none absolute inset-x-0 bottom-2 flex gap-1", share ? "justify-end pe-3" : "justify-center")}>
+            {p.images.slice(0, 5).map((_, k) => <span key={k} className={cn("h-1.5 rounded-full transition-all duration-300", k === i % p.images.length ? "w-3.5 bg-white" : "w-1.5 bg-white/50")} />)}
           </div>
         )}
       </div>
-      <button type="button" onClick={onOpen ?? (() => go("c.property", p.id))} className="block w-full p-3.5 text-start">
+      <button type="button" onClick={open} className="block w-full p-3.5 text-start">
         <div className="flex items-baseline gap-1.5">
           <span className="text-[19px] font-bold tracking-[-0.02em] tabular">{money(l.price)}</span>
           {l.purpose === "rent" && <span className="text-[14px] text-muted">/{t("year", "سنة")}</span>}
@@ -169,7 +183,8 @@ export function HomeCard({ l, p, wide, onOpen }: { l: Listing; p: Property; wide
           <span className="inline-flex items-center gap-1"><Icon name="bath" className="size-4" />{p.baths}</span>
           <span className="inline-flex items-center gap-1"><Icon name="maximize" className="size-4" />{num(p.area)} {t("sq ft", "قدم²")}</span>
         </div>
-        <div className="mt-1 truncate text-[14px] text-subtle">{p.building}, {p.community}</div>
+        <div className="mt-1 flex items-center gap-1 truncate text-[14px] text-subtle"><Icon name="map-pin" className="size-3.5 shrink-0" /><span className="truncate">{p.building}, {p.community}</span></div>
+        {share && <div className="mt-2 flex items-center gap-1.5 border-t border-[var(--border)] pt-2 text-[13px] text-muted"><Icon name="chart-pie" className="size-4 text-gold-ink" /><span className="truncate">{t("Also on Property Share", "متاح أيضاً كحصص")} · {share.netYield.toFixed(1)}% {t("net yield", "صافي العائد")}</span></div>}
       </button>
     </div>
   );

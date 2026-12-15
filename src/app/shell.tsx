@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useActions } from "./notify";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useOS, usePersona, useRole } from "@/os/store";
 import { back, go, useRoute } from "@/lib/router";
@@ -70,8 +71,8 @@ function TabBar({ dark }: { dark?: boolean }) {
   const role = useRole();
   const route = useRoute();
   const lang = useLang();
-  const me = usePersona();
-  const unread = useOS((s) => s.cases.filter((c) => c.status === "active" && Object.values(c.parties).includes(me.id)).length);
+  // A dot on Home when a step waits for this person and they are elsewhere; the count lives on the bell.
+  const unread = useActions().length;
   return (
     <nav className={cn("absolute inset-x-0 bottom-0 z-40 flex px-2 pb-[26px] pt-1.5 transition-colors duration-300", dark ? "border-t border-white/10 bg-black/92 text-white" : "glass glass-strong border-t border-[var(--border)]")}>
       {role.nav.map((t) => {
@@ -80,7 +81,7 @@ function TabBar({ dark }: { dark?: boolean }) {
           <button key={t.id} type="button" onClick={() => go(t.id)} className={cn("relative flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 transition-colors", dark ? (on ? "text-white" : "text-white/55") : on ? "text-brand-ink" : "text-gray-9")}>
             <span className="relative">
               <Icon name={t.icon} className="size-[25px]" weight={on ? "fill" : "regular"} />
-              {t.id === "c.home" && unread > 0 && <span className="absolute -end-1.5 -top-1 grid min-w-[17px] place-items-center rounded-full bg-danger px-1 text-[11px] font-bold leading-[17px] text-white">{unread}</span>}
+              {t.id === "c.home" && unread > 0 && route.screen !== "c.home" && <span aria-hidden className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-danger ring-2 ring-background" />}
             </span>
             <span className="truncate text-[11px] font-medium">{lang === "ar" ? TAB_AR[t.id] ?? t.label : t.label}</span>
           </button>

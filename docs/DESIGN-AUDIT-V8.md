@@ -1,0 +1,155 @@
+# Amlak OS design audit and question list (v8)
+
+Prepared by DAO Proptech Consultants, 15 Dec 2026. Internal.
+
+This file is the standard every screen of the app, the team console and the website is checked against. Each redesign in v8 traces to a numbered question or finding here.
+
+## 1. Who uses it
+
+| Surface | Persona | What they come to do | What they must never feel |
+|---|---|---|---|
+| App | New resident (first week in Dubai) | Find a home to rent, verify once, pay rent | Lost in finance or investment screens before they need them |
+| App | Overseas investor | Understand Property Share, buy shares from AED 500, see rent arrive | That it is a crypto product or a residency route |
+| App | Tenant | Pay rent, raise a request, renew | Buried in a list of twelve identical payments |
+| App | Owner or landlord | List a home, see the tenant pay, offer shares in it | Unsure what Amlak checked and when |
+| App | Buyer | Search, book a viewing, make an offer, follow each step to the keys | Pushed into finance as the first thing on Home |
+| Console | Operations analyst | Clear the day's queue: approvals, checks, stuck deals | Hunting across menus for what needs them |
+| Console | Compliance officer | Decide verification cases, screen, report | Deciding without the evidence on the same screen |
+| Console | Venture head | See revenue, gate progress and risks for one venture | A wall of numbers with no comparison or target |
+| Console | Care agent | Answer the customer with their full context | Switching tools to see the deal behind the question |
+| Console | Partner manager | Connect, monitor and fix integrations | A logo grid that does not say what is live or broken |
+| Site | Visitor, investor or Board member | Understand what Amlak OS is in one scroll, then open the app | Reading paragraphs to find out what is on offer |
+
+## 2. Principles taken from the research
+
+1. A tab bar navigates; it does not act. Three to five tabs, concrete names, and badges only for what needs attention. (Apple HIG, tab bars)
+2. One primary number and one primary action per screen. Fintech home screens lead with the balance and keep Add money and Pay one tap away. (Revolut, Cash App analyses)
+3. Teach at the moment of need, in short steps the person opens themselves. Deck-of-cards tutorials pushed at launch are skipped and forgotten. (Nielsen Norman Group; Markswebb on micro-learning)
+4. Explain a new product with a familiar analogy. Stake explains fractional property as buying shares in a company where the company is a property. (Stake founders, Entrepreneur ME)
+5. Trust signals sit on the card, with a time: Bayut shows when a listing was last checked; Property Finder marks verified listings. (Bayut TruCheck; Property Finder)
+6. The listing card is the product: photo carousel with dots, save heart top right, one label top left, price first, three facts with icons, place last. (Airbnb card anatomy)
+7. A dashboard shows what the person must act on before everything that exists. (Stripe home: actions needed first; Linear: status first)
+8. Integrations follow four jobs: discover (search, categories, coming soon), connect (only the fields needed), confirm (status, last activity, test), manage (owner, date, remove). (SaaSFrame integration UX)
+9. A CRM pipeline is a view of a list, and every card opens a side preview without leaving the board. (Attio)
+10. Lists are inset and grouped, numbers right-aligned, icons in tinted rounded tiles, one icon family. (Apple HIG lists, SF Symbols)
+11. Motion explains a change of state and never makes the person wait. (Linear; Material motion)
+
+## 3. Question list
+
+Every element is checked against the questions for its type. A "no" is a finding.
+
+### Screen
+- S1 Can a first-time user say what this screen is for within five seconds?
+- S2 Is there one primary action, and is it the most visible control?
+- S3 Does the top of the screen show what matters most to this persona today?
+- S4 Is any text there only to explain the interface? Replace it with a better control or a "How it works" entry.
+- S5 Does Back return to the screen the person came from, never to a finished step?
+- S6 Is there an empty state with a title, one line and an action?
+- S7 Does the screen work at 360 px wide and on desktop?
+
+### Navigation
+- N1 Is each tab a place, named with a noun?
+- N2 Are badges used only where something needs the person?
+- N3 Can every deep screen be reached in three taps or fewer from a tab?
+
+### Card
+- C1 Does the card show its subject first (photo or the key number)?
+- C2 Does it carry one label at most in each corner, and is each label earned?
+- C3 Is the price or value the strongest text?
+- C4 Are facts shown with icons, not sentences?
+- C5 Does the whole card open the detail, with secondary actions (save, share) as icon buttons?
+- C6 Does it show trust (verified, checked when) and cross-product status (shares available) where true?
+
+### List row
+- R1 Leading icon in a tinted rounded tile, title, one line of detail, value right-aligned, chevron only when it opens something.
+- R2 Are rows of the same kind grouped under one header?
+- R3 Are repeated rows (schedules, zero balances) collapsed to a summary?
+
+### Icon
+- I1 One family (Lucide), drawn at whole-pixel sizes, never decorative without a label nearby.
+- I2 Does every icon-only button have an accessible name?
+- I3 Is the meaning the same everywhere (house = home, chart-pie = Property Share, layers = Vaults)?
+
+### Copy
+- W1 No paragraph where a heading and three facts would do.
+- W2 Labels are nouns; buttons start with a verb and say what happens.
+- W3 No dashes, no jargon, no internal names (token, OpCo).
+- W4 Product names as the Board pack sets them: Property Portal, Property Share, Property Vaults, Amlak OS.
+
+### Numbers and charts
+- D1 Every figure has a unit and a period.
+- D2 Up and down use colour and a sign, never colour alone.
+- D3 Projections and sample figures are labelled.
+
+### Sheets, forms and confirmations
+- F1 Only the fields needed, with the limit shown before the person commits.
+- F2 The confirm button names the amount.
+- F3 A finished flow ends with the next useful place (Home, the deal, the holding).
+
+### Notifications
+- A1 Raised by an event, grouped by thread, banner only when new.
+- A2 "Needs you" items lead, each with its action.
+
+### Console page
+- P1 Does the page open on what needs the operator (queue, exceptions) before reports?
+- P2 Does every row open a side preview with the evidence and the decision?
+- P3 Are bulk actions offered on selection?
+- P4 Is every KPI compared with something (target, last period)?
+- P5 Is there a keyboard path (Command K, shortcuts shown in tooltips)?
+
+### Integrations and CRM
+- G1 Integrations: search, categories, status, last activity, test, owner, remove.
+- G2 CRM: table and board views of one list, record preview from the board, timeline, next task.
+
+### Brand and credit
+- B1 Amlak tile and colours as the brand skill sets them.
+- B2 DAO Proptech Consultants shown clearly in every footer and in the app's About, never inside a customer task.
+
+## 4. Findings
+
+Priority: P1 blocks a persona or breaks a guardrail; P2 hurts comprehension or trust; P3 polish.
+
+### App
+
+| # | Screen | Finding | Questions | Priority | Fix in v8 |
+|---|---|---|---|---|---|
+| A1 | Home | Leads with "You can buy up to AED 1.9M" from partner banks; finance is presented first, against the guardrail that home finance comes later through partner banks | S3, W4 | P1 | Home leads with the person's money and what needs them; finance moves to its own screen |
+| A2 | Home | Seven stacked blocks (stories, community, search, finance, deals) with no primary purpose | S1, S2 | P1 | Rebuilt: balance card with actions, Needs you, Property Share entry, homes for you, community |
+| A3 | Tab bar | Badge on the Home tab while the person is on Home | N2 | P2 | Badges only on the bell and Messages |
+| A4 | Explore, Shares | A card with an icon and a paragraph explains Property Share | S4, W1 | P1 | "How Property Share works" opens a five-step explainer; the list keeps a slim entry row |
+| A5 | Listing card | No sign that a home also has shares on offer; verified badge has no time | C6 | P1 | "Shares from AED 500" label and "Checked 2d ago" |
+| A6 | Listing card | Map button floats over cards and price | C5 | P3 | Map button sits above the tab bar with clearance |
+| A7 | Asset page | Price chart and "Last price" read like a trading app; no route to learn | S4, D3 | P2 | "How it works" link to the explainer; figures labelled |
+| A8 | Wallet | Five currency rows at 0.00 | R3 | P2 | Only currencies held, plus "Add a currency" |
+| A9 | My home | Twelve identical scheduled payments | R3 | P2 | Next payment card, paid this year, schedule collapsed |
+| A10 | Portfolio | "Funds" label | W4 | P2 | "Vaults" |
+| A11 | Account | No About section, no credit for the team that built it | B2 | P2 | About Amlak OS row and a footer with the DAO Proptech Consultants logo |
+| A12 | Notifications | Rows mix finance words for people without a finance case | A1 | P3 | Kept; seed only raises finance items for the finance persona |
+
+### Console
+
+| # | Page | Finding | Questions | Priority | Fix |
+|---|---|---|---|---|---|
+| C1 | Control centre | Greeting and KPI strip ahead of the queue | P1 | P2 | Phase C: queue first, KPIs with comparison |
+| C2 | Investment Products | Page still says Funds | W4 | P2 | Rename to Vaults (Phase C) |
+| C3 | Integrations | Logo grid without last activity, test or owner | G1 | P1 | Phase C: four-job integration directory |
+| C4 | CRM | Overview tab of charts before the pipeline; no record preview from the board | G2, P2 | P1 | Phase C: pipeline board with side preview |
+| C5 | Verification, Customers | Decision buttons in the row with no evidence beside them | P2 | P1 | Phase C: side sheet with documents, checks and decision |
+| C6 | Every page | No bulk actions; shortcuts not shown | P3, P5 | P3 | Phase C |
+| C7 | Sidebar | DAO Proptech credit is small and grey | B2 | P2 | Clear lockup in the sidebar footer |
+
+### Website
+
+| # | Section | Finding | Priority | Fix |
+|---|---|---|---|---|
+| W1 | Footer | "Powered by" credit is small at the end of a line | P2 | Phase D: credit block with the full DAO Proptech Consultants lockup |
+| W2 | Ventures | Card copy is good; cards need product icons in each chip | P3 | Phase D |
+| W3 | Journey | Phone cards are drawn; the app screens behind them should match v8 | P3 | Phase D, after the app |
+
+## 5. Phases
+
+1. Research and this audit (done).
+2. App: foundation pieces, Home, listing card, Property Share explainer, Explore, Wallet, My home, Portfolio, Account and credit.
+3. Console: control centre queue, verification side sheet, CRM board with preview, integrations directory, Vaults naming, credit.
+4. Website: footer credit, venture chips, journey screens refreshed.
+5. Verification as each persona, on phone and desktop, against this list.

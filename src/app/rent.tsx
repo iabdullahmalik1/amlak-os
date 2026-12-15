@@ -32,6 +32,7 @@ export function MyHome() {
   const per = Math.round((annual * 1.035) / 12);
   const start = tenancy ? new Date(tenancy.start) : new Date(2026, 11, 1);
   const paidCount = tenancy ? Math.round(tenancy.paid / (tenancy.rent / 12)) : 0;
+  const [all, setAll] = React.useState(false);
   const schedule = Array.from({ length: 12 }, (_, i) => ({ i, d: new Date(start.getFullYear(), start.getMonth() + i, 1), status: i < paidCount ? "paid" : i === paidCount ? "due" : "later" }));
   return (
     <Screen title={t("My home", "منزلي")}>
@@ -59,7 +60,13 @@ export function MyHome() {
                   <Btn size="md" onClick={() => setPay(true)}>{t("Pay now", "ادفع الآن")}</Btn>
                 </div>
               </div>
-              <div className="mt-3 overflow-hidden rounded-[20px] bg-surface edge">
+              <div className="mt-3 rounded-[20px] bg-surface p-4 edge">
+                <div className="flex items-center justify-between text-[14px]"><span className="font-semibold">{t("This tenancy", "هذا العقد")}</span><span className="text-muted tabular">{paidCount} {t("of", "من")} 12 {t("paid", "مدفوعة")}</span></div>
+                <div className="mt-3 flex gap-1">{schedule.map((s) => <span key={s.i} title={date(s.d)} className={cn("h-2 flex-1 rounded-full", s.status === "paid" ? "bg-brand" : s.status === "due" ? "bg-amlak-gold" : "bg-surface-3")} />)}</div>
+                <div className="mt-2 flex justify-between text-[12px] text-subtle"><span>{date(schedule[0].d)}</span><span>{date(schedule[11].d)}</span></div>
+              </div>
+              <button type="button" onClick={() => setAll((v) => !v)} className="mt-3 flex w-full items-center justify-between rounded-[16px] bg-surface px-4 py-3 text-[15px] font-semibold edge">{all ? t("Hide the schedule", "إخفاء الجدول") : t("See every payment", "عرض كل الدفعات")}<Icon name={all ? "chevron-up" : "chevron-down"} className="size-5 text-subtle" /></button>
+              {all && <div className="mt-2 overflow-hidden rounded-[20px] bg-surface edge">
                 {schedule.map((s) => (
                   <div key={s.i} className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 last:border-0">
                     <span className={cn("grid size-8 place-items-center rounded-full", s.status === "paid" ? "bg-brand-soft text-brand-ink" : s.status === "due" ? "bg-gold-soft text-gold-ink" : "bg-surface-3 text-subtle")}><Icon name={s.status === "paid" ? "check" : "calendar"} className="size-4" /></span>
@@ -68,7 +75,7 @@ export function MyHome() {
                     <Pill tone={s.status === "paid" ? "brand" : s.status === "due" ? "gold" : "neutral"}>{s.status === "paid" ? t("Paid", "مدفوع") : s.status === "due" ? t("Due", "مستحق") : t("Scheduled", "مجدول")}</Pill>
                   </div>
                 ))}
-              </div>
+              </div>}
             </div>
           )}
           {tab === "requests" && (

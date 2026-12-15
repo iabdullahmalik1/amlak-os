@@ -44,7 +44,7 @@ export function CustomerApp() {
   const signedIn = !!(auth?.personId && person);
   const Screen = APP_SCREENS[route.screen] ?? APP_SCREENS["c.home"];
   React.useEffect(() => { if (signedIn && !APP_SCREENS[route.screen]) go("c.home", undefined, undefined, { replace: true }); }, [signedIn, route.screen]);
-  const fullScreen = route.screen === "c.onboarding" || route.screen === "c.kyc";
+  const fullScreen = route.screen === "c.onboarding" || route.screen === "c.kyc" || route.screen === "c.learn";
   const content = !signedIn ? <Welcome /> : <MobileApp mobile={mobile} chrome={!fullScreen} screen={<Screen param={route.param} query={route.query} />} />;
 
   return (

@@ -102,7 +102,7 @@ export function Portfolio() {
       <div className="mx-4 mt-4 flex items-center gap-4 rounded-[20px] bg-surface p-4 edge">
         <Donut parts={[{ value: tokenV, color: COLORS.token }, { value: fundV, color: COLORS.fund }, { value: cash, color: COLORS.cash }]} size={96} thickness={12} />
         <div className="min-w-0 flex-1 space-y-2">
-          {[[t("Property Share", "رموز عقارية"), tokenV, COLORS.token], [t("Funds", "الصناديق"), fundV, COLORS.fund], [t("Cash", "النقد"), cash, COLORS.cash]].map(([k, v, c]) => (
+          {[[t("Property Share", "رموز عقارية"), tokenV, COLORS.token], [t("Vaults", "الخزائن"), fundV, COLORS.fund], [t("Cash", "النقد"), cash, COLORS.cash]].map(([k, v, c]) => (
             <div key={k as string} className="flex items-center gap-2 text-[14px]"><span className="size-2.5 rounded-full" style={{ background: c as string }} /><span className="flex-1">{k}</span><span className="font-semibold tabular">{money(v as number, { compact: true })}</span></div>
           ))}
         </div>
@@ -132,7 +132,7 @@ export function Portfolio() {
       )}
 
       <div className="flex items-center justify-between px-5 pb-2 pt-6"><div className="text-[20px] font-bold tracking-[-0.02em]">{t("Holdings", "الأصول")}</div></div>
-      <div className="px-4"><Segment value={view} onChange={setView} options={[["all", t("All", "الكل")], ["token", t("Shares", "الرموز")], ["fund", t("Funds", "الصناديق")]]} /></div>
+      <div className="px-4"><Segment value={view} onChange={setView} options={[["all", t("All", "الكل")], ["token", t("Shares", "الرموز")], ["fund", t("Vaults", "الخزائن")]]} /></div>
       <div className="mx-4 mt-3 overflow-hidden rounded-[18px] bg-surface edge">
         {list.map((r, i) => (
           <button key={r.assetId} type="button" onClick={() => go(r.kind === "fund" ? "c.fund" : "c.asset", r.assetId)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-start active:bg-surface-2", i > 0 && "border-t border-[var(--border)]")}>
@@ -220,6 +220,7 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
   React.useEffect(() => { if (query?.get("add")) setQuery({}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [ccy, setCcy] = React.useState<Ccy>("AED");
   const [filter, setFilter] = React.useState<"all" | "in" | "out">("all");
+  const [shown, setShown] = React.useState<Ccy[]>([]);
   const [pdf, setPdf] = React.useState(false);
   const held = CCYS.filter((c) => c === "AED" || b[c] > 0);
   const rows = statement.filter((s) => filter === "all" || (filter === "in" ? s.amount > 0 : s.amount < 0));
@@ -245,7 +246,7 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
       </div>
       <div className="px-5 pb-1.5 pt-6 text-[20px] font-bold tracking-[-0.02em]">{t("Accounts", "الحسابات")}</div>
       <div className="mx-4 overflow-hidden rounded-[18px] bg-surface edge">
-        {CCYS.map((c, i) => (
+        {CCYS.filter((c) => c === "AED" || b[c] > 0 || shown.includes(c)).map((c, i) => (
           <button key={c} type="button" onClick={() => { setCcy(c); setSheet("details"); }} className={cn("flex w-full items-center gap-3 px-4 py-3 text-start active:bg-surface-2", i > 0 && "border-t border-[var(--border)]")}>
             <span className="grid size-10 place-items-center rounded-full bg-surface-3 text-[22px]">{CCY_META[c].flag}</span>
             <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{c}</span><span className="block text-[13px] text-muted">{CCY_META[c].name}</span></span>
@@ -253,6 +254,12 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
           </button>
         ))}
       </div>
+      {CCYS.some((c) => c !== "AED" && !(b[c] > 0) && !shown.includes(c)) && (
+        <div className="mx-4 mt-2 flex gap-1.5 overflow-x-auto scrollbar-none">
+          <span className="inline-flex h-9 shrink-0 items-center gap-1.5 ps-1 pe-1 text-[13px] font-medium text-muted"><Icon name="plus" className="size-4" />{t("Add a currency", "أضف عملة")}</span>
+          {CCYS.filter((c) => c !== "AED" && !(b[c] > 0) && !shown.includes(c)).map((c) => <button key={c} type="button" onClick={() => setShown((v) => [...v, c])} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface px-3 text-[14px] font-semibold edge">{CCY_META[c].flag} {c}</button>)}
+        </div>
+      )}
       <div className="px-4 pb-1 pt-6"><Segment value={filter} onChange={setFilter} options={[["all", t("All", "الكل")], ["in", t("In", "وارد")], ["out", t("Out", "صادر")]]} /></div>
       {groups.map((g) => (
         <div key={g.k}>

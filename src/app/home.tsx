@@ -13,6 +13,7 @@ import { DealCard, HomeCard, LineChart, useHoldings, useListingRows, useMyCases 
 import { StoriesRow } from "./social";
 import { Orb } from "./assistant";
 import { useUnreadNotes } from "./notify";
+import { LearnRow, MoneyCard, NeedsYou, ShareEntry, learnedShare } from "./blocks";
 
 /** Home: what this person is doing right now, then what they might do next. */
 export function AppHome() {
@@ -43,8 +44,18 @@ function Header() {
       <BarButton icon="message-circle" label={t("Messages", "الرسائل")} badge={msgs} onClick={() => go("c.chats")} />
       <BarButton icon="bell" label={t("Notifications", "الإشعارات")} badge={notes} onClick={() => go("c.notifications")} />
     </div>
-    <StoriesRow />
-    <CommunityTeaser />
+    </>
+  );
+}
+
+/** Stories from agents and developers, then the latest community post: the social layer sits under the person's own tasks. */
+function Social() {
+  const t = useT();
+  return (
+    <>
+      <SectionHead title={t("Stories and community", "القصص والمجتمع")} action={t("Reels", "ريلز")} onAction={() => go("c.reels")} />
+      <StoriesRow />
+      <CommunityTeaser />
     </>
   );
 }
@@ -79,12 +90,8 @@ function SearchPill() {
 
 function BuyerHome() {
   const t = useT();
-  const money = useMoney();
   const me = usePersona();
   const cases = useMyCases().filter((c) => c.status === "active");
-  const fin = cases.find((c) => c.journey === "homefin");
-  const offers = (fin?.finance?.offers ?? []).filter((o) => o.status === "offered" && o.rate > 0);
-  const best = offers.length ? Math.min(...offers.map((o) => o.rate)) : undefined;
   const saved = useOS((s) => s.saved[me.id] ?? []);
   const rows = useListingRows();
   const savedRows = rows.filter((r) => saved.includes(r.l.id));
@@ -95,18 +102,8 @@ function BuyerHome() {
       <div style={{ paddingTop: "var(--status-h)" }} />
       <Header />
       <SearchPill />
-      <button type="button" onClick={() => go("c.finance")} className="relative mx-5 mt-4 block w-[calc(100%-40px)] overflow-hidden rounded-[22px] p-5 text-start text-white" style={{ background: "linear-gradient(140deg,#0c653a 0%,#064a3d 55%,#02302b 100%)" }}>
-        <span aria-hidden className="absolute -end-10 -top-12 size-44 rounded-full bg-[#dfc42b]/20 blur-2xl" />
-        <span className="relative flex items-center gap-4">
-          <Ring value={0.78} size={74} stroke={7} color="#dfc42b" track="rgb(255 255 255 / 0.14)"><Icon name="house" className="size-7 text-white" /></Ring>
-          <span className="min-w-0">
-            <span className="block text-[13px] font-medium text-white/70">{t("You can buy up to", "يمكنك الشراء حتى")}</span>
-            <span className="block text-[28px] font-bold tracking-[-0.02em] tabular"><CountUp value={budget} format={(n) => money(Math.round(n / 1000) * 1000)} /></span>
-            <span className="block text-[13px] text-white/70">{offers.length ? t(`${offers.length} partner bank offers from ${best?.toFixed(2)}%`, `${offers.length} عروض من بنوك شريكة من ${best?.toFixed(2)}٪`) : t("Budget checked with partner banks", "الميزانية مؤكدة مع البنوك الشريكة")}</span>
-          </span>
-        </span>
-      </button>
-
+      <NeedsYou />
+      <MoneyCard />
       {cases.length > 0 && (
         <>
           <SectionHead title={t("In progress", "قيد التنفيذ")} />
@@ -121,9 +118,12 @@ function BuyerHome() {
         </>
       )}
 
-      <SectionHead title={t("Within your budget", "ضمن ميزانيتك")} action={t("Search", "بحث")} onAction={() => go("c.explore", undefined, { max: String(budget) })} />
+      <SectionHead title={t("Homes for you", "منازل لك")} action={t("See all", "عرض الكل")} onAction={() => go("c.explore", undefined, { max: String(budget) })} />
       <HScroll>{near.map(({ l, p }) => <HomeCard key={l.id} l={l} p={p} wide />)}</HScroll>
+      <ShareEntry />
+      <Social />
       <MarketPulse />
+      <div className="h-6" />
     </Screen>
   );
 }
@@ -186,6 +186,7 @@ function TenantHome() {
           </button>
         ))}
       </div>
+      <NeedsYou />
       {active.length > 0 && (
         <>
           <SectionHead title={t("In progress", "قيد التنفيذ")} />
@@ -204,6 +205,9 @@ function TenantHome() {
         </div>
         <div className="mt-4 flex gap-1">{Array.from({ length: 12 }, (_, i) => <span key={i} className={cn("h-7 flex-1 rounded-[6px]", i === 0 ? "bg-amlak-gold" : "bg-surface-3")} />)}</div>
       </div>
+      <ShareEntry />
+      <Social />
+      <div className="h-6" />
     </Screen>
   );
 }
@@ -237,9 +241,10 @@ function OwnerHome() {
           <div><div className="text-[17px] font-bold tabular">{value ? ((rent / value) * 100).toFixed(1) : "0"}%</div><div className="text-[12px] text-muted">{t("Yield", "العائد")}</div></div>
         </div>
       </div>
+      <NeedsYou />
       {cases.length > 0 && (
         <>
-          <SectionHead title={t("Needs you", "بانتظارك")} />
+          <SectionHead title={t("In progress", "قيد التنفيذ")} />
           <div className="space-y-2.5 px-5">{cases.map((c) => <DealCard key={c.id} c={c} />)}</div>
         </>
       )}
@@ -261,6 +266,9 @@ function OwnerHome() {
           );
         })}
       </HScroll>
+      <ShareEntry variant="owner" />
+      <Social />
+      <div className="h-6" />
     </Screen>
   );
 }
@@ -304,6 +312,7 @@ function InvestorHome() {
         <div className="rounded-[18px] bg-surface p-4 edge"><div className="text-[13px] text-muted">{t("Cash", "النقد")}</div><div className="mt-1 text-[19px] font-bold tabular">{money(wallet)}</div></div>
         <div className="rounded-[18px] bg-surface p-4 edge"><div className="text-[13px] text-muted">{t("Rent this month", "إيجار هذا الشهر")}</div><div className="mt-1 text-[19px] font-bold text-brand-ink tabular">{money(income, { sign: true })}</div></div>
       </div>
+      <NeedsYou />
       {cases.length > 0 && role.key === "overseas" && (
         <>
           <SectionHead title={t("In progress", "قيد التنفيذ")} />
@@ -338,6 +347,9 @@ function InvestorHome() {
           );
         })}
       </HScroll>
+      {!learnedShare() && <div className="mt-5 px-5"><LearnRow /></div>}
+      <Social />
+      <div className="h-6" />
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { api } from "@/services/api";
+import { LearnRow } from "./blocks";
 import { FEES } from "@/services/rules";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -53,6 +54,7 @@ export function Invest({ query }: { query?: URLSearchParams }) {
       </div>
       {tab === "offers" && (
         <div className="space-y-4 px-4">
+          <LearnRow />
           {open.map((x) => <OfferCard key={x.id} a={x} />)}
           {soon.length > 0 && (
             <>
@@ -208,7 +210,8 @@ export function Asset({ param }: { param?: string }) {
           </div>
         ))}
 
-        <Segment className="mt-6" value={tab} onChange={setTab} options={[["about", t("Property", "العقار")], ["income", t("Income", "الدخل")], ["docs", t("Documents", "المستندات")]]} />
+        <LearnRow className="mt-5" />
+        <Segment className="mt-5" value={tab} onChange={setTab} options={[["about", t("Property", "العقار")], ["income", t("Income", "الدخل")], ["docs", t("Documents", "المستندات")]]} />
         {tab === "about" && (
           <div className="mt-3 space-y-3">
             <div className="rounded-[18px] bg-surface px-4 py-1 edge">

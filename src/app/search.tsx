@@ -1,5 +1,6 @@
 import * as React from "react";
 import { OfferCard, useEligible } from "./invest";
+import { LearnRow } from "./blocks";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT } from "@/lib/i18n";
@@ -33,10 +34,8 @@ function SharesList() {
   const open = tokens.filter((x) => x.status === "Offer open" || x.status === "Live");
   return (
     <div className="h-full overflow-y-auto overscroll-contain px-4 scrollbar-none" style={{ paddingTop: "calc(var(--status-h) + 118px)", paddingBottom: 150 }}>
-      <div className="mb-3 rounded-[18px] bg-surface p-4 edge">
-        <div className="flex items-center gap-2 text-[15px] font-semibold"><Icon name="chart-pie" className="size-5 text-brand-ink" />{t("Property Share", "حصص العقار")}</div>
-        <p className="mt-1 text-[14px] leading-snug text-muted">{t("Own part of a rented home from AED 500. Rent is paid to your wallet each month, and you can sell your shares on the resale market.", "امتلك جزءاً من منزل مؤجر بدءاً من 500 درهم. يصل الإيجار إلى محفظتك كل شهر، ويمكنك بيع حصصك في سوق إعادة البيع.")}</p>
-      </div>
+      <LearnRow className="mb-4" />
+      <div className="mb-2 flex items-center justify-between px-1 text-[14px]"><span className="font-semibold">{open.length} {t("properties", "عقارات")}</span><span className="text-muted">{t("From AED 500 a share", "من 500 درهم للحصة")}</span></div>
       <div className="space-y-4">{open.map((x) => <OfferCard key={x.id} a={x} />)}</div>
       <button type="button" onClick={() => go("c.invest")} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-surface-3 text-[15px] font-semibold">{t("Your shares and vaults", "حصصك وخزائنك")}<Icon name="chevron-right" className="size-4 rtl:rotate-180" /></button>
     </div>
@@ -57,6 +56,9 @@ export function Explore({ query }: { query: Route["query"] }) {
   const sel = rows.find((r) => r.p.id === active) ?? rows[0];
   const count = (f.beds.length ? 1 : 0) + (f.types.length ? 1 : 0) + (f.verified ? 1 : 0) + (f.min !== RANGES[f.purpose][0] || f.max !== RANGES[f.purpose][1] ? 1 : 0);
   const setPurpose = (purpose: Purpose) => setF({ ...f, purpose, min: RANGES[purpose][0], max: RANGES[purpose][1] });
+  // Opening Explore again with a purpose (for example Property Share from Home) switches the open tab.
+  const qp = query.get("purpose") as Purpose | null;
+  React.useEffect(() => { if (qp && qp !== f.purpose && RANGES[qp]) setF((v) => ({ ...v, purpose: qp, min: RANGES[qp][0], max: RANGES[qp][1] })); }, [qp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="relative h-full">
@@ -108,9 +110,9 @@ export function Explore({ query }: { query: Route["query"] }) {
         </div>
       )}
 
-      <button type="button" onClick={() => setView(view === "list" ? "map" : "list")} className="absolute bottom-[104px] left-1/2 z-30 inline-flex h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-5 text-[15px] font-semibold text-background shadow-3">
+      {f.purpose !== "shares" && <button type="button" onClick={() => setView(view === "list" ? "map" : "list")} className="absolute bottom-[104px] left-1/2 z-30 inline-flex h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-5 text-[15px] font-semibold text-background shadow-3">
         <Icon name={view === "list" ? "map" : "list"} className="size-[18px]" />{view === "list" ? t("Map", "الخريطة") : t("List", "القائمة")}
-      </button>
+      </button>}
 
       <FilterSheet open={sheet === "filters"} onOpenChange={(o) => !o && setSheet(null)} f={f} setF={setF} />
       <AiSheet open={sheet === "ai"} onOpenChange={(o) => !o && setSheet(null)} onApply={(patch) => { setF({ ...f, ...patch }); setSheet(null); }} />
