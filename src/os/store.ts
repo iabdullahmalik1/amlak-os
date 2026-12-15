@@ -1,7 +1,7 @@
 import { createWithEqualityFn } from "zustand/traditional";
 import { shallow } from "zustand/shallow";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
-import type {
+import type { Notice,
   Account, Actor, AppEvent, Approval, Case, CaseStep, Ccy, Chat, Consent, ConnectorState, FinanceOffer, Fund, Holding, Invoice, JourneyId, KycFile, Lead,
   LedgerEntry, Listing, FinProduct, IntegrationState, Message, Order, Org, PartyRole, PayMethod, Person, Pool, Project, Property, SupplierOrder, Tenancy, Ticket, TokenAsset,
 } from "./types";
@@ -48,10 +48,30 @@ export interface Data {
   market: { halted: string[]; band: Record<string, number>; mm?: Record<string, MakerQuote> };
   posts: Post[];
   follows: Record<string, string[]>;
+  notices: Notice[];
 }
 
 /** The liquidity provider's standing quote on one token: total spread in dirhams, depth, size and lean. */
 export interface MakerQuote { spread: number; levels: number; size: number; skew: number; auto: boolean }
+
+/** A calm start: for each sample customer, the latest step of each live deal (read), one new update and, for
+    investors, this month's rent. Steps waiting for the customer are shown live in the list, not stored. */
+function seedNotices(cases: Case[]): Notice[] {
+  const out: Notice[] = [];
+  const at = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+  for (const pid of ["p_aisha", "p_grace", "p_ahmed", "p_omars", "p_james"]) {
+    const mine = cases.filter((c) => c.status === "active" && (c.parties.customer === pid || c.parties.landlord === pid));
+    mine.slice(0, 3).forEach((c, i) => {
+      const def = JOURNEYS[c.journey];
+      const last = [...c.steps].reverse().find((x) => x.status === "done");
+      const step = def?.steps.find((x) => x.key === last?.key);
+      if (!step) return;
+      out.push({ id: `nt_${pid}_${c.id}`, personId: pid, at: last?.at ?? at(30 + i * 20), priority: "update", kind: "deal", title: step.label, body: c.title, thread: c.title, link: ["c.deal", c.id], read: i > 0 });
+    });
+    if (pid === "p_omars" || pid === "p_james") out.push({ id: `nt_${pid}_pay`, personId: pid, at: at(50), priority: "update", kind: "payout", title: "Rent paid: AED 96.12", body: "Your share of last month's rent from Marina Gate 1.", thread: "Wallet", link: ["c.wallet"], read: true });
+  }
+  return out;
+}
 
 const seedData = (): Data => {
   const people = [...S.ALL_PEOPLE, CARE, ...APPLICANTS.people];
@@ -64,6 +84,7 @@ const seedData = (): Data => {
     accounts: [], kyc: APPLICANTS.kyc, chats, messages,
     products: PRODUCTS, integrations: {}, market: { halted: [], band: {} },
     posts: POSTS, follows: { p_omars: ["p_hassan"], p_aisha: ["p_zainab"] },
+    notices: seedNotices(S.CASES),
     fx: { p_james: { GBP: 18450, USD: 2200 }, p_omars: { USD: 1200 }, p_noura: { USD: 250000 } },
     methods: {
       p_james: [{ id: "pm1", kind: "card", label: "Visa", detail: "•••• 4417", brand: "visa" }, { id: "pm2", kind: "bank", label: "Barclays", detail: "GB •••• 2214", ccy: "GBP" }],
@@ -154,6 +175,8 @@ interface Actions {
   setConsent: (id: string, status: Consent["status"]) => void;
   commitTranche: (poolId: string, trancheName: string, investorId: string) => void;
   log: (e: Omit<AppEvent, "id" | "at">) => void;
+  notify: (n: Omit<Notice, "id" | "at"> & { at?: string }) => void;
+  readNotices: (personId: string, ids?: string[]) => void;
 }
 
 export type Store = Data & Session & Actions;
@@ -234,6 +257,7 @@ export const useOS = createWithEqualityFn<Store>()(
           messages: [...s.messages, { id: nextId("m"), chatId: `ch_care_${id}`, from: CARE.id, text: "Welcome to Amlak 👋 I'm Mariam from Amlak Care. Message me here any time.", at, readBy: [CARE.id] }],
         }));
         get().log({ title: "New account opened", detail: `${email}, ${country}`, tone: "info", actors: ["compliance"], business: "os" });
+        get().notify({ personId: id, priority: "info", kind: "welcome", title: "Welcome to Amlak", body: "Verify your identity once to rent, buy and own shares in rented homes.", thread: "Your account", link: ["c.onboarding"], quiet: true });
         return person;
       },
       addStaff: (email) => {
@@ -272,6 +296,9 @@ export const useOS = createWithEqualityFn<Store>()(
         const p = get().people.find((x) => x.id === personId);
         if (chat) get().sendMessage(chat.id, CARE.id, status === "approved" ? `Good news ${p?.name.split(" ")[0]} 🎉 Your account is verified. You can add money and invest now.` : status === "info" ? `We need one more thing to finish your checks: ${note ?? "a clearer copy of your address proof"}. You can upload it from Account.` : status === "rejected" ? "We're unable to open an account for you at this time. A letter with the reasons is in your documents." : "Your file is with our compliance team now.");
         get().log({ title: status === "approved" ? "KYC approved" : status === "info" ? "More information requested" : status === "rejected" ? "KYC declined" : "KYC in review", detail: p?.name ?? personId, tone: status === "approved" ? "success" : "warning", actors: ["customer", "compliance"], business: "os" });
+        if (status === "approved") get().notify({ personId, priority: "update", kind: "verify", title: "You're verified", body: "Your account is open. You can add money and invest.", thread: "Your account", link: ["c.wallet"] });
+        if (status === "info") get().notify({ personId, priority: "action", kind: "verify", title: "We need one more document", body: note ?? "Open verification to see what is missing.", thread: "Your account", link: ["c.onboarding"] });
+        if (status === "rejected") get().notify({ personId, priority: "update", kind: "verify", title: "We could not open your account", body: "The letter with the reasons is in your documents.", thread: "Your account", link: ["c.kyc"] });
       },
       sendMessage: (chatId, from, text, extra) => {
         const m: Message = { id: `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, chatId, from, text, at: nowIso(), readBy: [from], ...extra };
@@ -307,6 +334,7 @@ export const useOS = createWithEqualityFn<Store>()(
         if (unread) set((s) => ({ messages: s.messages.map((m) => (m.chatId === chatId && !m.readBy.includes(by) ? { ...m, readBy: [...m.readBy, by] } : m)) }));
       },
       addFunds: (personId, ccy, amount, rail, memo) => {
+        get().notify({ personId, priority: "info", kind: "money", title: `${ccy} ${amount.toLocaleString("en-US")} added`, body: memo, thread: "Wallet", link: ["c.wallet"], quiet: true });
         if (ccy === "AED") { get().topUp(personId, amount, rail, memo); return; }
         set((s) => ({ fx: { ...s.fx, [personId]: { ...(s.fx[personId] ?? {}), [ccy]: Math.round(((s.fx[personId]?.[ccy] ?? 0) + amount) * 100) / 100 } } }));
         pushLedger({ from: rail, to: `${walletName(personId)} (${ccy})`, amount, rail, memo: `${memo}, ${ccy} ${amount.toLocaleString("en-US")}`, business: "os", status: "settled" });
@@ -355,6 +383,7 @@ export const useOS = createWithEqualityFn<Store>()(
         credits.forEach(([pid, amt]) => pushLedger({ from: `${t.symbol} rent account`, to: walletName(pid), amount: amt, rail: "Internal", memo: `Rental distribution, ${t.symbol}`, business: "tokenization", status: "settled" }));
         pushLedger({ from: "Kaizen collection account", to: `${t.symbol} holders (${t.investors})`, amount: total, rail: "Internal", memo: `Rental distribution ${t.symbol}, AED ${perToken.toFixed(3)} a token`, business: "tokenization", status: "settled" });
         get().log({ title: `${t.symbol} rent paid to holders`, detail: `AED ${perToken.toFixed(3)} a token, AED ${total.toLocaleString("en-US")} in total. Released by ${by}.`, tone: "success", actors: ["investor", "tokenization", "treasury"], business: "tokenization" });
+        get().holdings.filter((h) => h.assetId === tokenId && h.kind === "token").forEach((h) => get().notify({ personId: h.personId, priority: "update", kind: "payout", title: `Rent paid: AED ${(h.units * perToken).toLocaleString("en-US", { maximumFractionDigits: 2 })}`, body: `Your share of this month's rent from ${t.name}.`, thread: "Wallet", link: ["c.wallet"] }));
         return { holders: t.investors, total };
       },
       setListing: (id, patch) => set((s) => ({ listings: s.listings.map((l) => (l.id === id ? { ...l, ...patch } : l)) })),
@@ -419,6 +448,8 @@ export const useOS = createWithEqualityFn<Store>()(
       addMethod: (personId, m) => set((s) => ({ methods: { ...s.methods, [personId]: [...(s.methods[personId] ?? []), { ...m, id: nextId("pm") }] } })),
 
       log: (e) => set((s) => ({ events: [{ ...e, id: nextId("ev"), at: nowIso() }, ...s.events].slice(0, 120) })),
+      notify: (n) => set((s) => ({ notices: [{ ...n, id: nextId("nt"), at: n.at ?? nowIso() }, ...s.notices.filter((x) => !(x.personId === n.personId && x.thread === n.thread && x.title === n.title))].slice(0, 300) })),
+      readNotices: (personId, ids) => set((s) => ({ notices: s.notices.map((x) => (x.personId === personId && (!ids || ids.includes(x.id)) ? { ...x, read: true } : x)) })),
 
       advance: (caseId, stepKey, by, note) => {
         const c = get().cases.find((x) => x.id === caseId);
@@ -444,6 +475,14 @@ export const useOS = createWithEqualityFn<Store>()(
           link: `#/case/${c.id}`,
         });
         if (next?.auto) scheduleAuto(caseId, next.key);
+        // Tell the customer and the owner, unless they took the step themselves.
+        for (const role of ["customer", "landlord"] as const) {
+          const pid = c.parties[role];
+          if (!pid) continue;
+          const mine = next && next.actor === role;
+          if (pid !== by) get().notify({ personId: pid, priority: done ? "update" : "update", kind: "deal", title: done ? `${def.name} complete` : step.label, body: done ? c.title : `${c.title}${next ? `. Next: ${next.label.toLowerCase()}.` : ""}`, thread: c.title, link: ["c.deal", c.id] });
+          if (mine && !done) get().notify({ personId: pid, priority: "action", kind: "deal", title: next.action ?? next.label, body: c.title, thread: c.title, link: ["c.deal", c.id] });
+        }
       },
 
       createCase: (journey, title, parties, opts = {}, completeFirst = 1) => {
@@ -473,6 +512,7 @@ export const useOS = createWithEqualityFn<Store>()(
         const c = get().cases.find((x) => x.id === caseId);
         const org = get().orgs.find((o) => o.id === bankId);
         get().log({ title: `Offer from ${org?.short ?? bankId}`, detail: `${rate.toFixed(2)}% fixed for ${fixedYears} years. ${c?.title}.`, tone: "success", actors: ["customer", "financing"], business: "financing", link: `#/case/${caseId}` });
+        if (c?.parties.customer) get().notify({ personId: c.parties.customer, priority: "update", kind: "offer", title: `Offer from ${org?.short ?? bankId}: ${rate.toFixed(2)}%`, body: `Fixed for ${fixedYears} years. Compare it with the other offers before you choose.`, thread: c.title, link: ["c.offers", c.id] });
         if (c && c.steps.find((s) => s.key === "offers")?.status === "active") get().advance(caseId, "offers", bankId);
       },
 
@@ -575,12 +615,14 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 5,
+      version: 6,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
         if (from < 4) return { role: p.role } as Store;
         // v5: posts gained polls and video; reload the seeded feed and keep everything else.
         if (from < 5) { const { posts: _old, ...rest } = p; void _old; return rest as Store; }
+        // v6: notifications became records raised by the platform; start them from the curated seed.
+        if (from < 6) { const { notices: _n, ...rest } = p as Store; void _n; return rest as Store; }
         return p as Store;
       },
       storage: createJSONStorage(() => splitStorage),

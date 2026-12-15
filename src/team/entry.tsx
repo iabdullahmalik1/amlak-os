@@ -3,7 +3,7 @@ import { LiveLayer } from "@/chat/call";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
 import { roleByKey, TEAM_NAV } from "@/os/roles";
-import { useRoute, go } from "@/lib/router";
+import { useRoute, go, resetTo } from "@/lib/router";
 import { useAuth, writeSession, clearSession, readSession } from "@/lib/otp";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
@@ -52,7 +52,7 @@ function TeamSignIn() {
   const onVerified = (email: string) => {
     const p = addStaff(email);
     writeSession("team", { email, personId: p.id, name: p.name });
-    go("o.launch");
+    resetTo("o.launch");
   };
   return (
     <div className="dark fixed inset-0 overflow-y-auto bg-[#020d0a] text-white">
@@ -102,7 +102,7 @@ function TeamShell() {
   useCommandK(() => setSearch(true));
   useCopilotKey(React.useCallback(() => setAi(true), []));
   const ok = !!SCREENS[route.screen] && (SPACE_SCREENS.has(route.screen) || TEAM_NAV.some((n) => n.id === route.screen));
-  React.useEffect(() => { if (!ok) go("o.launch"); }, [ok]);
+  React.useEffect(() => { if (!ok) go("o.launch", undefined, undefined, { replace: true }); }, [ok]);
   React.useEffect(() => setMenu(false), [route.screen]);
   const launcher = route.screen === "o.launch";
   // Each business has its own console: the rail shows only that business, with a way back to every business.
@@ -110,7 +110,7 @@ function TeamShell() {
   React.useEffect(() => { if (!launcher && route.screen !== "case" && route.screen !== "property") writeSpace(space.id); }, [launcher, space.id, route.screen]);
   const Screen = ok ? SCREENS[route.screen] : SCREENS["o.launch"];
   const role = roleByKey("osadmin");
-  const title = launcher ? "All businesses" : space.nav.find((n) => n.id === route.screen)?.label ?? TEAM_NAV.find((n) => n.id === route.screen)?.label ?? (route.screen === "case" ? "Case" : "");
+  const title = launcher ? "All ventures" : space.nav.find((n) => n.id === route.screen)?.label ?? TEAM_NAV.find((n) => n.id === route.screen)?.label ?? (route.screen === "case" ? "Case" : "");
   const rail = (c: boolean, toggle?: () => void) => <Rail nav={space.nav} role={role} product={space.short === "Group" ? "Amlak OS" : space.name} sub={space.short === "Group" ? "Group overview" : "Amlak OS"} collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} />;
   return (
     <div className="flex h-dvh bg-background text-foreground">
@@ -173,7 +173,7 @@ function TeamAccount() {
                   <a href={`${import.meta.env.BASE_URL}app/`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="smartphone" className="size-4" />Open the Amlak app</a>
                   <a href={`${import.meta.env.BASE_URL}demo/`} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="layout-grid" className="size-4" />Platform views</a>
                   <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="globe" className="size-4" />Public site</a>
-                  <button type="button" onClick={() => { clearSession("team"); useOS.setState({ as: null }); }} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-danger hover:bg-surface-2"><Icon name="log-out" className="size-4" />Sign out</button>
+                  <button type="button" onClick={() => { clearSession("team"); useOS.setState({ as: null }); resetTo("o.launch"); }} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-danger hover:bg-surface-2"><Icon name="log-out" className="size-4" />Sign out</button>
                 </div>
               </motion.div>
             </>

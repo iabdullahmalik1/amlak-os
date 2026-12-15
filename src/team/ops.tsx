@@ -209,7 +209,7 @@ export function Reports() {
 
 /* ------------------------------- Team and access ------------------------------ */
 
-const AREAS = ["Portal", "Financing", "Tokenization", "Funds", "Markets", "Verification", "Care", "Payments", "Reports", "Integrations"];
+const AREAS = ["Portal", "Financing", "Tokenization", "Vaults", "Strategic capital", "Verification", "Care", "Payments", "Reports", "Integrations"];
 const TEAM_ROLES: { key: string; name: string; can: Record<string, "make" | "check" | "view" | ""> }[] = [
   { key: "admin", name: "Platform administrator", can: Object.fromEntries(AREAS.map((a) => [a, "check"])) },
   { key: "exec", name: "Executive", can: Object.fromEntries(AREAS.map((a) => [a, a === "Integrations" ? "view" : "check"])) },

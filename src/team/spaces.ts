@@ -27,107 +27,128 @@ export interface Space {
   /** Two colours for the tile, in the Amlak green and gold family. */
   tint: [string, string];
   blurb: string;
-  group: "Businesses" | "Shared services";
+  group: "Ventures" | "Group";
   nav: NavItem[];
   streams: Stream[];
   /** Rule packs that apply to this business (keys of PACKS). */
   packs: string[];
 }
 
-const ALL: NavItem = { id: "o.launch", label: "All businesses", icon: "layout-grid" };
+const ALL: NavItem = { id: "o.launch", label: "All ventures", icon: "layout-grid" };
 const n = (id: string, label: string, icon: string, extra: Partial<NavItem> = {}): NavItem => ({ id, label, icon, ...extra });
 
 export const SPACES: Space[] = [
   {
-    id: "group", name: "Group overview", short: "Group", icon: "layout-dashboard", tint: ["#0c653a", "#062818"], group: "Businesses",
-    blurb: "Every business on one page: approvals, journeys, revenue and reports.",
-    nav: [ALL, n("o.home", "Control centre", "layout-dashboard"), n("s.group", "Revenue by business", "chart-column"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" }), n("o.journeys", "Journeys", "route", { badge: "tasks" }), n("o.reports", "Reports", "file-text")],
-    streams: [], packs: [],
+    id: "os", name: "Amlak OS", short: "Amlak OS", icon: "blocks", tint: ["#0c653a", "#03281a"], group: "Ventures",
+    blurb: "The shared base: one verified customer, one property record, consent, payments and every partner link.",
+    nav: [ALL, n("s.os", "Overview", "layout-dashboard"),
+      n("o.membership", "Accounts and membership", "badge-check", { section: "Customers" }), n("o.kyc", "Verification", "scan-face", { badge: "kyc", section: "Customers" }), n("o.customers", "Customers", "users", { section: "Customers" }), n("o.crm", "CRM", "contact", { section: "Customers" }), n("o.care", "Amlak Care", "message-circle", { badge: "inbox", section: "Customers" }),
+      n("o.payments", "Payments and payouts", "credit-card", { section: "Money" }), n("o.ledger", "Ledger", "book-open", { section: "Money" }),
+      n("o.partners", "Integrations", "cable", { section: "Platform" }), n("o.apps", "App directory", "layout-grid", { section: "Platform" }), n("o.access", "Team and access", "key-round", { section: "Platform" }), n("o.activity", "Activity log", "history", { section: "Platform" })],
+    streams: [
+      { name: "Platform services fee", basis: "Paid by each venture for the shared base", status: "live", mtd: 0, year: 9_000_000, note: "Internal: counted once at group level" },
+      { name: "Verified onboarding", basis: "Paid by a partner per customer it accepts", status: "live", mtd: 38_500, year: 520_000 },
+      { name: "Partner links and data", basis: "Per connection and per consented data request", status: "later", mtd: 0, year: 0 },
+    ],
+    packs: ["member", "aml"],
   },
   {
-    id: "portal", name: "Property Portal", short: "Portal", icon: "house", tint: ["#11804a", "#0a3d26"], group: "Businesses",
-    blurb: "Listings, agencies, developers, reels and the leads they bring.",
-    nav: [ALL, n("s.portal", "Overview", "layout-dashboard"), n("o.portal", "Listings and agencies", "list-checks"), n("o.social", "Reels and community", "clapperboard"), n("o.crm", "Leads and CRM", "contact"), n("o.rules", "Listing rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
+    id: "portal", name: "Property Portal", short: "Portal", icon: "house", tint: ["#11804a", "#0a3d26"], group: "Ventures",
+    blurb: "The marketplace: verified listings, price data, reels, and every deal from offer to keys.",
+    nav: [ALL, n("s.portal", "Overview", "layout-dashboard"), n("o.portal", "Listings and agencies", "list-checks"), n("o.journeys", "Deals in progress", "route", { badge: "tasks" }), n("o.social", "Reels and community", "clapperboard"), n("o.crm", "Leads", "contact"), n("o.rules", "Listing rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
     streams: [
       { name: "Featured listings", basis: "Per listing per week", status: "live", mtd: 182_400, year: 2_900_000 },
-      { name: "Developer launch campaigns", basis: "Per campaign, reels and stories", status: "live", mtd: 240_000, year: 3_600_000 },
-      { name: "Agency subscriptions", basis: "Per seat per month", status: "waived", mtd: 0, year: 0, note: "Free for launch partner brokerages in year one, given up for growth" },
-      { name: "Market data for developers", basis: "Annual licence", status: "later", mtd: 0, year: 0, note: "After 12 months of listing history" },
+      { name: "Developer launches", basis: "Per campaign, with reels and stories", status: "live", mtd: 240_000, year: 3_600_000 },
+      { name: "Agency subscriptions", basis: "Per seat per month", status: "waived", mtd: 0, year: 0, note: "Free for launch partner brokerages in year one" },
+      { name: "Market data", basis: "Annual licence for developers and banks", status: "later", mtd: 0, year: 0 },
     ],
     packs: ["listing"],
   },
   {
-    id: "share", name: "Property Share", short: "Share", icon: "chart-pie", tint: ["#c9a91f", "#6b5a10"], group: "Businesses",
-    blurb: "Shares in ready, rented Emaar homes from AED 500: assets, offers, register and payouts.",
-    nav: [ALL, n("s.share", "Overview", "layout-dashboard"), n("o.tokenization", "Assets and offers", "coins"), n("o.liquidity", "Resale market", "candlestick-chart"), n("o.payments", "Rent payouts", "credit-card"), n("o.rules", "Rules and limits", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
+    id: "share", name: "Tokenization Platform", short: "Tokenization", icon: "chart-pie", tint: ["#c9a91f", "#6b5a10"], group: "Ventures",
+    blurb: "Property Share: shares in rented homes linked to DLD title, rent paid to holders, regulated resale.",
+    nav: [ALL, n("s.share", "Overview", "layout-dashboard"), n("o.tokenization", "Properties and offers", "coins"), n("o.liquidity", "Resale market", "candlestick-chart"), n("o.payments", "Rent payouts", "credit-card"), n("o.rules", "Rules and limits", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
     streams: [
-      { name: "Subscription fee", basis: "1.5% of each purchase", status: "live", mtd: 96_300, year: 1_450_000 },
-      { name: "Asset management fee", basis: "0.75% a year of asset value", status: "live", mtd: 71_200, year: 860_000 },
-      { name: "Resale market fee", basis: "0.5% of each trade, both sides", status: "live", mtd: 18_900, year: 240_000 },
-      { name: "Currency exchange", basis: "Spread on non-dirham funding", status: "live", mtd: 9_400, year: 120_000 },
+      { name: "Issuance fee", basis: "Paid by the owner on each property offered", status: "live", mtd: 64_000, year: 820_000 },
+      { name: "Buyer fee", basis: "2% of each purchase in a new offer", status: "live", mtd: 96_300, year: 1_450_000 },
+      { name: "Holding fee", basis: "0.75% a year of property value", status: "live", mtd: 71_200, year: 860_000 },
+      { name: "Resale fee", basis: "1% from the buyer and 1% from the seller", status: "live", mtd: 18_900, year: 240_000 },
     ],
     packs: ["share", "market"],
   },
   {
-    id: "funds", name: "Funds", short: "Funds", icon: "layers", tint: ["#0f5f52", "#062a24"], group: "Businesses",
-    blurb: "Income funds over rented homes: dealing, NAV and distributions.",
-    nav: [ALL, n("s.funds", "Overview", "layout-dashboard"), n("o.investment", "Funds and dealing", "chart-pie"), n("o.rules", "Eligibility rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
+    id: "finance", name: "Financing Marketplace", short: "Financing", icon: "landmark", tint: ["#3d6b5a", "#16302a"], group: "Ventures",
+    blurb: "Two-sided finance: one request reaches partner banks and investors, on Ijarah and Musharakah. Opens at Gate 4.",
+    nav: [ALL, n("s.finance", "Overview", "layout-dashboard"), n("o.financing", "Requests and funders", "landmark"), n("o.rules", "Affordability rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
     streams: [
-      { name: "Management fee", basis: "1% a year of NAV", status: "live", mtd: 54_000, year: 650_000 },
-      { name: "Subscription fee", basis: "Up to 1% of each subscription", status: "waived", mtd: 0, year: 0, note: "Waived for the first close" },
-    ],
-    packs: ["fund"],
-  },
-  {
-    id: "finance", name: "Finance marketplace", short: "Finance", icon: "landmark", tint: ["#3d6b5a", "#16302a"], group: "Businesses",
-    blurb: "Later, through partner banks: pre-approval, offers and bank routing.",
-    nav: [ALL, n("s.finance", "Overview", "layout-dashboard"), n("o.financing", "Applications and banks", "landmark"), n("o.rules", "Affordability rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
-    streams: [
-      { name: "Partner bank referral", basis: "Paid by the bank per funded case", status: "later", mtd: 0, year: 0, note: "Needs a finance arranging licence; partner banks carry the finance" },
-      { name: "Takaful and home services", basis: "Commission from partners", status: "later", mtd: 0, year: 0 },
+      { name: "Origination fee", basis: "Paid by the funder per funded request", status: "later", mtd: 0, year: 0, note: "Gate 4; arranging finance is a licensed activity" },
+      { name: "Investor funding fee", basis: "On finance funded by retail investors", status: "later", mtd: 0, year: 0 },
     ],
     packs: ["finance"],
   },
   {
-    id: "member", name: "Membership", short: "Member", icon: "badge-check", tint: ["#e5cb2e", "#0c653a"], group: "Businesses",
-    blurb: "The Amlak membership card: verified proofs people reuse with partners, tiers, points and perks.",
-    nav: [ALL, n("s.member", "Overview", "layout-dashboard"), n("o.membership", "Cards, proofs and perks", "badge-check"), n("o.kyc", "Verification", "scan-face", { badge: "kyc" }), n("o.customers", "Accounts", "users"), n("o.rules", "Sharing rules", "shield-check")],
+    id: "funds", name: "Investment Products", short: "Vaults", icon: "layers", tint: ["#0f5f52", "#062a24"], group: "Ventures",
+    blurb: "Property Vaults: one vault holds many property shares, grouped by place, type or income.",
+    nav: [ALL, n("s.funds", "Overview", "layout-dashboard"), n("o.investment", "Vaults and dealing", "layers"), n("o.rules", "Eligibility rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
     streams: [
-      { name: "Verified onboarding", basis: "Paid by the partner per customer it accepts", status: "live", mtd: 38_500, year: 520_000, note: "Partners verify once and accept the proof" },
-      { name: "Partner perks", basis: "Partners fund perks for members", status: "live", mtd: 12_000, year: 150_000 },
-      { name: "Proof reuse share", basis: "Issuers earn a share each time their proof is reused", status: "later", mtd: 0, year: 0 },
+      { name: "Management fee", basis: "1% a year of vault value", status: "live", mtd: 54_000, year: 650_000 },
+      { name: "Entry fee", basis: "Up to 1% of each subscription", status: "waived", mtd: 0, year: 0, note: "Waived for the first close" },
     ],
-    packs: ["member"],
+    packs: ["fund"],
   },
   {
-    id: "customers", name: "Customers and Care", short: "Care", icon: "message-circle", tint: ["#1d7a56", "#0b2e22"], group: "Shared services",
-    blurb: "One view of each customer: CRM, Amlak Care, verification and accounts.",
-    nav: [ALL, n("o.crm", "CRM", "contact"), n("o.care", "Amlak Care", "message-circle", { badge: "inbox" }), n("o.kyc", "Verification", "scan-face", { badge: "kyc" }), n("o.customers", "Accounts", "users")],
+    id: "capital", name: "Strategic Capital", short: "Capital", icon: "candlestick-chart", tint: ["#4b4f2a", "#1c1d0f"], group: "Ventures",
+    blurb: "Anchor investor in new offers and a steady buyer and seller, so holders can sell when they choose.",
+    nav: [ALL, n("s.capital", "Overview", "layout-dashboard"), n("o.liquidity", "Quotes and inventory", "candlestick-chart"), n("o.rules", "Trading limits", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
+    streams: [
+      { name: "Trading spread", basis: "Between the buy and sell quotes", status: "live", mtd: 22_000, year: 310_000 },
+      { name: "Anchor allocations", basis: "Return on anchor stakes in new offers", status: "live", mtd: 15_000, year: 210_000 },
+    ],
+    packs: ["market"],
+  },
+  {
+    id: "group", name: "Group overview", short: "Group", icon: "layout-dashboard", tint: ["#33453d", "#111916"], group: "Group",
+    blurb: "Every venture on one page: approvals, journeys, revenue and reports.",
+    nav: [ALL, n("o.home", "Control centre", "layout-dashboard"), n("s.group", "Revenue by venture", "chart-column"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" }), n("o.journeys", "Journeys", "route", { badge: "tasks" }), n("o.reports", "Reports", "file-text")],
     streams: [], packs: [],
   },
   {
-    id: "money", name: "Money", short: "Money", icon: "wallet", tint: ["#2b5f45", "#0d241a"], group: "Shared services",
-    blurb: "Payments, payouts, escrow and the ledger behind every business.",
-    nav: [ALL, n("o.payments", "Payments and treasury", "credit-card"), n("o.ledger", "Ledger", "book-open"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
-    streams: [], packs: [],
-  },
-  {
-    id: "control", name: "Risk and compliance", short: "Control", icon: "shield-check", tint: ["#4b4f2a", "#1c1d0f"], group: "Shared services",
-    blurb: "Screening, rules, Sharia supervision, reports and the activity log.",
+    id: "control", name: "Risk and compliance", short: "Control", icon: "shield-check", tint: ["#2b5f45", "#0d241a"], group: "Group",
+    blurb: "Screening, every rule and limit, Sharia supervision, reports and the activity log.",
     nav: [ALL, n("o.compliance", "Compliance", "shield-check"), n("o.rules", "All rules and limits", "sliders-horizontal"), n("o.sharia", "Sharia", "scale"), n("o.reports", "Reports", "file-text"), n("o.activity", "Activity log", "history")],
     streams: [], packs: ["share", "market", "listing", "fund", "finance", "member", "aml"],
   },
-  {
-    id: "platform", name: "Platform and partners", short: "Platform", icon: "blocks", tint: ["#33453d", "#111916"], group: "Shared services",
-    blurb: "Integrations, the app directory, foundation partners and team access.",
-    nav: [ALL, n("o.apps", "App directory", "layout-grid"), n("o.partners", "Integrations", "cable"), n("o.access", "Team and access", "key-round"), n("o.activity", "Activity log", "history")],
-    streams: [
-      { name: "App directory share", basis: "Share of revenue from listed apps", status: "later", mtd: 0, year: 0 },
-      { name: "Foundation partner programme", basis: "Annual partner fee", status: "waived", mtd: 0, year: 0, note: "Waived for the first ten foundation partners" },
-    ],
-    packs: [],
-  },
 ];
+
+/** Each venture as Amlak's Board pack sets it out (Business_Case_v1.7, approved 9 Dec 2026, pages 6, 8 and 9). */
+export interface Plan { gate: string; journey: number[]; serves: string; activities: string[]; depends: string[]; outcomes: string[]; gateTest: string[]; own: string[]; partners: string[]; connects: string }
+export const PLANS: Record<string, Plan> = {
+  os: { gate: "Gate 1", journey: [0, 1, 2, 3, 4], serves: "All partners and government links",
+    activities: ["Verify once", "Trusted data layer", "Secure payments", "Partner links"], depends: ["Regulator approval", "Open data access", "Security and privacy"],
+    outcomes: ["Faster onboarding", "Trusted data", "Lower launch cost"], gateTest: ["Core live and tested", "Partners signed", "Licences filed"],
+    own: ["Regulator no-objection to the new model", "Data protection (PDPL)"], partners: ["Licensed Open Finance provider (AlTareq)", "Licensed payment provider"], connects: "UAE Pass, DLD (Dubai REST, Ejari), AECB, Aani" },
+  portal: { gate: "Gate 2", journey: [0, 2], serves: "Buyers, tenants, sellers, landlords, agencies and developers",
+    activities: ["Verified listings", "Fair price insight", "Finance in one place", "Qualified leads"], depends: ["Listing permits", "Finance partners", "Trusted first stop"],
+    outcomes: ["Fees on every deal", "Investors to onboard"], gateTest: ["Revenue on plan", "Users on plan", "Issuer signed"],
+    own: ["Trade licence", "DLD listing permits (Trakheesi, Madhmoun)"], partners: ["Partner banks for finance referrals", "Referral route for counsel to confirm"], connects: "Trakheesi, partner bank systems, Open Finance" },
+  share: { gate: "Gate 3", journey: [3, 4], serves: "Retail and overseas investors, owners and developers",
+    activities: ["Small-ticket shares", "Rent to holders", "Resale via partner", "Capital for owners"], depends: ["Licensed issuer", "Registry access", "Licensed custody"],
+    outcomes: ["Offers fully placed", "New investor base", "Assets for vaults"], gateTest: ["Offers on plan", "Repeat issuance", "Funders signed"],
+    own: ["VARA broker-dealer licence for distribution and resale, filed early"], partners: ["VARA-licensed issuer", "Licensed custodian", "DLD tokenization program"], connects: "Issuer, custodian, DLD registry and resale market" },
+  finance: { gate: "Gate 4", journey: [1], serves: "Home buyers, tenants, developers, retail investors and partner banks",
+    activities: ["Apply once", "Funders compete", "Investor funding"], depends: ["Funding partners", "Credit data access"],
+    outcomes: ["Faster funding", "Origination fees", "Investor returns"], gateTest: ["Funding on plan", "Repeat funders", "Fund route agreed"],
+    own: ["Licence for investor-funded finance"], partners: ["Partner banks fund and hold finance", "Credit data (AECB)"], connects: "Partner banks, AECB, Open Finance" },
+  funds: { gate: "Gate 5", journey: [3], serves: "Retail investors, institutions and family offices",
+    activities: ["Rental finance", "Ready portfolios", "Institutional deals"], depends: ["Fund licence", "Anchor investors"],
+    outcomes: ["Recurring fees", "Assets growing", "Buyers for offers"], gateTest: ["Assets on plan", "Resale growing", "Capital limits set"],
+    own: ["Fund manager licence (DFSA or FSRA)"], partners: ["Partner fund manager until licensed", "CMA approval for onshore offers"], connects: "Tokenization platform, fund administrator" },
+  capital: { gate: "Scale-up", journey: [4], serves: "Developers, issuers and investors",
+    activities: ["Exit when needed", "Two-way prices", "Valuation pricing", "Support new offers"], depends: ["Dealing licence", "Ring-fenced capital"],
+    outcomes: ["Holders can exit", "Tighter spreads", "Stronger demand"], gateTest: ["Run-rates proven", "Licences held", "Ready to raise"],
+    own: ["VARA market-making permission", "Ring-fenced capital"], partners: ["Licensed market maker until own permission", "Partner custody"], connects: "Resale market, custodian" },
+};
+export const JOURNEY = ["Discover", "Finance", "Buy and register", "Invest", "Resell"];
 
 export const spaceById = (id: string) => SPACES.find((s) => s.id === id);
 
@@ -135,7 +156,7 @@ export const spaceById = (id: string) => SPACES.find((s) => s.id === id);
 export const SPACE_SCREENS = new Set<string>(["o.launch", "case", "property", ...SPACES.flatMap((s) => s.nav.map((x) => x.id))]);
 
 const KEY = "amlak-team.space";
-export const readSpace = () => { try { return sessionStorage.getItem(KEY) ?? "group"; } catch { return "group"; } };
+export const readSpace = () => { try { return sessionStorage.getItem(KEY) ?? "os"; } catch { return "os"; } };
 export const writeSpace = (id: string) => { try { sessionStorage.setItem(KEY, id); } catch { /* private mode */ } };
 
 /** The business a screen belongs to: the current one if it has the screen, otherwise the first that does. */

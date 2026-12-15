@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT } from "@/lib/i18n";
-import { back, go, type Route } from "@/lib/router";
+import { back, finish, go, type Route } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { OrgLogo } from "@/ui/kit";
@@ -226,7 +226,7 @@ export function PreApproval({ query }: { query: Route["query"] }) {
       <UaePassSheet open={sign} onOpenChange={(o) => !o && setSign(false)} title={t("Consent to share", "الموافقة على المشاركة")} lines={[[t("Shared with", "المشاركة مع"), t("5 banks", "٥ بنوك")], [t("Data", "البيانات"), t("Income, bureau, ID", "الدخل، الائتمان، الهوية")], [t("Valid for", "صالحة لمدة"), t("90 days", "٩٠ يوماً")]]} onConfirmed={() => {
         const c = createCase("homefin", `Home finance up to ${money(borrow, { compact: true })}`, { customer: me.id, valuer: "valustrat", trustee: "conveyance", takaful: "salama" }, { amount: borrow, finance: { product: "Home finance Ijara", amount: borrow, price: max, tenorYears: 25, income, offers: [] } }, 2);
         toast.success(t("Sent. Banks usually reply within 2 days.", "تم الإرسال. ترد البنوك عادة خلال يومين."));
-        go("c.deal", c.id);
+        finish("c.deal", c.id);
       }} />
     </div>
   );

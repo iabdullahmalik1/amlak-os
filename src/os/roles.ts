@@ -41,7 +41,7 @@ export const GROUPS: { key: GroupKey; title: string; sub: string; icon: string }
 ];
 
 const CONSOLE_CORE: NavItem[] = [
-  { id: "o.launch", label: "All businesses", icon: "layout-grid" },
+  { id: "o.launch", label: "All ventures", icon: "layout-grid" },
   { id: "o.home", label: "Control centre", icon: "layout-dashboard" },
   { id: "o.approvals", label: "Approvals", icon: "inbox", badge: "approvals" },
   { id: "o.journeys", label: "Journeys", icon: "route", badge: "tasks" },

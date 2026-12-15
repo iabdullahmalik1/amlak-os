@@ -3,7 +3,7 @@ import { LiveLayer } from "@/chat/call";
 import { Video } from "@/ui/video";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
-import { useRoute, go } from "@/lib/router";
+import { useRoute, go, resetTo } from "@/lib/router";
 import { useT, useAgo } from "@/lib/i18n";
 import { useAuth, writeSession, clearSession } from "@/lib/otp";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function CustomerApp() {
 
   const signedIn = !!(auth?.personId && person);
   const Screen = APP_SCREENS[route.screen] ?? APP_SCREENS["c.home"];
-  React.useEffect(() => { if (signedIn && !APP_SCREENS[route.screen]) go("c.home"); }, [signedIn, route.screen]);
+  React.useEffect(() => { if (signedIn && !APP_SCREENS[route.screen]) go("c.home", undefined, undefined, { replace: true }); }, [signedIn, route.screen]);
   const fullScreen = route.screen === "c.onboarding" || route.screen === "c.kyc";
   const content = !signedIn ? <Welcome /> : <MobileApp mobile={mobile} chrome={!fullScreen} screen={<Screen param={route.param} query={route.query} />} />;
 
@@ -64,7 +64,7 @@ function SamplePicker({ onBack }: { onBack: () => void }) {
   const createAccount = useOS((s) => s.createAccount);
   const enter = (personId: string, email: string, name: string, fresh: boolean) => {
     writeSession("app", { email, personId, name });
-    go(fresh ? "c.onboarding" : "c.home");
+    resetTo(fresh ? "c.onboarding" : "c.home");
   };
   const fresh = (country: string) => {
     const base = SAMPLE_NAMES[Math.floor(Math.random() * SAMPLE_NAMES.length)];
@@ -109,7 +109,7 @@ function Welcome() {
     const person = known ?? createAccount(email, country);
     writeSession("app", { email, personId: person.id, name: person.name });
     const kyc = useOS.getState().kyc.find((k) => k.personId === person.id);
-    go(kyc && kyc.status === "draft" && !known ? "c.onboarding" : "c.home");
+    resetTo(kyc && kyc.status === "draft" && !known ? "c.onboarding" : "c.home");
   };
   return (
     <div className="relative h-full overflow-hidden bg-[#03110d] text-white" style={{ paddingTop: "var(--status-h)" }}>
@@ -174,7 +174,7 @@ function AppPanel() {
       <Toggle value={lang} onChange={setLang} options={[["en", "English"], ["ar", "العربية"]]} />
       <div className="mt-4 text-[12px] font-medium text-white/55">{t("Appearance", "المظهر")}</div>
       <Toggle value={theme === "light" ? "light" : "dark"} onChange={setTheme} options={[["dark", t("Dark", "داكن")], ["light", t("Light", "فاتح")]]} />
-      {auth && <button type="button" onClick={() => { clearSession("app"); go("c.home"); }} className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] text-[13px] font-medium text-white/80 hover:bg-white/[0.05]"><Icon name="log-out" className="size-4" />{t("Sign out", "تسجيل الخروج")}</button>}
+      {auth && <button type="button" onClick={() => { clearSession("app"); resetTo("c.home"); }} className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] text-[13px] font-medium text-white/80 hover:bg-white/[0.05]"><Icon name="log-out" className="size-4" />{t("Sign out", "تسجيل الخروج")}</button>}
       <div className="mt-auto space-y-2 pt-6 text-[13px]">
         <a href={`${base}team/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="shield-check" className="size-4" />Amlak team console</a>
         <a href={`${base}demo/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="layout-grid" className="size-4" />Platform views</a>

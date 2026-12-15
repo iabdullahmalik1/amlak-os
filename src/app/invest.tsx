@@ -1,4 +1,6 @@
 import * as React from "react";
+import { api } from "@/services/api";
+import { FEES } from "@/services/rules";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { useBook } from "@/os/market";
@@ -47,7 +49,7 @@ export function Invest({ query }: { query?: URLSearchParams }) {
   return (
     <Screen title={t("Invest", "استثمر")} right={<button type="button" onClick={() => go("c.wallet")} className="me-1 flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[14px] font-semibold tabular edge"><Icon name="wallet" className="size-4 text-brand-ink" />{money(cash, { compact: true })}</button>}>
       <div className="sticky top-0 z-20 bg-background/95 px-4 pb-3 pt-1 backdrop-blur-xl">
-        <Segment value={tab} onChange={setTab} options={[["offers", t("New offers", "عروض جديدة")], ["market", t("Market", "السوق")], ["funds", t("Funds", "الصناديق")]]} />
+        <Segment value={tab} onChange={setTab} options={[["offers", t("Property Share", "حصص العقار")], ["market", t("Resale", "إعادة البيع")], ["funds", t("Vaults", "الخزائن")]]} />
       </div>
       {tab === "offers" && (
         <div className="space-y-4 px-4">
@@ -283,7 +285,6 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
   const money = useMoney();
   const me = usePersona();
   const cash = useOS((s) => s.wallets[me.id] ?? 0);
-  const placeOrder = useOS((s) => s.placeOrder);
   const p = useOS((s) => s.properties.find((x) => x.id === a.propertyId));
   const primary = a.status === "Offer open";
   const book = useBook(a);
@@ -295,15 +296,15 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
   const value = Number(amount || 0);
   const units = Math.floor(value / price);
   const gross = Math.round(units * price * 100) / 100;
-  const fee = Math.round(gross * (primary ? 0.02 : 0.01));
+  const fee = Math.round(gross * (primary ? FEES.primary : FEES.secondary));
   const total = gross + fee;
   const short = total > cash;
   const tooSmall = primary && value < a.minInvest;
   const ownPct = (units / a.supply) * 100;
   const key = (k: string) => setAmount((v) => (k === "del" ? v.slice(0, -1) : (v + k).replace(/^0+/, "").slice(0, 8)));
-  const confirm = () => {
-    placeOrder({ personId: me.id, assetId: a.id, kind: primary ? "subscribe" : "buy", venue: primary ? "primary" : "secondary", units, price });
-    setStage("done");
+  const confirm = async () => {
+    const r = await api.orders.place({ personId: me.id, assetId: a.id, side: "buy", units, price });
+    if (r.ok) setStage("done"); else { setStage("review"); toast.error(r.message); }
   };
   if (stage === "sign") {
     return <UaePassSheet open={open} onOpenChange={(o) => { if (!o) setStage((v) => (v === "sign" ? "review" : v)); }} title={t("Subscription agreement", "اتفاقية الاكتتاب")} lines={[[a.symbol, `${num(units)} ${t("shares", "رمز")}`], [t("Total", "الإجمالي"), money(total, { decimals: true })], [t("Paid from", "الدفع من"), t("Amlak wallet", "محفظة أملاك")]]} onConfirmed={confirm} />;
@@ -365,7 +366,6 @@ function SellSheet({ open, onOpenChange, a, owned }: { open: boolean; onOpenChan
   const t = useT();
   const money = useMoney();
   const me = usePersona();
-  const placeOrder = useOS((s) => s.placeOrder);
   const book = useBook(a);
   const [units, setUnits] = React.useState(Math.min(owned, 10));
   const [price, setPrice] = React.useState(book.bids[0]?.price ?? a.lastPrice);
@@ -375,7 +375,7 @@ function SellSheet({ open, onOpenChange, a, owned }: { open: boolean; onOpenChan
   const fee = Math.round(gross * 0.01);
   const step = (d: number) => setPrice((v) => Math.round((v + d) * 100) / 100);
   return (
-    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : `${t("Sell", "بيع")} ${a.symbol}`} footer={done ? undefined : <Btn className="w-full" variant="danger" disabled={units < 1} onClick={() => { placeOrder({ personId: me.id, assetId: a.id, kind: "sell", venue: "secondary", units, price }); setDone(true); }}>{t("Place sell order", "تنفيذ أمر البيع")}</Btn>}>
+    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : `${t("Sell", "بيع")} ${a.symbol}`} footer={done ? undefined : <Btn className="w-full" variant="danger" disabled={units < 1} onClick={async () => { const r = await api.orders.place({ personId: me.id, assetId: a.id, side: "sell", units, price }); if (r.ok) setDone(true); else toast.error(r.message); }}>{t("Place sell order", "تنفيذ أمر البيع")}</Btn>}>
       {done ? (
         <div className="-mx-4 -mt-10 h-full"><Done title={t("Sell order placed", "تم وضع أمر البيع")} sub={t(`${num(units)} ${a.symbol} at ${money(price, { decimals: true })}. You'll be paid into your wallet when it fills.`, `${num(units)} ${a.symbol} بسعر ${money(price, { decimals: true })}. يصل المبلغ إلى محفظتك عند التنفيذ.`)} onDone={() => onOpenChange(false)} /></div>
       ) : (

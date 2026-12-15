@@ -23,7 +23,7 @@ import { aedK, Bar, Drawer, ModuleHeader, Panel, Pairs, Tabs, useTab } from "./u
 
 const BIZ: Record<Business, [string, string, Tone]> = {
   os: ["Amlak OS", "layers", "neutral"], portal: ["Portal", "house", "brand"], financing: ["Financing", "landmark", "info"],
-  tokenization: ["Tokens", "coins", "gold"], investment: ["Funds", "chart-pie", "success"], liquidity: ["Markets", "candlestick-chart", "neutral"],
+  tokenization: ["Tokenization", "coins", "gold"], investment: ["Vaults", "layers", "success"], liquidity: ["Capital", "candlestick-chart", "neutral"],
 };
 const GRADE_TONE: Record<Score["grade"], string> = { A: "bg-success-soft text-success", B: "bg-brand-soft text-brand-ink", C: "bg-warning-soft text-warning", D: "bg-surface-3 text-muted" };
 const KIND_ICON: Record<ActivityKind | TaskKind, string> = { note: "sticky-note", call: "phone-call", email: "mail", meeting: "calendar-check", whatsapp: "message-circle", "follow-up": "repeat", document: "file-text" };
@@ -334,7 +334,7 @@ function Pipeline() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
-        {(["all", "portal", "financing", "tokenization", "investment"] as const).map((b) => <button key={b} type="button" onClick={() => setBiz(b)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors", biz === b ? "bg-foreground text-background" : "bg-surface-3 text-muted hover:text-foreground")}>{b !== "all" && <Icon name={BIZ[b][1]} className="size-3.5" />}{b === "all" ? "All businesses" : BIZ[b][0]}</button>)}
+        {(["all", "portal", "financing", "tokenization", "investment"] as const).map((b) => <button key={b} type="button" onClick={() => setBiz(b)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors", biz === b ? "bg-foreground text-background" : "bg-surface-3 text-muted hover:text-foreground")}>{b !== "all" && <Icon name={BIZ[b][1]} className="size-3.5" />}{b === "all" ? "All ventures" : BIZ[b][0]}</button>)}
         <span className="ms-auto text-[12.5px] text-muted">Drag a card to move it. Portal deals update the agent's lead too.</span>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-3 scrollbar-thin">

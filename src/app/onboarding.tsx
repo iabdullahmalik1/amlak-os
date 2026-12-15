@@ -2,7 +2,7 @@ import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
 import { cn } from "@/lib/utils";
-import { go } from "@/lib/router";
+import { finish, go } from "@/lib/router";
 import { Icon } from "@/ui/icon";
 import { Avatar } from "@/ui/kit";
 import { kycFor, SIGNUP_COUNTRIES, FLAG, DIAL, type IdOption } from "@/lib/kyc-countries";
@@ -66,7 +66,7 @@ export function Onboarding() {
     if (key === "review") { submit(me.id); return; }
     setDir(1); setAt(Math.min(STEPS.length - 1, at + 1));
   };
-  const back = () => { if (at === 0) { go("c.home"); return; } setDir(-1); setAt(at - 1); };
+  const back = () => { if (at === 0) { finish("c.home"); return; } setDir(-1); setAt(at - 1); };
   // One tap for demos: every step filled with believable details for this person, then straight to the review.
   const sample = () => {
     const [first, ...rest] = me.name.split(" ");
@@ -91,7 +91,7 @@ export function Onboarding() {
         <button type="button" onClick={back} className="grid size-9 place-items-center rounded-full text-brand-ink" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
         <div className="flex-1 text-center text-[13px] font-semibold text-muted">Step {at + 1} of {STEPS.length}</div>
         {key !== "review" && <button type="button" onClick={sample} className="inline-flex h-8 items-center gap-1 rounded-full bg-surface-3 px-2.5 text-[13px] font-semibold text-brand-ink" aria-label="Fill every step with sample details"><Icon name="wand-sparkles" className="size-3.5" />Sample</button>}
-        <button type="button" onClick={() => { save(me.id, d); go("c.home"); }} className="px-2 text-[15px] font-medium text-brand-ink">Later</button>
+        <button type="button" onClick={() => { save(me.id, d); finish("c.home"); }} className="px-2 text-[15px] font-medium text-brand-ink">Later</button>
       </div>
       <div className="px-5"><Steps at={at} total={STEPS.length} /></div>
       <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -441,8 +441,8 @@ export function KycStatus() {
     const t = setTimeout(() => { if (useOS.getState().kyc.find((k) => k.personId === me.id)?.status === "review") decide(me.id, "approved", "rules"); }, 6000);
     return () => clearTimeout(t);
   }, [n, file?.status, file?.risk]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!file) return <div className="h-full bg-background">{me.kyc === "verified" ? <Done title="You're verified" sub="Your identity, address and screening are complete." onDone={() => go("c.home")} doneLabel="Done" /> : <AppEmpty icon="shield-check" title="Verify your account" text="Verification takes about five minutes with a digital ID or your passport." action="Start" onAction={() => go("c.onboarding")} className="pt-40" />}</div>;
-  if (file.status === "approved") return <div className="h-full bg-background"><Done title="You're verified" sub="Your account is open. Add money to start investing." onDone={() => go("c.wallet", undefined, { add: "1" })} doneLabel="Add money" /></div>;
+  if (!file) return <div className="h-full bg-background">{me.kyc === "verified" ? <Done title="You're verified" sub="Your identity, address and screening are complete." onDone={() => finish("c.home")} doneLabel="Done" /> : <AppEmpty icon="shield-check" title="Verify your account" text="Verification takes about five minutes with a digital ID or your passport." action="Start" onAction={() => go("c.onboarding")} className="pt-40" />}</div>;
+  if (file.status === "approved") return <div className="h-full bg-background"><Done title="You're verified" sub="Your account is open. Add money to start investing." onDone={() => finish("c.wallet", undefined, { add: "1" })} doneLabel="Add money" /></div>;
   return (
     <div className="flex h-full flex-col bg-background px-6" style={{ paddingTop: "calc(var(--status-h) + 40px)" }}>
       <div className="flex flex-col items-center text-center">
@@ -463,7 +463,7 @@ export function KycStatus() {
         })}
       </div>
       {n >= checks.length && file.status === "review" && file.risk !== "low" && <div className="mt-4 flex items-center gap-2 rounded-[14px] bg-gold-soft px-4 py-3 text-[14px] text-gold-ink"><Icon name="users" className="size-5" />With the compliance team for a final review.</div>}
-      <Btn className="mt-auto mb-[34px] w-full" variant="secondary" icon="message-circle" onClick={() => go("c.chat", `ch_care_${me.id}`)}>Message Amlak Care</Btn>
+      <Btn className="mt-auto mb-[34px] w-full" variant="secondary" icon="message-circle" onClick={() => finish("c.chat", `ch_care_${me.id}`)}>Message Amlak Care</Btn>
     </div>
   );
 }

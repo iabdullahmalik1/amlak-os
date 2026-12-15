@@ -12,7 +12,7 @@ import { clipPoster } from "@/ui/video";
 import { CLIPS } from "@/os/videos";
 import type { ScreenProps } from "@/screens/shared";
 import { DataTable, ModuleHeader, Panel, Pairs, Tabs, aedK, useTab } from "./ui";
-import { PACKS, SPACES, readSpace, spaceById, writeSpace, type Facts, type Outcome, type Space, type StreamStatus } from "./spaces";
+import { JOURNEY, PACKS, PLANS, SPACES, readSpace, spaceById, writeSpace, type Facts, type Outcome, type Space, type StreamStatus } from "./spaces";
 
 /* ---------------------------------------------------------------- Launcher ---------------------------------------------------------------- */
 
@@ -25,14 +25,10 @@ function useTileStats(): Record<string, string> {
   const tokens = useOS((s) => s.tokens.length);
   const funds = useOS((s) => s.funds.length);
   const finance = useOS((s) => s.cases.filter((c) => c.status === "active" && c.finance).length);
-  const members = useOS((s) => s.accounts.length + 1240);
-  const care = useOS((s) => s.chats.filter((c) => c.kind === "support").length);
-  const ledger = useOS((s) => s.ledger.length);
-  const apps = 14;
+  const members = useOS((s) => s.accounts.length + 12_640);
   return {
-    group: `${approvals} approvals waiting`, portal: `${live} live listings`, share: `${offers} open offers of ${tokens}`, funds: `${funds} funds`,
-    finance: `${finance} cases with partner banks`, member: `${members.toLocaleString("en-US")} members`, customers: `${care} conversations, ${kyc} checks`,
-    money: `${ledger} ledger entries`, control: `${Object.keys(PACKS).length} rule packs`, platform: `${apps} apps listed`,
+    os: `${members.toLocaleString("en-US")} verified customers, ${kyc} checks waiting`, group: `${approvals} approvals waiting`, portal: `${live} live listings`, share: `${offers} open offers of ${tokens} properties`, funds: `${funds} vaults`,
+    finance: `${finance} requests with partner banks`, capital: "Quoting both sides on every listed property", control: `${Object.keys(PACKS).length} rule packs`,
   };
 }
 
@@ -50,20 +46,20 @@ export function Launcher() {
         <div className="me-auto">
           <div className="text-[13px] font-semibold uppercase tracking-[0.14em] text-brand-ink">Amlak OS</div>
           <h1 className="mt-1.5 text-[30px] font-semibold leading-tight tracking-[-0.035em] md:text-[38px]">{hello}, {me.name.split(" ")[0]}</h1>
-          <p className="mt-1.5 text-[15px] text-muted">Choose a business to open its console.</p>
+          <p className="mt-1.5 text-[15px] text-muted">Six ventures on one operating system. Choose one to open its console.</p>
         </div>
         <label className="relative w-full sm:w-[300px]">
           <Icon name="search" className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a business" aria-label="Find a business" className="h-11 w-full rounded-full border border-[var(--border)] bg-surface ps-10 pe-4 text-[14.5px] outline-none transition-shadow focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_25%,transparent)]" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a venture" aria-label="Find a venture" className="h-11 w-full rounded-full border border-[var(--border)] bg-surface ps-10 pe-4 text-[14.5px] outline-none transition-shadow focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_25%,transparent)]" />
         </label>
       </div>
-      {(["Businesses", "Shared services"] as const).map((g) => {
+      {(["Ventures", "Group"] as const).map((g) => {
         const items = list.filter((s) => s.group === g);
         if (!items.length) return null;
         return (
           <section key={g} className="mt-9">
             <h2 className="mb-4 text-[13px] font-semibold text-muted">{g}</h2>
-            <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", g === "Businesses" ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
+            <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3", g === "Ventures" ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
               {items.map((s, i) => (
                 <motion.button key={s.id} type="button" onClick={() => open(s)} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i, duration: 0.35, ease: [0.2, 0, 0, 1] }}
                   whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}
@@ -81,7 +77,7 @@ export function Launcher() {
           </section>
         );
       })}
-      {!list.length && <div className="mt-16 text-center text-muted">No business matches “{q}”.</div>}
+      {!list.length && <div className="mt-16 text-center text-muted">No venture matches “{q}”.</div>}
     </div>
   );
 }
@@ -120,30 +116,68 @@ export function SpaceHome(_: ScreenProps) {
   const space = spaceById(route.screen.slice(2)) ?? SPACES[0];
   React.useEffect(() => writeSpace(space.id), [space.id]);
   if (space.id === "group") return <GroupRevenue />;
+  const plan = PLANS[space.id];
   const live = space.streams.filter((s) => s.status === "live");
-  const kpis: [string, React.ReactNode, React.ReactNode?][] = [
-    ["Revenue this month", aedK(live.reduce((a, s) => a + s.mtd, 0)), "Sample"],
-    ["Earning streams", `${live.length} of ${space.streams.length}`],
-    ["Rule packs", String(space.packs.length), space.packs.map((p) => PACKS[p]?.name).join(", ") || "None"],
-    ["Screens", String(space.nav.length - 2)],
-  ];
   return (
-    <>
-      <ModuleHeader icon={space.icon} title={space.name} sub={space.blurb} kpis={kpis} actions={<button type="button" onClick={() => go("o.launch")} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-surface px-3.5 text-[13px] font-semibold hover:bg-surface-2"><Icon name="layout-grid" className="size-4" />All businesses</button>} />
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <Streams space={space} />
-        <Panel title="Open">
-          <div className="grid gap-2">
-            {space.nav.slice(2).map((n) => (
-              <button key={n.id} type="button" onClick={() => go(n.id)} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3.5 py-3 text-start transition-colors hover:bg-surface-3">
-                <span className="grid size-9 place-items-center rounded-[11px] text-white" style={{ background: `linear-gradient(145deg, ${space.tint[0]}, ${space.tint[1]})` }}><Icon name={n.icon} className="size-[18px]" /></span>
-                <span className="flex-1 text-[14px] font-semibold">{n.label}</span><Icon name="chevron-right" className="size-4 text-muted rtl:rotate-180" />
-              </button>
-            ))}
+    <div className="space-y-5">
+      <section className="relative overflow-hidden rounded-[24px] p-6 text-white shadow-2 md:p-8" style={{ background: `linear-gradient(135deg, ${space.tint[0]}, ${space.tint[1]})` }}>
+        <span aria-hidden className="pointer-events-none absolute -end-16 -top-24 size-72 rounded-full bg-white/10 blur-3xl" />
+        <div className="relative flex flex-wrap items-start gap-4">
+          <span className="grid size-14 place-items-center rounded-[16px] bg-white/15 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] backdrop-blur"><Icon name={space.icon} className="size-7" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold"><span className="rounded-full bg-white/15 px-2.5 py-1">{plan?.gate}</span><span className="rounded-full bg-white/15 px-2.5 py-1">Board pack v1.7</span></div>
+            <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.025em] md:text-[34px]">{space.name}</h1>
+            <p className="mt-1 max-w-[640px] text-[15px] leading-relaxed text-white/80">{space.blurb}</p>
+            {plan && <p className="mt-2 text-[13px] text-white/65">Serves {plan.serves.toLowerCase()}</p>}
           </div>
-        </Panel>
+          <button type="button" onClick={() => go("o.launch")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-[13px] font-semibold backdrop-blur hover:bg-white/25"><Icon name="layout-grid" className="size-4" />All ventures</button>
+        </div>
+        {plan && (
+          <ol className="relative mt-6 grid grid-cols-5 gap-1.5" aria-label="Customer journey">
+            {JOURNEY.map((j, i) => (
+              <li key={j} className={cn("rounded-[12px] px-3 py-2.5 text-[12.5px] font-semibold", plan.journey.includes(i) ? "bg-white text-[#062818]" : "bg-white/10 text-white/60")}>
+                <span className="block text-[11px] font-medium opacity-70">Step {i + 1}</span>{j}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {plan && (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {([["Activities", plan.activities, "list-checks"], ["Depends on", plan.depends, "link"], ["Outcomes", plan.outcomes, "target"], [`${plan.gate} test`, plan.gateTest, "flag"]] as const).map(([t, list, ic]) => (
+            <Panel key={t} title={<span className="flex items-center gap-2"><Icon name={ic} className="size-4 text-brand-ink" />{t}</span>}>
+              <ul className="space-y-2">{list.map((x) => <li key={x} className="flex items-start gap-2 text-[13.5px]"><span className="mt-[7px] size-1.5 shrink-0 rounded-full" style={{ background: space.tint[0] }} />{x}</li>)}</ul>
+            </Panel>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        {space.streams.length ? <Streams space={space} /> : <Panel title="Revenue">This venture earns through the others.</Panel>}
+        <div className="space-y-5">
+          {plan && (
+            <Panel title="Licences and partners" pad={false}>
+              <div className="divide-y divide-[var(--border)] text-[13.5px]">
+                <div className="px-5 py-3.5"><div className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Own licences</div>{plan.own.map((x) => <div key={x} className="flex gap-2 py-0.5"><Icon name="badge-check" className="mt-0.5 size-4 text-brand-ink" />{x}</div>)}</div>
+                <div className="px-5 py-3.5"><div className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Through licensed partners</div>{plan.partners.map((x) => <div key={x} className="flex gap-2 py-0.5"><Icon name="handshake" className="mt-0.5 size-4 text-muted" />{x}</div>)}</div>
+                <div className="px-5 py-3.5"><div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Connects to</div>{plan.connects}</div>
+              </div>
+            </Panel>
+          )}
+          <Panel title="Open" pad={false}>
+            <div className="divide-y divide-[var(--border)]">
+              {space.nav.slice(2).map((n) => (
+                <button key={n.id} type="button" onClick={() => go(n.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start transition-colors hover:bg-surface-2">
+                  <Icon name={n.icon} className="size-5 text-brand-ink" /><span className="flex-1 text-[14px] font-medium">{n.label}</span><Icon name="chevron-right" className="size-4 text-subtle rtl:rotate-180" />
+                </button>
+              ))}
+            </div>
+          </Panel>
+        </div>
       </div>
-    </>
+      {!!live.length && <p className="text-[12px] text-subtle">Revenue figures are sample figures for the demo, Base scenario. Venture structure, gates and licence routes follow Amlak's Board pack (v1.7, 27 Nov 2026).</p>}
+    </div>
   );
 }
 
@@ -155,9 +189,9 @@ function GroupRevenue() {
   const waived = rows.flatMap((s) => s.streams.filter((x) => x.status === "waived"));
   return (
     <>
-      <ModuleHeader icon="chart-column" title="Revenue by business" sub="Sample figures for the demo, Base scenario. Each business shows what it earns now, what it gives up for growth and what comes later."
-        kpis={[["This month", aedK(mtd), "All businesses"], ["Year one, Base", aedK(total)], ["Earning streams", String(rows.flatMap((s) => s.streams).filter((x) => x.status === "live").length)], ["Given up for growth", String(waived.length), "Free for launch partners"]]} />
-      <Panel title="By business" pad={false}>
+      <ModuleHeader icon="chart-column" title="Revenue by venture" sub="Sample figures for the demo, Base scenario. Each venture shows what it earns now, what it gives up for growth and what comes later."
+        kpis={[["This month", aedK(mtd), "All ventures"], ["Year one, Base", aedK(total)], ["Earning streams", String(rows.flatMap((s) => s.streams).filter((x) => x.status === "live").length)], ["Given up for growth", String(waived.length), "Free for launch partners"]]} />
+      <Panel title="By venture" pad={false}>
         <div className="divide-y divide-[var(--border)]">
           {rows.map((s) => {
             const y = s.streams.reduce((a, x) => a + x.year, 0);

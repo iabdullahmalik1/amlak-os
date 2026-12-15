@@ -564,3 +564,21 @@ export interface FinProduct {
 }
 
 export interface IntegrationState { status: "live" | "sandbox" | "off" | "degraded"; since?: ISODate; key?: string; webhook?: string }
+
+/** A notification for one person, raised by the platform when something on their account changes. */
+export interface Notice {
+  id: ID;
+  personId: ID;
+  at: ISODate;
+  /** action: the customer has a step to take. update: progress on something of theirs. info: good to know. */
+  priority: "action" | "update" | "info";
+  kind: "deal" | "offer" | "money" | "payout" | "verify" | "message" | "welcome";
+  title: string;
+  body: string;
+  /** What it belongs to (a deal, the wallet), so the inbox can group. */
+  thread: string;
+  link: [string, string?];
+  read?: boolean;
+  /** Raised by the customer's own action: listed, never shown as a banner. */
+  quiet?: boolean;
+}

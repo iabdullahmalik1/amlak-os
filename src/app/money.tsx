@@ -3,14 +3,16 @@ import { motion } from "motion/react";
 import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
-import { go } from "@/lib/router";
+import { go, setQuery } from "@/lib/router";
 import { cn, num, sum } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { OrgLogo, Photo, Donut } from "@/ui/kit";
 import { AppSheet, Btn, Chip, Keypad, Pill, Screen, Segment, Done, AppEmpty } from "./ui";
-import { Line, LineChart, useHoldings } from "./common";
+import { LineChart, useHoldings } from "./common";
 import { AmlakTile } from "@/brand/brand";
 import type { Ccy } from "@/os/types";
+import { MID, DEPOSIT_LIMITS, type DepositMethod } from "@/services/rules";
+import { api } from "@/services/api";
 import { makePdf, aedText, ccyText, dateText } from "@/lib/pdf";
 
 /* -------------------------------- Statement -------------------------------- */
@@ -151,8 +153,7 @@ export function Portfolio() {
 /* ------------------------------ Global wallet ------------------------------ */
 
 export const CCYS: Ccy[] = ["AED", "USD", "EUR", "GBP", "SAR"];
-/** Dirhams per unit, mid-market. The dirham is pegged to the dollar at 3.6725. */
-export const MID: Record<Ccy, number> = { AED: 1, USD: 3.6725, EUR: 3.9812, GBP: 4.6735, SAR: 0.9793 };
+export { MID } from "@/services/rules";
 export const SPREAD = 0.0035;
 export const CCY_META: Record<Ccy, { name: string; flag: string; sym: string }> = {
   AED: { name: "UAE dirham", flag: "🇦🇪", sym: "د.إ" }, USD: { name: "US dollar", flag: "🇺🇸", sym: "$" }, EUR: { name: "Euro", flag: "🇪🇺", sym: "€" },
@@ -213,6 +214,10 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
   const { b, total } = useBalances(me.id);
   const statement = useStatement(me.id);
   const [sheet, setSheet] = React.useState<null | "add" | "withdraw" | "convert" | "details">(query?.get("add") ? "add" : null);
+  // The sheet opened from a link: clear the link, so back and refresh do not open it again.
+  // Opened from the end of sign-up: once the first deposit is done, Done takes the customer home.
+  const firstDeposit = React.useRef(!!query?.get("add"));
+  React.useEffect(() => { if (query?.get("add")) setQuery({}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [ccy, setCcy] = React.useState<Ccy>("AED");
   const [filter, setFilter] = React.useState<"all" | "in" | "out">("all");
   const [pdf, setPdf] = React.useState(false);
@@ -264,7 +269,7 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
         </div>
       ))}
       {!groups.length && <div className="px-5 py-10 text-center text-[15px] text-muted">{t("No transactions yet", "لا توجد معاملات")}</div>}
-      <AddMoneySheet open={sheet === "add"} onOpenChange={(o) => setSheet(o ? "add" : null)} />
+      <AddMoneySheet open={sheet === "add"} onOpenChange={(o) => setSheet(o ? "add" : null)} onFinished={firstDeposit.current ? () => { firstDeposit.current = false; setSheet(null); go("c.home"); } : undefined} />
       <WithdrawSheet open={sheet === "withdraw"} onOpenChange={(o) => setSheet(o ? "withdraw" : null)} />
       <ConvertSheet open={sheet === "convert"} onOpenChange={(o) => setSheet(o ? "convert" : null)} />
       <DetailsSheet open={sheet === "details"} onOpenChange={(o) => setSheet(o ? "details" : null)} ccy={ccy} setCcy={setCcy} />
@@ -273,14 +278,13 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
 }
 
 const PAY = (f: string) => `${import.meta.env.BASE_URL}logos/pay/${f}`;
-type Method = "applepay" | "googlepay" | "card" | "aani" | "bank";
+type Method = DepositMethod;
 
 /** Add money: Apple Pay, Google Pay, cards, Aani for UAE banks, or a transfer in any of five currencies. */
-export function AddMoneySheet({ open, onOpenChange, suggested }: { open: boolean; onOpenChange: (o: boolean) => void; suggested?: number }) {
+export function AddMoneySheet({ open, onOpenChange, suggested, onFinished }: { open: boolean; onOpenChange: (o: boolean) => void; suggested?: number; onFinished?: () => void }) {
   const t = useT();
   const me = usePersona();
   const orgs = useOS((s) => s.orgs);
-  const addFunds = useOS((s) => s.addFunds);
   const saved = useOS((s) => s.methods[me.id] ?? []);
   const overseas = me.residency === "overseas";
   const [method, setMethod] = React.useState<Method | null>(null);
@@ -289,16 +293,19 @@ export function AddMoneySheet({ open, onOpenChange, suggested }: { open: boolean
   const [amount, setAmount] = React.useState("");
   const [stage, setStage] = React.useState<"pick" | "amount" | "auth" | "done">("pick");
   const [card, setCard] = React.useState({ num: "", exp: "", cvc: "" });
-  React.useEffect(() => { if (open) { setAmount(String(suggested && suggested > 0 ? suggested : 5000)); setStage("pick"); setMethod(null); setCcy(overseas ? "USD" : "AED"); } }, [open, suggested, overseas]);
+  // The suggested amount is a starting point: the first key replaces it rather than adding digits to it.
+  const [fresh, setFresh] = React.useState(true);
+  React.useEffect(() => { if (open) { setAmount(String(suggested && suggested > 0 ? suggested : 5000)); setFresh(true); setStage("pick"); setMethod(null); setCcy(overseas ? "USD" : "AED"); } }, [open, suggested, overseas]);
   const value = Number(amount || 0);
-  const key = (k: string) => setAmount((v) => (k === "del" ? v.slice(0, -1) : (v + k).replace(/^0+/, "").slice(0, 8)));
+  const key = (k: string) => { setAmount((v) => (k === "del" ? (fresh ? "" : v.slice(0, -1)) : ((fresh ? "" : v) + k).replace(/^0+/, "").slice(0, 8))); setFresh(false); };
   const fee = method === "card" && ccy !== "AED" ? Math.round(value * 0.012 * 100) / 100 : 0;
-  const pay = () => {
+  const check = method ? api.wallet.checkDeposit({ ccy, amount: value, method }) : null;
+  const pay = async () => {
+    if (!method) return;
     setStage("auth");
-    setTimeout(() => {
-      addFunds(me.id, ccy, value, method === "aani" ? "Aani" : "Card", method === "applepay" ? "Apple Pay" : method === "googlepay" ? "Google Pay" : method === "aani" ? `Aani from ${orgs.find((o) => o.id === bank)?.short}` : `Card ${card.num ? `•••• ${card.num.slice(-4)}` : saved.find((m) => m.kind === "card")?.detail ?? ""}`);
-      setStage("done");
-    }, method === "card" ? 2600 : 1600);
+    const source = method === "applepay" ? "Apple Pay" : method === "googlepay" ? "Google Pay" : method === "aani" ? `Aani from ${orgs.find((o) => o.id === bank)?.short}` : `Card ${card.num ? `•••• ${card.num.slice(-4)}` : saved.find((m) => m.kind === "card")?.detail ?? ""}`;
+    const r = await api.wallet.deposit({ personId: me.id, ccy, amount: value, method, source });
+    if (r.ok) setStage("done"); else { setStage("amount"); toast.error(r.message); }
   };
   const methods: [Method, string, string, React.ReactNode][] = [
     ["applepay", "Apple Pay", t("Instant", "فوري"), <img key="a" src={PAY("applepay.svg")} alt="" className="h-6" />],
@@ -310,9 +317,9 @@ export function AddMoneySheet({ open, onOpenChange, suggested }: { open: boolean
   const title = stage === "done" ? "" : stage === "pick" ? t("Add money", "إضافة أموال") : methods.find((m) => m[0] === method)?.[1];
   return (
     <AppSheet open={open} onOpenChange={onOpenChange} full title={title}
-      footer={stage === "amount" && method !== "bank" ? <Btn className={cn("w-full", (method === "applepay") && "!bg-black text-white dark:!bg-white dark:text-black")} disabled={value < 50 || (method === "card" && !saved.some((m) => m.kind === "card") && card.num.replace(/\s/g, "").length < 15)} onClick={pay}>{method === "applepay" ? "Pay with Apple Pay" : method === "googlepay" ? "Pay with Google Pay" : `${t("Add", "إضافة")} ${fmtCcy(ccy, value)}`}</Btn> : undefined}>
+      footer={stage === "amount" && method !== "bank" ? <Btn className={cn("w-full", (method === "applepay") && "!bg-black text-white dark:!bg-white dark:text-black")} disabled={!check?.ok || (method === "card" && !saved.some((m) => m.kind === "card") && card.num.replace(/\s/g, "").length < 15)} onClick={pay}>{method === "applepay" ? "Pay with Apple Pay" : method === "googlepay" ? "Pay with Google Pay" : `${t("Add", "إضافة")} ${fmtCcy(ccy, value)}`}</Btn> : undefined}>
       {stage === "done" ? (
-        <div className="-mx-4 -mt-10 h-full"><Done title={t("Money added", "تمت الإضافة")} sub={`${fmtCcy(ccy, value)} ${t("is in your wallet", "في محفظتك")}`} onDone={() => onOpenChange(false)} /></div>
+        <div className="-mx-4 -mt-10 h-full"><Done title={t("Money added", "تمت الإضافة")} sub={`${fmtCcy(ccy, value)} ${t("is in your wallet", "في محفظتك")}`} doneLabel={onFinished ? t("Go to Home", "إلى الرئيسية") : undefined} onDone={() => (onFinished ? onFinished() : onOpenChange(false))} /></div>
       ) : stage === "auth" ? (
         <div className="grid h-full place-items-center text-center">
           {method === "card" ? (
@@ -357,6 +364,9 @@ export function AddMoneySheet({ open, onOpenChange, suggested }: { open: boolean
               <div className="grid grid-cols-2 gap-2"><input value={card.exp} onChange={(e) => setCard({ ...card, exp: e.target.value.replace(/[^\d]/g, "").slice(0, 4).replace(/(\d{2})(?=\d)/, "$1/") })} inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" className="h-12 rounded-[12px] bg-surface px-4 text-[16px] tabular outline-none edge" /><input value={card.cvc} onChange={(e) => setCard({ ...card, cvc: e.target.value.replace(/\D/g, "").slice(0, 4) })} inputMode="numeric" autoComplete="cc-csc" placeholder="CVC" className="h-12 rounded-[12px] bg-surface px-4 text-[16px] tabular outline-none edge" /></div>
             </div>
           ))}
+          <div className={cn("mt-3 text-center text-[13px]", check && !check.ok && value > 0 ? "font-medium text-danger" : "text-muted")} aria-live="polite">
+            {check && !check.ok && value > 0 ? check.message : method ? `${t("Up to", "حتى")} AED ${DEPOSIT_LIMITS[method].max.toLocaleString("en-US")} ${t("each time", "في كل مرة")}${fee ? ` · ${t("Fee", "الرسوم")} ${fmtCcy(ccy, fee)}` : ""}` : null}
+          </div>
           <div className="mt-auto pt-4"><Keypad onKey={key} /></div>
         </div>
       )}
@@ -391,7 +401,6 @@ function ConvertSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const t = useT();
   const me = usePersona();
   const { b } = useBalances(me.id);
-  const convert = useOS((s) => s.convert);
   const [from, setFrom] = React.useState<Ccy>("USD");
   const [to, setTo] = React.useState<Ccy>("AED");
   const [amount, setAmount] = React.useState("");
@@ -402,7 +411,7 @@ function ConvertSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const out = Math.round(value * rate * 100) / 100;
   const key = (k: string) => setAmount((v) => (k === "del" ? v.slice(0, -1) : (v + k).replace(/^0+/, "").slice(0, 8)));
   return (
-    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : t("Exchange", "تحويل العملة")} footer={done ? undefined : <Btn className="w-full" disabled={!value || value > b[from] || from === to} onClick={() => { convert(me.id, from, to, value, rate); setDone(true); }}>{t("Exchange", "تحويل")} {fmtCcy(from, value)}</Btn>}>
+    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : t("Exchange", "تحويل العملة")} footer={done ? undefined : <Btn className="w-full" disabled={!value || value > b[from] || from === to} onClick={async () => { const r = await api.wallet.exchange({ personId: me.id, from, to, amount: value, rate }); if (r.ok) setDone(true); else toast.error(r.message); }}>{t("Exchange", "تحويل")} {fmtCcy(from, value)}</Btn>}>
       {done ? <div className="-mx-4 -mt-10 h-full"><Done title={t("Exchanged", "تم التحويل")} sub={`${fmtCcy(from, value)} → ${fmtCcy(to, out)}`} onDone={() => onOpenChange(false)} /></div> : (
         <div className="flex h-full flex-col">
           <div className="rounded-[18px] bg-surface p-4 edge">
@@ -429,7 +438,6 @@ function WithdrawSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const money = useMoney();
   const me = usePersona();
   const cash = useOS((s) => s.wallets[me.id] ?? 0);
-  const withdraw = useOS((s) => s.withdraw);
   const [amount, setAmount] = React.useState("");
   const [done, setDone] = React.useState(false);
   React.useEffect(() => { if (open) { setAmount(""); setDone(false); } }, [open]);
@@ -437,7 +445,7 @@ function WithdrawSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const key = (k: string) => setAmount((v) => (k === "del" ? v.slice(0, -1) : (v + k).replace(/^0+/, "").slice(0, 8)));
   const overseas = me.residency === "overseas";
   return (
-    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : t("Withdraw", "سحب")} footer={done ? undefined : <Btn className="w-full" disabled={value < 1 || value > cash} onClick={() => { withdraw(me.id, value); setDone(true); }}>{t("Withdraw", "سحب")} {money(value)}</Btn>}>
+    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : t("Withdraw", "سحب")} footer={done ? undefined : <Btn className="w-full" disabled={value < 50 || value > cash} onClick={async () => { const r = await api.wallet.withdraw({ personId: me.id, amount: value }); if (r.ok) setDone(true); else toast.error(r.message); }}>{t("Withdraw", "سحب")} {money(value)}</Btn>}>
       {done ? (
         <div className="-mx-4 -mt-10 h-full"><Done title={t("On its way", "في الطريق")} sub={overseas ? t("Arrives in 1 to 2 business days", "يصل خلال يوم إلى يومين عمل") : t("Arrives in your bank account within minutes", "يصل إلى حسابك البنكي خلال دقائق")} onDone={() => onOpenChange(false)} /></div>
       ) : (

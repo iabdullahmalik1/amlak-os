@@ -1,9 +1,9 @@
 import * as React from "react";
+import { api } from "@/services/api";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT, useDate, useAgo } from "@/lib/i18n";
-import { go } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Photo } from "@/ui/kit";
@@ -25,7 +25,6 @@ export function MyHome() {
   const rentCase = cases.find((c) => c.journey === "rent");
   const p = useOS((s) => s.properties.find((x) => x.id === (tenancy?.propertyId ?? rentCase?.propertyId)));
   const tickets = useOS((s) => s.tickets.filter((x) => x.personId === me.id));
-  const payRent = useOS((s) => s.payRent);
   const [tab, setTab] = React.useState<"rent" | "requests" | "papers">("rent");
   const [pay, setPay] = React.useState(false);
   const [req, setReq] = React.useState(false);
@@ -100,7 +99,7 @@ export function MyHome() {
           )}
         </motion.div>
       </AnimatePresence>
-      <PaySheet open={pay} onOpenChange={setPay} amount={per} label={p?.building ?? ""} onPaid={() => { if (tenancy) payRent(tenancy.id, Math.round(tenancy.rent / 12)); toast.success(t("Rent paid", "تم دفع الإيجار")); }} />
+      <PaySheet open={pay} onOpenChange={setPay} amount={per} label={p?.building ?? ""} onPaid={async () => { if (!tenancy) return; const r = await api.homes.payRent({ tenancyId: tenancy.id, amount: Math.round(tenancy.rent / 12) }); if (r.ok) toast.success(t("Rent paid", "تم دفع الإيجار")); else toast.error(r.message); }} />
       <RequestSheet open={req} onOpenChange={setReq} propertyId={p?.id ?? "pr12"} />
     </Screen>
   );

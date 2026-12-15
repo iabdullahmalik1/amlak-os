@@ -282,7 +282,7 @@ export function AllJourneys() {
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Segmented value={tab} onChange={setTab} options={[{ value: "mine", label: "Needs me", count: tasksFor(role, cases, people).length }, { value: "active", label: "In progress", count: cases.filter((c) => c.status === "active").length }, { value: "done", label: "Complete", count: cases.filter((c) => c.status === "done").length }]} />
-        <Segmented size="sm" value={biz} onChange={setBiz} options={[{ value: "all", label: "All" }, { value: "portal", label: "Portal" }, { value: "financing", label: "Financing" }, { value: "tokenization", label: "Tokens" }, { value: "investment", label: "Funds" }, { value: "liquidity", label: "Resale" }, { value: "os", label: "OS" }]} />
+        <Segmented size="sm" value={biz} onChange={setBiz} options={[{ value: "all", label: "All" }, { value: "portal", label: "Portal" }, { value: "financing", label: "Financing" }, { value: "tokenization", label: "Tokenization" }, { value: "investment", label: "Vaults" }, { value: "liquidity", label: "Capital" }, { value: "os", label: "OS" }]} />
       </div>
       <CaseList cases={list} columns={3} empty="No journeys match" />
     </div>
@@ -626,7 +626,7 @@ export function Ledger() {
         <Stat label="Settled today" value={aed(sum(ledger.filter((l) => Date.now() - +new Date(l.at) < 864e5 && l.status === "settled"), (l) => l.amount), { compact: true })} icon="check" tone="success" />
         <Stat label="Aani share of payments" value="64%" icon="zap" tone="info" sub="by count" />
       </div>
-      <div className="my-5"><Segmented size="sm" value={biz} onChange={setBiz} options={[{ value: "all", label: "All" }, { value: "portal", label: "Portal" }, { value: "financing", label: "Financing" }, { value: "tokenization", label: "Tokens" }, { value: "investment", label: "Funds" }, { value: "liquidity", label: "Resale" }, { value: "os", label: "OS" }]} /></div>
+      <div className="my-5"><Segmented size="sm" value={biz} onChange={setBiz} options={[{ value: "all", label: "All" }, { value: "portal", label: "Portal" }, { value: "financing", label: "Financing" }, { value: "tokenization", label: "Tokenization" }, { value: "investment", label: "Vaults" }, { value: "liquidity", label: "Capital" }, { value: "os", label: "OS" }]} /></div>
       <Card>
         <Table head={["Reference", "Movement", "From", "To", "Rail", "Amount", "Status"]}>
           {rows.map((l) => (
