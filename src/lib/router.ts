@@ -127,9 +127,11 @@ export function go(screen: string, param?: string, query?: Record<string, string
   const h = hashOf(screen, param, query);
   if (window.location.hash === h && !opts?.replace) return;
   if (tabRoots.has(screen) && !param && !opts?.replace) {
-    const depth = stack.length - 1;
-    if (depth > 0) { afterPop = () => set(h, "replace"); expected = null; popTo(0); return; }
-    set(h, "replace");
+    // Switching tabs keeps Home underneath, the way Android does: Back from any tab returns Home, Back from Home leaves.
+    const home = hashOf(screen.startsWith("o.") ? "o.launch" : "c.home");
+    const land = () => { if (stack[0] !== home) set(home, "replace"); if (h !== home) set(h, "push"); };
+    if (stack.length > 1) { afterPop = land; expected = null; popTo(0); return; }
+    land();
     return;
   }
   set(h, opts?.replace ? "replace" : "push");

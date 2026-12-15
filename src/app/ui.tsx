@@ -34,7 +34,7 @@ export function Screen({ title, large = true, backTo: backProp, right, children,
             <div className="flex h-11 items-center gap-1 px-2">
               <div className="flex min-w-[72px] items-center">
                 {backTo !== undefined && (
-                  <button type="button" onClick={() => back(backTo)} className={cn("flex h-9 items-center gap-0.5 rounded-full pe-2 ps-1 text-[17px] text-brand-ink", bleed && !scrolled && "bg-black/35 px-2 text-white backdrop-blur-md")}>
+                  <button type="button" aria-label="Back" onClick={() => back(backTo)} className={cn("flex h-9 items-center gap-0.5 rounded-full pe-2 ps-1 text-[17px] text-brand-ink", bleed && !scrolled && "bg-black/35 px-2 text-white backdrop-blur-md")}>
                     <Icon name="chevron-left" className="size-6 rtl:rotate-180" />
                   </button>
                 )}
