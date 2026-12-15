@@ -15,7 +15,7 @@ import { publish } from "@/lib/relay";
 import { Icon } from "@/ui/icon";
 import { Avatar, Photo } from "@/ui/kit";
 import { Video, clipPoster, clipUrl } from "@/ui/video";
-import { AppSheet, AppEmpty, Screen, haptic, shareLink } from "./ui";
+import { AppSheet, AppEmpty, Screen, haptic, shareLink, BarButton } from "./ui";
 
 /*
   The social layer of the Amlak app.
@@ -175,7 +175,7 @@ function StoryViewer({ groups, start, onClose, onSeen }: { groups: StoryGroup[];
               <span className="grid size-9 place-items-center overflow-hidden rounded-full bg-white">{isMine ? <Avatar person={me} size={36} /> : group.avatar ? <img src={avatar(group.avatar)} alt="" className="size-full object-cover" /> : <img src={logo(group.logo)} alt="" className="size-[70%] object-contain" />}</span>
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{group.name}<span className="ms-2 font-normal text-white/65">{k + 1 > 1 ? `${k + 1}h` : "now"}</span></span>
               {paused && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold backdrop-blur">Paused</span>}
-              {item.clip && <button type="button" onClick={() => setMuted(!muted)} className="grid size-9 place-items-center rounded-full" aria-label={muted ? "Sound on" : "Sound off"}><Icon name={muted ? "volume-off" : "volume"} className="size-5" /></button>}
+              {item.clip && <BarButton tone="light" icon={muted ? "volume-off" : "volume-2"} label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted(!muted)} />}
               <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full" aria-label="Close"><Icon name="x" className="size-6" /></button>
             </div>
             {/* Tap left to go back, right to go on, hold anywhere to pause. */}
@@ -250,8 +250,8 @@ export function Reels() {
           ))}
         </nav>
         <div className="pointer-events-auto flex justify-end">
-          <button type="button" onClick={() => { setMuted(!muted); setHint(false); sound("toggle"); }} className="grid size-11 place-items-center" aria-label={muted ? "Turn sound on" : "Turn sound off"}><Icon name={muted ? "volume-off" : "volume"} className="size-[22px] drop-shadow" /></button>
-          <button type="button" onClick={() => go("c.explore")} className="grid size-11 place-items-center" aria-label="Search"><Icon name="search" className="size-[22px] drop-shadow" /></button>
+          <span className="flex gap-2"><BarButton tone="light" icon={muted ? "volume-off" : "volume-2"} label={muted ? "Turn sound on" : "Turn sound off"} onClick={() => { setMuted(!muted); setHint(false); sound("toggle"); }} />
+          <BarButton tone="light" icon="search" label="Search" onClick={() => go("c.explore")} /></span>
         </div>
       </header>
       <AnimatePresence>{hint && reels.length > 1 && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, y: [0, -8, 0] }} exit={{ opacity: 0 }} transition={{ y: { repeat: Infinity, duration: 1.6 }, opacity: { delay: 1.2 } }} className="pointer-events-none absolute inset-x-0 bottom-24 mx-auto flex w-max items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-[12.5px] font-medium backdrop-blur"><Icon name="chevron-up" className="size-4" />Swipe up for more</motion.div>}</AnimatePresence>

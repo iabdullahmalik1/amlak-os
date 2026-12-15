@@ -18,7 +18,7 @@ import { AddMoneySheet } from "./money";
 /* ------------------------------- Marketplace ------------------------------- */
 
 /** Which tokens and funds this customer can buy. Residents-only offers are left out for customers abroad. */
-function useEligible() {
+export function useEligible() {
   const me = usePersona();
   const tokens = useOS((s) => s.tokens);
   const funds = useOS((s) => s.funds);
@@ -108,7 +108,7 @@ export function Invest({ query }: { query?: URLSearchParams }) {
   );
 }
 
-function OfferCard({ a }: { a: TokenAsset }) {
+export function OfferCard({ a }: { a: TokenAsset }) {
   const t = useT();
   const money = useMoney();
   const p = useOS((s) => s.properties.find((x) => x.id === a.propertyId));
@@ -117,7 +117,7 @@ function OfferCard({ a }: { a: TokenAsset }) {
   return (
     <button type="button" onClick={() => go("c.asset", a.id)} className="block w-full overflow-hidden rounded-[22px] bg-surface text-start edge active:scale-[0.99]">
       <Photo k={p?.images[0] ?? "c1"} className="h-[188px]" w={900} overlay>
-        <div className="absolute start-3 top-3 flex gap-1.5"><Pill tone="dark">{a.symbol}</Pill><Pill tone="dark"><Icon name="clock" className="size-3" />{days} {t("days left", "يوم متبقٍ")}</Pill></div>
+        <div className="absolute start-3 top-3 flex gap-1.5"><Pill tone="dark">{a.symbol}</Pill>{a.status === "Live" ? <Pill tone="dark"><Icon name="repeat" className="size-3" />{t("On resale", "في إعادة البيع")}</Pill> : pct >= 100 ? <Pill tone="dark"><Icon name="check" className="size-3" />{t("Fully funded", "مكتمل التمويل")}</Pill> : <Pill tone="dark"><Icon name="clock" className="size-3" />{days > 1 ? `${days} ${t("days left", "يوم متبقٍ")}` : t("Closes today", "يغلق اليوم")}</Pill>}</div>
         <div className="absolute inset-x-0 bottom-0 p-4 text-white"><div className="text-[22px] font-bold leading-tight tracking-[-0.02em]">{p?.building}</div><div className="text-[14px] text-white/75">{p?.beds ? `${p.beds} ${t("bed", "غرف")}` : t("Studio", "استوديو")} · {p?.community}</div></div>
       </Photo>
       <div className="p-4">

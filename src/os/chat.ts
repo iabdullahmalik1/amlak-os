@@ -8,7 +8,8 @@ export const CARE: Person = {
   kyc: "verified", joined: "2025-11-01", segment: "Staff",
 };
 
-const plus = (iso: string, mins: number) => new Date(new Date(iso).getTime() + mins * 60000).toISOString();
+/** A time after a seed event, never later than now: sample history must not arrive as new messages. */
+const plus = (iso: string, mins: number) => new Date(Math.min(Date.now() - 60000, new Date(iso).getTime() + mins * 60000)).toISOString();
 const ago = (mins: number) => new Date(Date.now() - mins * 60000).toISOString();
 const ORDER = ["new", "contacted", "viewing", "offer", "won"];
 const aedShort = (n: number) => (n >= 1e6 ? `AED ${(n / 1e6).toFixed(n % 1e6 ? 2 : 0)}M` : `AED ${Math.round(n / 1000)}K`);

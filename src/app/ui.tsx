@@ -64,9 +64,11 @@ export function useScrolled() {
 
 export function BarButton({ icon, label, onClick, tone, badge }: { icon: string; label: string; onClick?: () => void; tone?: "light"; badge?: number }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className={cn("relative grid size-9 place-items-center rounded-full text-brand-ink transition-colors active:bg-surface-3", tone === "light" && "bg-black/35 text-white backdrop-blur-md")}>
-      <Icon name={icon} className="size-[20px]" />
-      {!!badge && <span className="absolute end-0.5 top-0.5 grid min-w-[17px] place-items-center rounded-full bg-danger px-1 text-[11px] font-bold leading-[17px] text-white">{badge}</span>}
+    <button type="button" aria-label={badge ? `${label}, ${badge} new` : label} onClick={onClick}
+      className={cn("relative grid size-10 shrink-0 place-items-center rounded-full transition-[background-color,transform] duration-150 active:scale-[0.94]",
+        tone === "light" ? "bg-black/40 text-white ring-1 ring-white/15 backdrop-blur-xl" : "bg-surface-3 text-foreground ring-1 ring-[var(--border)] hover:bg-surface-2")}>
+      <Icon name={icon} className="size-5" />
+      {!!badge && <span className="absolute -end-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-[5px] text-[11px] font-semibold leading-none text-white ring-2 ring-background tabular">{badge > 9 ? "9+" : badge}</span>}
     </button>
   );
 }

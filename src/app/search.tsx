@@ -1,4 +1,5 @@
 import * as React from "react";
+import { OfferCard, useEligible } from "./invest";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT } from "@/lib/i18n";
@@ -10,9 +11,9 @@ import { AppSheet, Btn, Chip, Screen, Segment, Slider } from "./ui";
 import { DubaiMap, HomeCard, useListingRows } from "./common";
 import type { Listing, Property } from "@/os/types";
 
-type Purpose = "sale" | "rent" | "offplan";
+type Purpose = "sale" | "rent" | "offplan" | "shares";
 interface Filters { purpose: Purpose; min: number; max: number; beds: number[]; types: string[]; verified: boolean; q: string }
-const RANGES: Record<Purpose, [number, number]> = { sale: [500000, 15000000], rent: [40000, 600000], offplan: [500000, 8000000] };
+const RANGES: Record<Purpose, [number, number]> = { sale: [500000, 15000000], rent: [40000, 600000], offplan: [500000, 8000000], shares: [500, 1000000] };
 
 function matches(f: Filters, l: Listing, p: Property) {
   if (f.purpose === "rent" ? l.purpose !== "rent" : l.purpose !== "sale") return false;
@@ -25,10 +26,28 @@ function matches(f: Filters, l: Listing, p: Property) {
   return true;
 }
 
+/** Property Share inside the portal: the same homes, offered a share at a time. */
+function SharesList() {
+  const t = useT();
+  const { tokens } = useEligible();
+  const open = tokens.filter((x) => x.status === "Offer open" || x.status === "Live");
+  return (
+    <div className="h-full overflow-y-auto overscroll-contain px-4 scrollbar-none" style={{ paddingTop: "calc(var(--status-h) + 118px)", paddingBottom: 150 }}>
+      <div className="mb-3 rounded-[18px] bg-surface p-4 edge">
+        <div className="flex items-center gap-2 text-[15px] font-semibold"><Icon name="chart-pie" className="size-5 text-brand-ink" />{t("Property Share", "حصص العقار")}</div>
+        <p className="mt-1 text-[14px] leading-snug text-muted">{t("Own part of a rented home from AED 500. Rent is paid to your wallet each month, and you can sell your shares on the resale market.", "امتلك جزءاً من منزل مؤجر بدءاً من 500 درهم. يصل الإيجار إلى محفظتك كل شهر، ويمكنك بيع حصصك في سوق إعادة البيع.")}</p>
+      </div>
+      <div className="space-y-4">{open.map((x) => <OfferCard key={x.id} a={x} />)}</div>
+      <button type="button" onClick={() => go("c.invest")} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-surface-3 text-[15px] font-semibold">{t("Your shares and vaults", "حصصك وخزائنك")}<Icon name="chevron-right" className="size-4 rtl:rotate-180" /></button>
+    </div>
+  );
+}
+
 export function Explore({ query }: { query: Route["query"] }) {
   const t = useT();
   const money = useMoney();
-  const init: Filters = { purpose: (query.get("purpose") as Purpose) ?? "sale", min: RANGES.sale[0], max: Number(query.get("max")) || RANGES.sale[1], beds: [], types: [], verified: false, q: query.get("q") ?? "" };
+  const purpose0 = (query.get("purpose") as Purpose) ?? "sale";
+  const init: Filters = { purpose: purpose0, min: RANGES[purpose0][0], max: Number(query.get("max")) || RANGES[purpose0][1], beds: [], types: [], verified: false, q: query.get("q") ?? "" };
   const [f, setF] = React.useState<Filters>(init);
   const [view, setView] = React.useState<"list" | "map">("list");
   const [sheet, setSheet] = React.useState<null | "filters" | "ai">(null);
@@ -48,15 +67,17 @@ export function Explore({ query }: { query: Route["query"] }) {
             <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t("Area, building or project", "منطقة أو مبنى أو مشروع")} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-subtle" />
             <button type="button" aria-label={t("Describe it", "صِف ما تريد")} onClick={() => setSheet("ai")} className="grid size-8 place-items-center rounded-[9px] bg-[linear-gradient(135deg,#0c653a,#dfc42b)] text-white"><Icon name="sparkles" className="size-4" /></button>
           </label>
-          <button type="button" onClick={() => setSheet("filters")} className="relative grid size-11 place-items-center rounded-[12px] bg-surface-3">
+          <button type="button" aria-label={t("Filters", "الفلاتر")} onClick={() => setSheet("filters")} className={cn("relative grid size-11 place-items-center rounded-[12px] bg-surface-3", f.purpose === "shares" && "hidden")}>
             <Icon name="sliders-horizontal" className="size-5" />
             {count > 0 && <span className="absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">{count}</span>}
           </button>
         </div>
-        <Segment className="mt-2.5" value={f.purpose} onChange={setPurpose} options={[["sale", t("Buy", "شراء")], ["rent", t("Rent", "إيجار")], ["offplan", t("Off-plan", "على الخارطة")]]} />
+        <Segment className="mt-2.5" value={f.purpose} onChange={setPurpose} options={[["sale", t("Buy", "شراء")], ["rent", t("Rent", "إيجار")], ["offplan", t("Off-plan", "على الخارطة")], ["shares", t("Shares", "حصص")]]} />
       </div>
 
-      {view === "list" ? (
+      {f.purpose === "shares" ? (
+        <SharesList />
+      ) : view === "list" ? (
         <div className="h-full overflow-y-auto overscroll-contain px-4 scrollbar-none" style={{ paddingTop: "calc(var(--status-h) + 118px)", paddingBottom: 150 }}>
           <div className="flex items-center justify-between px-1 pb-3 text-[14px]">
             <span className="font-semibold">{rows.length} {t("homes", "منزل")}</span>

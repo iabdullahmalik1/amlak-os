@@ -140,7 +140,7 @@ export function NoteBanners() {
     return [...notes.filter((n) => !n.quiet), ...m];
   }, [notes, msgs, chats, people, me.id]);
   React.useEffect(() => {
-    const fresh = live.filter((n) => !seen.current.has(n.id) && Date.parse(n.at) > since.current);
+    const fresh = live.filter((n) => !seen.current.has(n.id) && Date.parse(n.at) > since.current && Date.parse(n.at) <= Date.now() + 5000);
     live.forEach((n) => seen.current.add(n.id));
     const shown = fresh.filter((n) => !(n.kind === "message" && route.screen === "c.chat" && route.param === n.link[1]) && route.screen !== "c.notifications");
     if (!shown.length) return;

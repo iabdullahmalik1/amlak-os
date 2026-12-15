@@ -39,7 +39,7 @@ function Header() {
         <div className="text-[13px] text-muted">{hello}</div>
         <div className="truncate text-[20px] font-bold tracking-[-0.02em]">{me.name.split(" ")[0]}</div>
       </div>
-      <button type="button" onClick={() => go("c.assistant")} aria-label="Amlak AI" className="grid size-10 place-items-center"><Orb size={30} /></button>
+      <button type="button" onClick={() => go("c.assistant")} aria-label="Amlak AI" className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-3 ring-1 ring-[var(--border)] transition-transform active:scale-[0.94]"><Orb size={24} /></button>
       <BarButton icon="message-circle" label={t("Messages", "الرسائل")} badge={msgs} onClick={() => go("c.chats")} />
       <BarButton icon="bell" label={t("Notifications", "الإشعارات")} badge={notes} onClick={() => go("c.notifications")} />
     </div>
