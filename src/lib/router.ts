@@ -17,7 +17,7 @@ export interface Route { screen: string; param?: string; query: URLSearchParams 
 /** Readable paths. ":id" carries the screen's param. Order matters: longer, more specific paths first. */
 const PATHS: [string, string][] = [
   // Amlak app
-  ["c.home", "home"], ["c.explore", "discover"], ["c.saved", "saved"], ["c.property", "homes/:id"],
+  ["c.home", "home"], ["c.explore", "discover"], ["c.saved", "saved"], ["c.property", "homes/:id"], ["c.tour", "homes/:id/tour"],
   ["c.preapprove", "finance/pre-approval"], ["c.offers", "finance/offers/:id"], ["c.finance", "finance"],
   ["c.deal", "deals/:id"], ["c.activity", "deals"], ["c.rent", "my-home"], ["c.ownprop", "my-properties/:id"], ["c.owner", "my-properties"],
   ["c.asset", "invest/shares/:id"], ["c.fund", "invest/vaults/:id"], ["c.invest", "invest"], ["c.portfolio", "portfolio"], ["c.wallet", "wallet"],

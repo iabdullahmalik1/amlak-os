@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar } from "@/ui/kit";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
-import { LivingBackground, OpeningScreen } from "@/brand/start";
+import { LivingBackground } from "@/brand/start";
+import { OsStory } from "@/brand/story";
 import { EmailCodeFlow } from "@/auth/auth";
 import { SearchPalette, useCommandK } from "@/shell/common";
 import { AccountChip, Rail, RailTopbar } from "@/shell/rail";
@@ -43,7 +44,7 @@ export function TeamConsole() {
   return (
     <>
       {auth?.personId && person ? <TeamShell /> : <TeamSignIn />}
-      <AnimatePresence>{opening && <OpeningScreen key="o" title="Amlak team" onDone={() => { sessionStorage.setItem("amlak-team.opened", "1"); setOpening(false); }} />}</AnimatePresence>
+      <AnimatePresence>{opening && <OsStory key="o" variant="short" title="Amlak team" onDone={() => { sessionStorage.setItem("amlak-team.opened", "1"); setOpening(false); }} />}</AnimatePresence>
     </>
   );
 }

@@ -15,7 +15,7 @@ import { AiCard } from "./blocks";
 
 const AMENITY_ICON: Record<string, string> = { Pool: "waves", Gym: "dumbbell", Parking: "car", Balcony: "sun", "Sea view": "waves", Concierge: "bell-ring", "Kids play area": "baby", Security: "shield-check", "Built-in wardrobes": "door-closed", "Maid's room": "bed-double", "Private garden": "trees", "Study": "book-open", "Shared pool": "waves", "Private pool": "waves" };
 
-export function PropertyPage({ param }: { param?: string }) {
+export function PropertyPage({ param, query }: { param?: string; query?: URLSearchParams }) {
   const t = useT();
   const money = useMoney();
   const date = useDate();
@@ -31,6 +31,9 @@ export function PropertyPage({ param }: { param?: string }) {
   const [y, setY] = React.useState(0);
   const properties = useOS((s) => s.properties);
   const listings = useOS((s) => s.listings);
+  const action = query?.get("action");
+  // Arriving from the 3D tour with an action opens its sheet once.
+  React.useEffect(() => { if (!l) return; if (action === "offer" && l.purpose === "sale") setSheet("offer"); else if (action === "rent" && l.purpose === "rent") setSheet("rent"); else if (action === "viewing") setSheet("viewing"); }, [action, l?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return <Screen title="" backTo="c.explore"><div /></Screen>;
   const est = estimateFor(p);
   const ai = propertyInsight(p, l, properties, listings);
@@ -46,7 +49,13 @@ export function PropertyPage({ param }: { param?: string }) {
     <div className="relative h-full">
       <Screen bleed large={false} title={p.building} backTo="c.explore" onScroll={setY} tabbar={false}
         right={<><BarButton icon="share" label={t("Share", "مشاركة")} tone={y < 240 ? "light" : undefined} onClick={() => toast(t("Link copied", "تم نسخ الرابط"))} /><BarButton icon="heart" label={t("Save", "حفظ")} tone={y < 240 ? "light" : undefined} onClick={() => l && toggle(me.id, l.id)} /></>}>
-        <Gallery images={p.images.length > 2 ? p.images : [...p.images, ...p.images]} height={360} />
+        <Gallery images={p.images.length > 2 ? p.images : [...p.images, ...p.images]} height={360}>
+          {p.type !== "Office" && (
+            <button type="button" onClick={() => go("c.tour", p.id)} className="absolute bottom-3 start-3 inline-flex h-9 items-center gap-2 rounded-full bg-white/92 pe-3.5 ps-1.5 text-[13px] font-semibold text-[#062d1b] shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] backdrop-blur-md active:scale-[0.97]">
+              <span className="grid size-6 place-items-center rounded-full bg-[#0c653a] text-white"><Icon name="rotate-3d" className="size-3.5" /></span>{t("3D tour", "جولة ثلاثية الأبعاد")}<span className="text-[#4e5852]">· AR · VR</span>
+            </button>
+          )}
+        </Gallery>
         <div className="relative -mt-5 rounded-t-[24px] bg-background px-5 pb-36 pt-5">
           <div className="flex flex-wrap items-center gap-2">
             {l?.checks.title && l.checks.permit && <span className="inline-flex h-6 items-center gap-1 rounded-full bg-brand-soft px-2 text-[12px] font-semibold text-brand-ink"><Icon name="badge-check" className="size-3.5" />{t("Verified", "موثّق")}</span>}
@@ -71,6 +80,15 @@ export function PropertyPage({ param }: { param?: string }) {
               </div>
               <div className="mt-2.5 text-[14px] text-muted">{Math.abs(diff) < 1 ? t("Asking price is in line with the estimate", "السعر المطلوب مطابق للتقدير") : diff < 0 ? t(`Asking price is ${Math.abs(diff).toFixed(1)}% below the estimate`, `السعر أقل بنسبة ${Math.abs(diff).toFixed(1)}٪ من التقدير`) : t(`Asking price is ${diff.toFixed(1)}% above the estimate`, `السعر أعلى بنسبة ${diff.toFixed(1)}٪ من التقدير`)}</div>
             </div>
+          )}
+
+          {p.type !== "Office" && (
+            <button type="button" onClick={() => go("c.tour", p.id)} className="metal metal-deep metal-sheen mt-3 flex w-full items-center gap-3 overflow-hidden rounded-[18px] p-4 text-start text-white">
+              <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-white/10 ring-1 ring-white/15"><Icon name="box" className="size-6 text-[#f2e188]" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{t("Walk through it in 3D", "تجول فيه بالأبعاد الثلاثية")}</span><span className="block text-[13px] text-white/70">{t("The building, every room, day or night. In AR on your table, or in VR.", "المبنى وكل غرفة، نهاراً أو ليلاً. بالواقع المعزز أو الافتراضي.")}</span></span>
+              <Icon name="chevron-right" className="size-5 text-white/60 rtl:rotate-180" />
+              <span aria-hidden className="grain pointer-events-none absolute inset-0" />
+            </button>
           )}
 
           <AiCard className="mt-3" basis={t("Worked out from live listings and checks on Amlak", "محسوب من الإعلانات والفحوصات على أملاك")} lines={ai.lines} questions={l ? ai.questions : undefined} askHint={t("Tap a question to send it to the agent", "اضغط على سؤال لإرساله إلى الوكيل")} onAsk={(q) => l && messageAgent(me.id, l, p.building, q)} />

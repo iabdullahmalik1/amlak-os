@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring, use
 import { Icon } from "@/ui/icon";
 import { cn } from "@/lib/utils";
 import { AmlakTile } from "@/brand/brand";
+import { StoreBadges } from "@/brand/metal";
 import { photo } from "@/os/media";
 import { useOS } from "@/os/store";
 import { Video, clipPoster, clipUrl } from "@/ui/video";
@@ -35,7 +36,7 @@ function useProgress(ref: React.RefObject<HTMLElement | null>, offset: ["start s
 
 /* ------------------------------------------------ Header ------------------------------------------------ */
 
-export const NAV: [string, string][] = [["home", "Home"], ["journey", "How it works"], ["homes", "Homes"], ["own", "Property Share"], ["ventures", "Ventures"], ["os", "Platform"], ["partners", "Partners"], ["start", "Start"]];
+export const NAV: [string, string][] = [["home", "Home"], ["app", "The app"], ["journey", "How it works"], ["homes", "Homes"], ["own", "Property Share"], ["ventures", "Ventures"], ["os", "Platform"], ["partners", "Partners"], ["start", "Start"]];
 
 export function Header() {
   const [at, setAt] = React.useState("home");
@@ -49,7 +50,7 @@ export function Header() {
     return () => io.disconnect();
   }, []);
   React.useEffect(() => { document.documentElement.style.overflow = open ? "hidden" : ""; }, [open]);
-  const links = NAV.slice(1, 6);
+  const links = NAV.slice(1, 7);
   return (
     <header className="fixed inset-x-0 top-0 z-[120] px-3 pt-3 md:px-5 md:pt-4">
       <div className={cn("mx-auto flex h-14 max-w-[1200px] items-center gap-2 rounded-full ps-2.5 pe-2 transition-[background-color,box-shadow,backdrop-filter] duration-300 md:h-[60px]",
@@ -131,6 +132,7 @@ export function Hero({ loaded }: { loaded: boolean }) {
               <Magnetic href={`${BASE}app/`}>Open an account<Icon name="arrow-right" className="size-5" /></Magnetic>
               <Magnetic href="#journey" tone="glass">See how it works</Magnetic>
             </motion.div>
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1, duration: 0.7, ease: EASE }} className="mt-6"><StoreBadges height={40} /></motion.div>
           </div>
         )}
         {loaded && <MomentStack />}
@@ -156,7 +158,7 @@ function MomentStack() {
       {order.map((m, k) => (
         <motion.div key={`${m.title}-${i - k}`} layout initial={{ opacity: 0, y: -40, scale: 1 }} animate={{ opacity: k === 2 ? 0.45 : 1 - k * 0.18, y: k * 16, scale: 1 - k * 0.05, zIndex: 10 - k }} exit={{ opacity: 0 }}
           transition={{ type: "spring", stiffness: 260, damping: 30 }}
-          className="absolute inset-x-0 bottom-[70px] origin-top rounded-[24px] bg-[rgb(16_28_22/0.62)] p-4 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.75)] ring-1 ring-white/12 backdrop-blur-2xl backdrop-saturate-150">
+          className="absolute inset-x-0 bottom-[70px] origin-top rounded-[24px] bg-[rgb(16_28_22/0.86)] p-4 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.75)] ring-1 ring-white/12 backdrop-blur-2xl backdrop-saturate-150">
           <div className="flex items-start gap-3">
             <AmlakTile size={40} className="shrink-0 rounded-[11px]" />
             <div className="min-w-0 flex-1">
@@ -463,6 +465,7 @@ export function Start() {
             <Magnetic href={`${BASE}app/`}>Open the Amlak app<Icon name="arrow-right" className="size-5" /></Magnetic>
             <Magnetic href={`${BASE}team/`} tone="glass">Team console</Magnetic>
           </div>
+          <StoreBadges height={42} className="mt-6 justify-center" />
         </div>
       </motion.div>
     </div>

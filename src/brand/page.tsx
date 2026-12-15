@@ -8,13 +8,14 @@ import { Badge, Button } from "@/ui/kit";
 import { Backdrop } from "@/ui/backdrop";
 import { AmlakTile, PoweredByDao } from "./brand";
 import { DeedStack, FloatCard, MiniListing, PhoneStage, ShareTower } from "@/app/three-d";
+import { AppIcon, AppShot, MetalCard, StoreBadges } from "./metal";
 
 const GREEN = ["#f3f9f5", "#e6f2ea", "#d2e8da", "#b8dac5", "#96c6a9", "#6aab85", "#3f8d63", "#1f774b", "#0c653a", "#0a5631", "#0b5e37", "#062d1b"];
 const GOLD = ["#fefcf0", "#fcf7da", "#f8edb4", "#f2e188", "#e9d35c", "#dfc42b", "#c7a90f", "#a88e0b", "#8a7409", "#6e5c06", "#574804", "#2e2602"];
 const SAGE = ["#fbfcfb", "#f5f8f6", "#eef2ef", "#e6ebe7", "#dde3df", "#d2d9d4", "#c3cbc5", "#a8b1aa", "#7f8981", "#6f7871", "#4e5852", "#04140d"];
 const STEP_USE = ["App background", "Subtle fill", "Component", "Hover", "Pressed", "Divider", "Border", "Strong border", "Solid fill", "Solid hover", "Low-contrast text", "High-contrast text"];
 
-const SECTIONS = [["logo", "Logo"], ["colour", "Colour"], ["surfaces", "Surfaces"], ["type", "Type"], ["icons", "Icons"], ["components", "Components"], ["visuals", "3D visuals"], ["motion", "Motion"], ["voice", "Voice"]] as const;
+const SECTIONS = [["logo", "Logo"], ["colour", "Colour"], ["surfaces", "Surfaces"], ["type", "Type"], ["icons", "Icons"], ["components", "Components"], ["visuals", "3D visuals"], ["marketing", "Marketing"], ["motion", "Motion"], ["voice", "Voice"]] as const;
 
 const copy = (v: string) => { void navigator.clipboard?.writeText(v); toast.success("Copied", { description: v }); };
 
@@ -31,7 +32,7 @@ export function BrandKit() {
       <header className="relative overflow-hidden text-white" style={{ background: "var(--grad-deep)" }}>
         <div className="pointer-events-none absolute -end-40 -top-40 size-[520px] rounded-full opacity-30 blur-3xl" style={{ background: "radial-gradient(closest-side, #dfc42b, transparent)" }} />
         <div className="relative mx-auto max-w-[1180px] px-5 pb-14 pt-10 md:px-8 md:pb-20 md:pt-14">
-          <div className="flex items-center gap-3"><AmlakTile size={40} /><span className="text-[15px] font-semibold text-white/80">Amlak brand kit</span><span className="ms-auto whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold">v9 · Dec 2026</span></div>
+          <div className="flex items-center gap-3"><AmlakTile size={40} /><span className="text-[15px] font-semibold text-white/80">Amlak brand kit</span><span className="ms-auto whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold">v10 · Dec 2026</span></div>
           <h1 className="mt-10 max-w-[760px] text-[40px] font-bold leading-[1.05] tracking-[-0.035em] md:text-[60px]">One look for the app, the console and the site.</h1>
           <p className="mt-4 max-w-[620px] text-[17px] leading-relaxed text-white/75">Amlak's green and gold, set in lighter shades for a bright, calm product. Every value on this page is the token the product reads, so copying it here gives you exactly what ships.</p>
           <div className="mt-7 flex flex-wrap gap-2">
@@ -134,6 +135,33 @@ export function BrandKit() {
             <Panel className="grid place-items-center overflow-hidden py-2" style={{ background: "var(--grad-canvas), var(--background)" }}><div className="origin-center scale-[0.85]"><PhoneStage floats={[<FloatCard key="a" icon="badge-check" title="Title checked" sub="2 days ago" />]}><MiniListing /></PhoneStage></div><Caption>The app, with what it checked</Caption></Panel>
             <Panel className="grid place-items-center overflow-hidden py-2 text-white" style={{ background: "var(--grad-deep)" }}><div className="origin-center scale-[0.85]"><DeedStack /></div><Caption light>Title, register and custody</Caption></Panel>
           </div>
+        </Section>
+
+        <Section id="marketing" title="Marketing finishes" lead="For the site, store pages and social posts: green and gold as metal, the app icon, real screenshots in a realistic phone, and the official store badges. Product screens stay flat; metal is for marketing.">
+          <div className="grid gap-3 md:grid-cols-5">
+            {([["dawn", "Dawn", "Hero cards"], ["green", "Green", "Feature cards"], ["gold", "Gold", "Brand moments"], ["deep", "Deep", "Night scenes"], ["canvas", "Canvas", "Light cards"]] as const).map(([f, n, use]) => (
+              <button key={f} type="button" onClick={() => copy(`var(--metal-${f})`)} className="text-start">
+                <MetalCard finish={f} sheen className="h-32 rounded-[20px]"><span className="absolute bottom-3 start-3 text-[13px] font-semibold">{n}</span></MetalCard>
+                <span className="mt-1.5 block font-mono text-[11.5px] text-muted">--metal-{f}</span><span className="block text-[12.5px] text-muted">{use}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <Panel className="flex flex-col items-center justify-center gap-4 bg-surface p-6">
+              <div className="flex items-end gap-4">{[96, 60, 40, 29].map((n) => <AppIcon key={n} size={n} />)}</div>
+              <Caption className="mt-0">App icon: the full tile in a continuous-corner mask at 22.37% of the side. Never recoloured, never on a busy photo without its card.</Caption>
+            </Panel>
+            <Panel className="grid place-items-center overflow-hidden bg-[linear-gradient(160deg,#eef3ec,#dfe7dd)] pt-6">
+              <div className="h-[300px] overflow-hidden"><AppShot shot="home" width={200} finish="natural" alt="The Amlak app home screen in a phone" /></div>
+            </Panel>
+            <Panel className="flex flex-col justify-center gap-4 bg-surface p-6">
+              <StoreBadges height={42} />
+              <p className="text-[13.5px] leading-relaxed text-muted">The official Apple and Google badges, unmodified, at the same height, black, with clear space of at least a quarter of their height. Use them only where the app is listed in that store; until then the prototype links them to the web app.</p>
+            </Panel>
+          </div>
+          <Panel className="mt-4 grid gap-3 bg-surface p-6 text-[14.5px] md:grid-cols-2">
+            {["Openings: the brand reveal on the site and the app (grid, ring, the tile turning in metal, home screen, browser tab, lockup), and the loading story on the platform views and the team console (automations, console, Amlak AI, finished tasks).", "Both run once per session, skip on tap, Escape or Enter, and fall back to a still lockup under reduced motion.", "Phones show real screenshots of the app, captured from the working build, under an iOS status bar.", "Neighbour icons on a home screen are invented and defocused. No other company's icon, character or mark is drawn."].map((t) => <div key={t} className="flex gap-2.5"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-brand-ink" />{t}</div>)}
+          </Panel>
         </Section>
 
         <Section id="motion" title="Motion" lead="Movement explains what changed and never makes anyone wait. Animate transform and opacity only.">

@@ -1,4 +1,4 @@
-# Amlak brand kit (v9, December 2026)
+# Amlak brand kit (v10, December 2026)
 
 This is the written rule set behind the living brand page at `/brand/`. The tokens themselves live in `src/styles.css`; the page reads them, so what it shows is what ships in the app, the console and the site.
 
@@ -91,3 +91,16 @@ Material 3 easing: standard `cubic-bezier(0.2, 0, 0, 1)`, enter `cubic-bezier(0.
 - Home finance appears only as "later, through partner banks".
 - Property Share never implies residency or the golden visa.
 - No dashes as punctuation, no hype words, no trading language for resale (no order book, bids or asks), no legal opinions, no unchecked figures.
+
+## 11. Marketing finishes (v10)
+
+Used on the site, store pages and social posts. Product screens stay flat.
+
+- **Metal.** Five finishes in `src/styles.css`: `--metal-dawn` (deep green rising to a gold highlight, for hero cards), `--metal-green`, `--metal-gold`, `--metal-deep` and `--metal-canvas`. Each is a base, a soft specular band and a falloff, with a light film grain (`.grain`). `.metal-sheen` adds one slow light sweep on hover; use it once per view.
+- **App icon.** `AppIcon` in `src/brand/metal.tsx`: the full tile inside a continuous-corner mask at 22.37% of the side. Never recoloured or split. The 3D version in the brand reveal keeps the tile face intact and puts the brushed-metal extrusion behind it.
+- **Phones.** `Phone` draws a titanium frame (gold, graphite or natural), the island and glass glare. `AppShot` places a real screenshot of the app under an iOS status bar. Screenshots live in `public/site/shots/` and are captured from the working build at 390 by 844, 3x, saved as WebP at 2x.
+- **Store badges.** `StoreBadges` uses the official artwork from Apple (developer.apple.com, black) and Google (play.google.com, transparent padding trimmed only). Same height, clear space of a quarter of the height, never recoloured. Use them only where the app is listed in that store; in the prototype they link to the web app.
+- **Home screens.** The Amlak icon sits in focus; neighbouring icons are invented colour tiles, defocused, with no labels. No other company's icon is drawn.
+- **Openings.** `BrandReveal` (`src/brand/reveal.tsx`): wireframe stage, a growing ring, the tile turning in metal with chrome rings, the icon on a phone home screen, in a browser tab, then the lockup with radar rings. Full on the site (about 8 s), short on the app (about 3 s). `OsStory` (`src/brand/story.tsx`): automations drifting past, a cursor picks one, the card opens into its console and the chart draws, the window folds back with a gold focus ring, a customer asks and Amlak AI answers, then a ticker of finished tasks and the lockup. Full on the platform views (about 9.5 s), short on the team console (about 4 s). Both run once per session, skip on tap, Escape or Enter, and show a still lockup under reduced motion. They animate transform and opacity only.
+- **Brand board.** The site's app section (`src/site/board.tsx`) is the reference layout: story, hero with badges and phone, app icon, type and colour, app interface, home-screen close-up, the tile on its construction grid, and a download card with a QR code.
+

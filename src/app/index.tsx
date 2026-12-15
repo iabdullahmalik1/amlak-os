@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 import type { ScreenProps } from "@/screens/shared";
 import { AppHome } from "./home";
 import { Explore, Saved } from "./search";
@@ -16,6 +16,12 @@ import { Assistant } from "./assistant";
 import { Reels, Community } from "./social";
 import { Notifications } from "./notify";
 import { Learn } from "./learn";
+
+/* The 3D tour loads on demand: three.js and the models are fetched only when someone opens a tour. */
+const LazyTour = React.lazy(() => import("@/tour/Tour"));
+function TourScreen(props: ScreenProps) {
+  return <React.Suspense fallback={<div className="fixed inset-0 z-[300] grid place-items-center bg-[#0a1210] text-[14px] font-semibold text-white/70">Opening the 3D tour</div>}><LazyTour param={props.param} query={props.query} /></React.Suspense>;
+}
 
 /** The Amlak app's screens. Customers see these inside the phone; workspaces keep their own desktop screens. */
 export const APP_SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
@@ -46,4 +52,5 @@ export const APP_SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   "c.community": Community,
   "c.notifications": Notifications,
   "c.learn": Learn,
+  "c.tour": TourScreen,
 };

@@ -59,10 +59,10 @@ export function NightBackdrop({ particles = true }: { particles?: boolean }) {
 type Door = { key: string; title: string; sub: string; icon: string; href?: string; onClick?: () => void; accent: "green" | "gold" | "white" };
 
 /** First screen: the Amlak mark, then the three ways in. */
-export function StartScreen({ onPlatform }: { onPlatform: () => void }) {
+export function StartScreen({ onPlatform, instant }: { onPlatform: () => void; instant?: boolean }) {
   const reduce = useReducedMotion();
-  const [ready, setReady] = React.useState(false);
-  React.useEffect(() => { const t = setTimeout(() => setReady(true), reduce ? 50 : 1500); return () => clearTimeout(t); }, [reduce]);
+  const [ready, setReady] = React.useState(!!instant);
+  React.useEffect(() => { if (instant) return; const t = setTimeout(() => setReady(true), reduce ? 50 : 1500); return () => clearTimeout(t); }, [reduce, instant]);
   const base = import.meta.env.BASE_URL;
   const doors: Door[] = [
     { key: "app", title: "Amlak app", sub: "Open an account, verify and invest", icon: "smartphone", href: `${base}app/`, accent: "green" },
@@ -70,7 +70,7 @@ export function StartScreen({ onPlatform }: { onPlatform: () => void }) {
     { key: "views", title: "Platform views", sub: "Every stakeholder, live and in sync", icon: "layout-grid", onClick: onPlatform, accent: "white" },
   ];
   return (
-    <div className="fixed inset-0 z-[100] overflow-hidden text-white">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }} className="fixed inset-0 z-[100] overflow-hidden text-white">
       <NightBackdrop />
       <div className="relative flex h-full flex-col items-center justify-center px-6">
         <motion.div layout className="flex flex-col items-center text-center" transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}>
@@ -112,7 +112,7 @@ export function StartScreen({ onPlatform }: { onPlatform: () => void }) {
         </AnimatePresence>
       </div>
       <div className="absolute inset-x-0 bottom-6 flex justify-center"><PoweredByDao height={26} /></div>
-    </div>
+    </motion.div>
   );
 }
 

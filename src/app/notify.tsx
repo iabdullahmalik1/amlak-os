@@ -35,7 +35,9 @@ export function useActions(): Note[] {
   const me = usePersona();
   return React.useMemo(() => {
     const out: Note[] = [];
-    for (const c of cases) {
+    /* Partner-bank finance is a later service, so its steps sort after purchases, rentals and shares. */
+    const ordered = [...cases].sort((a, b) => Number(a.journey === "homefin") - Number(b.journey === "homefin"));
+    for (const c of ordered) {
       if (c.status !== "active") continue;
       const def = JOURNEYS[c.journey];
       const s = c.steps.find((x) => x.status === "active");

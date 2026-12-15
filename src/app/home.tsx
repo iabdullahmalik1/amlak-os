@@ -8,6 +8,7 @@ import { go } from "@/lib/router";
 import { cn, num, sum } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar, Photo } from "@/ui/kit";
+import { asset } from "@/os/media";
 import { BarButton, CountUp, HScroll, Ring, Screen, SectionHead } from "./ui";
 import { DealCard, HomeCard, LineChart, useHoldings, useListingRows, useMyCases } from "./common";
 import { StoriesRow } from "./social";
@@ -48,30 +49,42 @@ function Header() {
   );
 }
 
-/** Stories from agents and developers, then the latest community post: the social layer sits under the person's own tasks. */
-function Social() {
+/** The community feed's latest post, under the person's own tasks. Stories sit at the top of Home, as in the social
+    apps people already use, so they are seen first and cost one row of height. */
+function Community() {
   const t = useT();
   return (
     <>
-      <SectionHead title={t("Stories and community", "القصص والمجتمع")} action={t("Reels", "ريلز")} onAction={() => go("c.reels")} />
-      <StoriesRow />
+      <SectionHead title={t("Community", "المجتمع")} action={t("Open", "فتح")} onAction={() => go("c.community")} />
       <CommunityTeaser />
     </>
   );
 }
 
-/** The latest community post, and the way into the feed. */
+/** The two latest community posts as cards: who wrote it, the topic, two lines of text, a photo when there is one,
+    and the reactions. Tapping opens the post in the feed. */
 function CommunityTeaser() {
   const t = useT();
-  const post = useOS((s) => s.posts[0]);
-  const by = useOS((s) => s.people.find((p) => p.id === post?.by));
-  if (!post) return null;
+  const posts = useOS((s) => s.posts.slice(0, 4));
+  const people = useOS((s) => s.people);
+  if (!posts.length) return null;
   return (
-    <button type="button" onClick={() => go("c.community")} className="mx-5 mt-3 flex w-[calc(100%-40px)] items-center gap-3 rounded-[16px] bg-surface p-3 text-start edge">
-      <Avatar person={by} size={34} />
-      <span className="min-w-0 flex-1"><span className="block text-[12px] font-semibold text-muted">{t("Community", "المجتمع")} · {by?.name}</span><span className="block truncate text-[14px]">{post.text}</span></span>
-      <span className="flex items-center gap-1 text-[12px] text-muted"><Icon name="heart" className="size-4" />{post.likes.length}</span>
-    </button>
+    <HScroll>
+      {posts.map((post) => {
+        const by = people.find((p) => p.id === post.by);
+        const media = post.media ? (post.media.startsWith("data:") ? post.media : asset(post.media)) : undefined;
+        return (
+          <button key={post.id} type="button" onClick={() => go("c.community")} className="flex w-[264px] shrink-0 flex-col overflow-hidden rounded-[18px] bg-surface text-start edge active:scale-[0.985]">
+            {media && <img src={media} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
+            <span className="flex flex-1 flex-col p-3.5">
+              <span className="flex items-center gap-2"><Avatar person={by} size={26} /><span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{by?.name}</span>{post.tag && <span className="shrink-0 rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-muted">{post.tag}</span>}</span>
+              <span className="mt-2 line-clamp-2 text-[14px] leading-snug">{post.text}</span>
+              <span className="mt-auto flex items-center gap-3 pt-2.5 text-[12px] text-muted"><span className="inline-flex items-center gap-1"><Icon name="heart" className="size-3.5" />{post.likes.length}</span><span className="inline-flex items-center gap-1"><Icon name="message-circle" className="size-3.5" />{post.comments.length}</span>{post.poll && <span className="inline-flex items-center gap-1"><Icon name="poll" className="size-3.5" />{t("Poll", "استطلاع")}</span>}</span>
+            </span>
+          </button>
+        );
+      })}
+    </HScroll>
   );
 }
 
@@ -101,6 +114,7 @@ function BuyerHome() {
     <Screen large={false} bar={false}>
       <div style={{ paddingTop: "var(--status-h)" }} />
       <Header />
+      <StoriesRow />
       <SearchPill />
       <NeedsYou />
       <AiBrief />
@@ -122,7 +136,7 @@ function BuyerHome() {
       <SectionHead title={t("Homes for you", "منازل لك")} action={t("See all", "عرض الكل")} onAction={() => go("c.explore", undefined, { max: String(budget) })} />
       <HScroll>{near.map(({ l, p }) => <HomeCard key={l.id} l={l} p={p} wide />)}</HScroll>
       <ShareEntry />
-      <Social />
+      <Community />
       <MarketPulse />
       <div className="h-6" />
     </Screen>
@@ -166,6 +180,7 @@ function TenantHome() {
     <Screen large={false} bar={false}>
       <div style={{ paddingTop: "var(--status-h)" }} />
       <Header />
+      <StoriesRow />
       {p && (
         <button type="button" onClick={() => go("c.rent")} className="relative mx-5 mt-4 block w-[calc(100%-40px)] overflow-hidden rounded-[22px] text-start text-white">
           <Photo k={p.images[0]} className="h-[220px]" w={800} overlay />
@@ -207,7 +222,7 @@ function TenantHome() {
         <div className="mt-4 flex gap-1">{Array.from({ length: 12 }, (_, i) => <span key={i} className={cn("h-7 flex-1 rounded-[6px]", i === 0 ? "bg-amlak-gold" : "bg-surface-3")} />)}</div>
       </div>
       <ShareEntry />
-      <Social />
+      <Community />
       <div className="h-6" />
     </Screen>
   );
@@ -231,6 +246,7 @@ function OwnerHome() {
     <Screen large={false} bar={false}>
       <div style={{ paddingTop: "var(--status-h)" }} />
       <Header />
+      <StoriesRow />
       <div className="mx-5 mt-4 rounded-[22px] bg-surface p-5 edge">
         <div className="text-[13px] text-muted">{t("Your properties are worth", "قيمة عقاراتك")}</div>
         <div className="mt-0.5 text-[32px] font-bold tracking-[-0.03em] tabular"><CountUp value={value} format={(n) => money(Math.round(n / 1000) * 1000)} /></div>
@@ -269,7 +285,7 @@ function OwnerHome() {
         })}
       </HScroll>
       <ShareEntry variant="owner" />
-      <Social />
+      <Community />
       <div className="h-6" />
     </Screen>
   );
@@ -297,6 +313,7 @@ function InvestorHome() {
     <Screen large={false} bar={false}>
       <div style={{ paddingTop: "var(--status-h)" }} />
       <Header />
+      <StoriesRow />
       <div className="relative mx-5 mt-4 overflow-hidden rounded-[22px] p-5 text-white" style={{ background: "radial-gradient(120% 90% at 100% 0%, rgb(223 196 43 / 0.22), transparent 50%), linear-gradient(160deg,#08332c,#03201c 60%,#021512)" }}>
         <div className="text-[13px] text-white/65">{t("Portfolio", "المحفظة")}</div>
         <div className="mt-0.5 text-[34px] font-bold tracking-[-0.03em] tabular"><CountUp value={value} format={(n) => money(n, { decimals: true })} /></div>
@@ -351,7 +368,7 @@ function InvestorHome() {
         })}
       </HScroll>
       {!learnedShare() && <div className="mt-5 px-5"><LearnRow /></div>}
-      <Social />
+      <Community />
       <div className="h-6" />
     </Screen>
   );

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { LiveLayer } from "@/chat/call";
 import { AnimatePresence, motion } from "motion/react";
 import { useOS, useRole, usePersona, resumeAuto } from "@/os/store";
@@ -7,6 +8,7 @@ import { canOpen } from "@/os/roles";
 import { Presenter } from "@/shell/presenter";
 import { RoleTransition, WorkspaceShell } from "@/shell/shells";
 import { StartScreen } from "@/brand/start";
+import { OsStory } from "@/brand/story";
 import { SCREENS } from "@/screens";
 import { APP_SCREENS } from "@/app";
 import { PhoneStage } from "@/app/phone";
@@ -42,7 +44,15 @@ export function App() {
   const signedIn = useOS((s) => s.signedIn.includes(me.id));
   const consumer = role.app === "consumer";
   const table = consumer ? APP_SCREENS : SCREENS;
-  const [boot, setBoot] = React.useState(() => (sessionStorage.getItem("amlak-os.intro") ? "ready" : "intro"));
+  const [boot, setBoot] = React.useState<"story" | "intro" | "ready">(() => (sessionStorage.getItem("amlak-os.intro") ? "ready" : "story"));
+  // The intro sits above the presenter frame, which contains fixed children, so it renders into the body.
+  const intro = createPortal(
+    <AnimatePresence mode="wait">
+      {boot === "story" && <OsStory key="story" onDone={() => setBoot("intro")} />}
+      {boot === "intro" && <StartScreen key="doors" instant onPlatform={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
+    </AnimatePresence>,
+    document.body,
+  );
 
   React.useEffect(() => { resumeAuto(); }, []);
   // Every role has a home. An empty route, or a screen outside the role's access, opens the role's first screen.
@@ -61,7 +71,7 @@ export function App() {
         </PhoneStage>
         <RoleTransition />
         {signedIn && <LiveLayer portal="app-portal" />}
-        {boot === "intro" && <StartScreen onPlatform={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
+        {intro}
       </Presenter>
     );
   }
@@ -79,7 +89,7 @@ export function App() {
       </WorkspaceShell>
       <RoleTransition />
       <LiveLayer portal="frame-portal" />
-      {boot === "intro" && <StartScreen onPlatform={() => { sessionStorage.setItem("amlak-os.intro", "1"); setBoot("ready"); }} />}
+      {intro}
     </Presenter>
   );
 }

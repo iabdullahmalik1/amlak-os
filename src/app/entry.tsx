@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar } from "@/ui/kit";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
-import { OpeningScreen } from "@/brand/start";
+import { BrandReveal } from "@/brand/reveal";
 import { useIsMobile } from "@/shell/presenter";
 import { EmailCodeFlow } from "@/auth/auth";
 import { PhoneStage } from "./phone";
@@ -52,7 +52,7 @@ export function CustomerApp() {
     <div className="fixed inset-0">
       <PhoneStage mobile={mobile} left={<AppPanel />} right={<ActivityPanel />}>{content}</PhoneStage>
       {signedIn && <LiveLayer portal="app-portal" />}
-      <AnimatePresence>{opening && <OpeningScreen key="o" title="Amlak" onDone={() => { sessionStorage.setItem("amlak-app.opened", "1"); setOpening(false); }} />}</AnimatePresence>
+      <AnimatePresence>{opening && <BrandReveal key="o" variant="short" title="Amlak" tagline="Homes, shares and rent, in one account." onDone={() => { sessionStorage.setItem("amlak-app.opened", "1"); setOpening(false); }} />}</AnimatePresence>
     </div>
   );
 }

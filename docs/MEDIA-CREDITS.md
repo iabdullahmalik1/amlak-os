@@ -37,3 +37,19 @@ Each clip streams from the Pexels CDN, with the clip's own still frame shown unt
 Portrait clips (keys starting `p-`) feed stories, reels and the app welcome screen. Landscape clips feed the public site, the team console sign-in and the six business cards.
 
 Fonts: Inter (SIL Open Font License, self-hosted in `public/fonts`), DM Mono (SIL Open Font License), Noto Kufi Arabic (SIL Open Font License). Icons: Lucide (ISC licence).
+
+## 3D tours (v10)
+
+| Asset | Source | Licence |
+|---|---|---|
+| Glam Velvet Sofa | Khronos glTF Sample Assets, © 2021 Wayfair LLC | CC BY 4.0 |
+| Coffee table round 01, mid-century lounge chair, modern arm chair 01, modern ceiling lamp 01, modern wooden cabinet, potted plants 02 and 04, ceramic vase 01, dining chair 02, side table 01, wooden display shelves 01, hanging picture frame 01 | Poly Haven (polyhaven.com) | CC0 |
+| Herringbone parquet and marble 01 textures | Poly Haven | CC0 |
+| Kloofendal 43d clear, Qwantani dusk 2 and Qwantani night skies (puresky, 1k HDR) | Poly Haven | CC0 |
+
+Models were compressed with gltf-transform (WebP textures at 1024 or 512 px, Meshopt geometry). Towers, the city, water and the apartment shell are generated in code.
+
+## Store badges (v10)
+
+The App Store badge (black) comes from Apple's marketing resources at developer.apple.com and the Google Play badge from play.google.com. Both are used unmodified apart from trimming the transparent padding of the Google Play PNG. App screenshots in `public/site/shots/` are captured from this build.
+

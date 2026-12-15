@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from "motion/react";
 import Lenis from "lenis";
 import { Icon } from "@/ui/icon";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
+import { BrandReveal } from "@/brand/reveal";
 import { CATALOG } from "@/team/integrations";
 import { logo } from "@/os/media";
 import { Cursor, SplitText, asset, reduced } from "./kit";
 import { Checked, Header, Hero, Homes, Journey, Kicker, Start, Ventures } from "./scenes";
 import { Cylinder, Flythrough, ProductFlip } from "./fx/dom-fx";
 import { AgenticBuild } from "./fx/agents";
+import { AppBoard } from "./board";
 
 /* The public Amlak site. One story in ten scenes: the city, the journey, homes, the checks, Property Share,
    the six ventures, the platform, partners, Amlak AI and the start. Scenes live in ./scenes. */
@@ -17,7 +19,7 @@ import { AgenticBuild } from "./fx/agents";
 const BASE = import.meta.env.BASE_URL;
 
 export function Site() {
-  const [loaded, setLoaded] = React.useState(false);
+  const [loaded, setLoaded] = React.useState(() => { try { return !!sessionStorage.getItem("amlak-site.revealed"); } catch { return false; } });
   React.useEffect(() => {
     if (reduced()) return;
     const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true });
@@ -28,9 +30,10 @@ export function Site() {
   return (
     <div className="dark min-h-screen bg-[#020d0a] text-white antialiased selection:bg-[#DFC42B] selection:text-[#1d1700]">
       <Cursor />
-      <AnimatePresence>{!loaded && <Preloader key="p" onDone={() => setLoaded(true)} />}</AnimatePresence>
+      <AnimatePresence>{!loaded && <BrandReveal key="p" variant="full" onDone={() => { try { sessionStorage.setItem("amlak-site.revealed", "1"); } catch { /* private */ } setLoaded(true); }} />}</AnimatePresence>
       <Header />
       <Hero loaded={loaded} />
+      <AppBoard />
       <Journey />
       <Homes />
       <Checked />
@@ -44,27 +47,6 @@ export function Site() {
         <Footer />
       </section>
     </div>
-  );
-}
-
-/* ---------------------------------------------- Preloader ---------------------------------------------- */
-
-function Preloader({ onDone }: { onDone: () => void }) {
-  const [n, setN] = React.useState(0);
-  React.useEffect(() => {
-    const t0 = performance.now(), D = reduced() ? 200 : 1900;
-    let raf = requestAnimationFrame(function f(t) { const p = Math.min(1, (t - t0) / D); setN(Math.round((1 - Math.pow(1 - p, 3)) * 100)); if (p < 1) raf = requestAnimationFrame(f); else setTimeout(onDone, 350); });
-    return () => cancelAnimationFrame(raf);
-  }, [onDone]);
-  return (
-    <motion.div className="fixed inset-0 z-[150] flex flex-col justify-between bg-[#020d0a] p-6 md:p-10" exit={{ clipPath: "inset(0 0 100% 0)" }} initial={{ clipPath: "inset(0 0 0% 0)" }} transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}>
-      <div className="flex items-center gap-3"><AmlakTile size={36} className="rounded-[9px]" /><span className="text-[15px] font-semibold text-white/80">Amlak</span></div>
-      <div className="flex items-end justify-between">
-        <div className="max-w-[420px] text-[15px] leading-relaxed text-white/50">Property, finance and investment in one account, on one operating system.</div>
-        <div className="text-[clamp(80px,16vw,220px)] font-bold leading-none tracking-[-0.06em] tabular text-white">{n}<span className="text-[#DFC42B]">%</span></div>
-      </div>
-      <motion.div className="absolute bottom-0 left-0 h-[3px] bg-[#DFC42B]" style={{ width: `${n}%` }} />
-    </motion.div>
   );
 }
 

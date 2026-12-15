@@ -170,3 +170,17 @@ Status of the app findings: A1 to A5 and A7 to A11 are done in v8; A6 is done fo
 | V7 | Console | Control centre rebuilt around the queue; bulk actions and keyboard shortcuts; Approvals "For me" uses the same queue. |
 | V8 | Website | Product chips carry icons; journey phone screens match the v9 app. |
 | V9 | Fixes | Agent chat threads could show the opening message last; threads now keep their order (store version 8 repairs saved data). Membership card moved from black to deep green. Property page finance card now says home finance comes later through partner banks. |
+
+## 7. Version 10 (December 2026)
+
+| # | Area | Change |
+|---|---|---|
+| X1 | Brand | Metallic finishes for marketing (dawn, green, gold, deep, canvas) with grain and one light sweep per view; the app icon in a continuous-corner mask; a realistic phone with real app screenshots; the official App Store and Google Play badges. Brand kit section 11 and a Marketing section on `/brand/`. |
+| X2 | Openings | Brand reveal on the site (full) and the app (short), in the manner of the reference starting-screen video: wireframe stage, growing ring, the tile turning in metal, home screen, browser tab, lockup with radar rings. The tile face is never split or recoloured; the metal sits behind it. |
+| X3 | Loading | Loading story on the platform views (full, then the three doors) and the team console (short), in the manner of the reference Framer intro: automations, a cursor, the card opening into its console with a chart drawing, a gold focus ring, a customer question answered by Amlak AI, a ticker of finished tasks. Both openings run once per session, skip on tap, Escape or Enter, and show a still lockup under reduced motion. |
+| X4 | Website | New app section as a brand board after the hero: story card, hero card with badges and a tilting phone, app icon, type and colour, app interface with glass cards, home-screen close-up, the tile on its construction grid, a download card with a QR code, and a row of five real screens. Store badges added to the hero and the closing section; "The app" added to the navigation. |
+| X5 | Home | Stories sit at the top of every home under the greeting; the community teaser shows posts with author, tag, likes and comments. Partner-bank finance steps sort after purchases, rentals and shares in "Needs you". |
+| X6 | 3D tours | Building, dollhouse and walk-through modes for every home except offices. The apartment is built from the listing (bedrooms, baths, area, floor) and placed at its real floor in a tower in a city with water, roads and a skyline; furniture uses 13 optimised models; day, sunset and night light. Floor plan with a view cone, room chips, and Buy, rent or invest from inside the tour. VR in a headset (WebXR) or a phone headset with gaze selection; AR through Quick Look on iPhone and WebXR on Android; a QR code on desktop. |
+
+Tradeoffs to note: the store badges imply a listed app, which is right for the marketing mock and wrong for a public launch before the listings exist; the 3D layouts are drawn from the listing, so each tour carries the line "Check the official floor plan before you decide".
+
