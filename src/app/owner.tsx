@@ -72,7 +72,7 @@ export function OwnedProperty({ param }: { param?: string }) {
         <div className="mt-4 rounded-[20px] bg-surface p-4 edge">
           <div className="text-[13px] text-muted">{t("Estimated value", "القيمة التقديرية")}</div>
           <div className="text-[28px] font-bold tracking-[-0.02em] tabular">{money(est.mid)}</div>
-          <div className="text-[13px] text-muted tabular">{money(est.low, { compact: true })} – {money(est.high, { compact: true })} · {money(est.psf)}/{t("sq ft", "قدم²")}</div>
+          <div className="text-[13px] text-muted tabular">{money(est.low, { compact: true })} to {money(est.high, { compact: true })} · {money(est.psf)}/{t("sq ft", "قدم²")}</div>
           <LineChart className="mt-3" data={series} labels={months} height={110} format={(n) => money(n, { compact: true })} />
         </div>
         {cases.length > 0 && <div className="mt-3 space-y-2.5">{cases.map((c) => <DealCard key={c.id} c={c} />)}</div>}
@@ -95,9 +95,9 @@ export function OwnedProperty({ param }: { param?: string }) {
           </div>
         )}
         <div className="mt-3 rounded-[20px] bg-surface px-4 py-2 edge">
-          <Line k={t("Rent a year", "الإيجار السنوي")} v={ten ? money(ten.rent) : "—"} />
+          <Line k={t("Rent a year", "الإيجار السنوي")} v={ten ? money(ten.rent) : t("Not let", "غير مؤجر")} />
           <Line k={t("Service charge", "رسوم الخدمات")} v={`-${money(sc)}`} sub={`${money(p.serviceCharge)}/${t("sq ft", "قدم²")}`} />
-          <Line strong k={t("Net yield", "صافي العائد")} v={ten ? `${(((ten.rent - sc) / p.value) * 100).toFixed(2)}%` : "—"} />
+          <Line strong k={t("Net yield", "صافي العائد")} v={ten ? `${(((ten.rent - sc) / p.value) * 100).toFixed(2)}%` : t("Not let", "غير مؤجر")} />
         </div>
       </div>
       <ListSheet open={sheet === "list"} onOpenChange={(o) => !o && setSheet(null)} propertyId={p.id} />

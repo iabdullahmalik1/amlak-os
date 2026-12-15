@@ -166,11 +166,11 @@ export function ProductFlip({ steps }: { steps: { word: string; title: string; t
   return (
     <div ref={ref} className="relative h-[300vh]">
       <div className="sticky top-0 grid h-screen items-center gap-10 overflow-hidden px-6 md:grid-cols-2 md:px-16">
-        <div className="absolute start-6 top-24 z-10 md:start-16 md:top-28"><div className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-[#DFC42B]"><span className="tabular opacity-60">04</span><span className="h-px w-10 bg-current opacity-40" />Own and earn</div></div>
+        <div className="absolute start-6 top-24 z-10 md:start-16 md:top-28"><span className="inline-flex h-8 items-center gap-2 rounded-full bg-white/[0.07] px-3 text-[13px] font-semibold text-white/85 ring-1 ring-white/10 backdrop-blur"><svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="#DFC42B" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M21 12A9 9 0 1 1 12 3v9z" /><path d="M21 12a9 9 0 0 0-9-9v9z" /></svg>Property Share</span></div>
         <div className="relative z-10 h-[300px] max-w-[520px] md:h-[380px]">
           {steps.map((s, i) => (
             <motion.div key={s.word} initial={false} animate={{ opacity: i === k ? 1 : 0, y: i === k ? 0 : i < k ? -30 : 30 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className={cn("absolute inset-x-0 top-1/2 -translate-y-1/2", i === k ? "pointer-events-auto" : "pointer-events-none")}>
-              <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#DFC42B]">{steps.map((x, j) => <span key={x.word} className={cn("h-1 rounded-full transition-all", j === i ? "w-6 bg-[#DFC42B]" : "w-2 bg-white/25")} />)}<span className="ms-1">{s.word}</span></div>
+              <div className="inline-flex h-8 items-center gap-2 rounded-full bg-white/[0.07] px-3 text-[13px] font-semibold text-white/85 ring-1 ring-white/10">{steps.map((x, j) => <span key={x.word} className={cn("size-1.5 rounded-full transition-colors", j === i ? "bg-[#DFC42B]" : "bg-white/25")} />)}<span className="ms-1">{s.word}</span><span className="text-white/45">{i + 1} of {steps.length}</span></div>
               <h3 className="mt-3 text-[clamp(34px,5vw,64px)] font-bold leading-[1.02] tracking-[-0.035em] text-white">{s.title}</h3>
               <p className="mt-4 text-[17px] leading-relaxed text-white/65">{s.text}</p>
             </motion.div>

@@ -71,6 +71,7 @@ export function Cursor() {
   );
 }
 
-export function Eyebrow({ n, children, light }: { n: string; children: React.ReactNode; light?: boolean }) {
-  return <div className={cn("flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.22em]", light ? "text-[#0C653A]" : "text-[#DFC42B]")}><span className="tabular opacity-60">{n}</span><span className="h-px w-10 bg-current opacity-40" />{children}</div>;
+/** Section label. Kept for older imports; new sections use Kicker from ./scenes. */
+export function Eyebrow({ children, light }: { n?: string; children: React.ReactNode; light?: boolean }) {
+  return <span className={cn("inline-flex h-8 items-center rounded-full px-3 text-[13px] font-semibold", light ? "bg-[#0C653A]/10 text-[#0C653A]" : "bg-white/[0.07] text-white/85 ring-1 ring-white/10")}>{children}</span>;
 }

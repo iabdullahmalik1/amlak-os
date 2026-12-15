@@ -60,7 +60,7 @@ export function PropertyPage({ param }: { param?: string }) {
           {sale && (
             <div className="mt-5 rounded-[18px] bg-surface p-4 edge">
               <div className="flex items-center justify-between"><span className="text-[16px] font-semibold">{t("Amlak estimate", "تقدير أملاك")}</span><span className="text-[13px] text-muted tabular">{money(est.psf)}/{t("sq ft", "قدم²")}</span></div>
-              <div className="mt-1 text-[22px] font-bold tabular">{money(est.low, { compact: true })} – {money(est.high, { compact: true })}</div>
+              <div className="mt-1 text-[22px] font-bold tabular">{money(est.low, { compact: true })} to {money(est.high, { compact: true })}</div>
               <div className="relative mt-4 h-2 rounded-full bg-[linear-gradient(90deg,#1fa463,#dfc42b,#e8734a)]">
                 <motion.span initial={{ insetInlineStart: "0%" }} animate={{ insetInlineStart: `${pos * 100}%` }} transition={{ duration: 0.9, ease: [0.2, 0, 0, 1] }} className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-background bg-foreground shadow rtl:translate-x-1/2" />
               </div>

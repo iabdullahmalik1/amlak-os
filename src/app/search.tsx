@@ -135,7 +135,7 @@ function FilterSheet({ open, onOpenChange, f, setF }: { open: boolean; onOpenCha
       </div>}>
       <div className="space-y-6">
         <div>
-          <div className="flex items-baseline justify-between"><span className="text-[17px] font-semibold">{t("Price", "السعر")}</span><span className="text-[15px] text-muted tabular">{money(d.min, { compact: true })} – {money(d.max, { compact: true })}</span></div>
+          <div className="flex items-baseline justify-between"><span className="text-[17px] font-semibold">{t("Price", "السعر")}</span><span className="text-[15px] text-muted tabular">{money(d.min, { compact: true })} to {money(d.max, { compact: true })}</span></div>
           <div className="mt-3 space-y-1">
             <Slider value={d.min} min={lo} max={hi} step={step} onChange={(v) => setD({ ...d, min: Math.min(v, d.max - step) })} />
             <Slider value={d.max} min={lo} max={hi} step={step} onChange={(v) => setD({ ...d, max: Math.max(v, d.min + step) })} />
