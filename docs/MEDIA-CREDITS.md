@@ -2,7 +2,7 @@
 
 All motion footage in Amlak OS is real video from Pexels, used under the Pexels licence (https://www.pexels.com/license/). The licence allows free commercial use and does not require attribution; we credit each creator here, in the site footer and on every reel.
 
-Each clip streams from the Pexels CDN, with the clip's own still frame shown until it can play. Nothing in Amlak OS is rendered from photographs; the clips made from still images in earlier versions were removed on 15 Dec 2026.
+Each clip streams from the Pexels CDN, with the clip's own still frame shown until it can play. No video in Amlak OS is made from still photographs; the clips made from still images in earlier versions were removed on 15 Dec 2026. The 3D tour uses two still frames from these clips as the view from the windows (see below).
 
 | Key | Used for | Creator | Pexels page |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Each clip streams from the Pexels CDN, with the clip's own still frame shown unt
 
 Portrait clips (keys starting `p-`) feed stories, reels and the app welcome screen. Landscape clips feed the public site, the team console sign-in and the six business cards.
 
-Fonts: Inter (SIL Open Font License, self-hosted in `public/fonts`), DM Mono (SIL Open Font License), Noto Kufi Arabic (SIL Open Font License). Icons: Lucide (ISC licence).
+Fonts: Inter (SIL Open Font License, self-hosted in `public/fonts`), DM Sans (SIL Open Font License, the Fasset Infinity typeface, used for the interface on Windows and Android), DM Mono (SIL Open Font License), Noto Kufi Arabic (SIL Open Font License). Icons: Lucide (ISC licence).
 
 ## 3D tours (v10)
 
@@ -52,4 +52,32 @@ Models were compressed with gltf-transform (WebP textures at 1024 or 512 px, Mes
 ## Store badges (v10)
 
 The App Store badge (black) comes from Apple's marketing resources at developer.apple.com and the Google Play badge from play.google.com. Both are used unmodified apart from trimming the transparent padding of the Google Play PNG. App screenshots in `public/site/shots/` are captured from this build.
+
+## Creator reels (v11)
+
+Six reels in the Reels channel are the creators' own videos with their original sound, shared by the team for this demo, transcoded to H.264 and AAC and hosted in `public/media/reels/`. Creator names and avatars come from each creator's official YouTube channel.
+
+| Reel | Creator | Channel |
+|---|---|---|
+| Careers at AX Capital | AX CAPITAL Real Estate | youtube.com/@axcapitalrealestate |
+| A Dubai villa, inside | Farooq Syed (RERA permit 3284556 shown in the video) | youtube.com/@FarooqSyed |
+| Villa 101, Nordic by fäm | Firas Al Msaddi, fäm Properties | youtube.com/@firas_al_msaddi |
+| Serene Heights | DAO Proptech | youtube.com/@DAOPropTech |
+| Branded residences | DGS Real Estate Dubai | youtube.com/@DGS_Real_Estate |
+| How a transfer works | Original creator not yet identified; credited as "Amlak Learn, reposted" | not found |
+
+Permission from each creator is needed before any of these reels is shown outside the team. The transfer explainer contains clips from films and should not be shown externally until it is replaced or cleared.
+
+## App icons and partner marks (v11)
+
+The home-screen icons on the site (UAE PASS, DubaiNow, Dubai REST, RTA, DEWA, ICP, Salik, Emirates NBD, DIB, ADIB, Emirates Islamic, Careem, e&, du, Mashreq, Dubai Police) are the official icons from each app's Google Play listing, unmodified, in `public/site/apps/`. Partner marks in the Connected section (`public/site/partners/`) are each organisation's app icon or site favicon. They are trademarks of their owners and are shown to illustrate the services Amlak connects to; no endorsement is implied. Written permission is needed before any public use.
+
+## Window views in the 3D tour (v11)
+
+| View | Source | Creator | Licence |
+|---|---|---|---|
+| Dubai Marina by day (`public/3d/view/marina-day.webp`) | Still frame of Pexels video 30481176 | Nelemson G | Pexels licence |
+| The Dubai skyline at sunset (`public/3d/view/skyline-sunset.webp`) | Still frame of Pexels video 9740288 | Atif Dar | Pexels licence |
+
+Both have soft transparent edges added so they meet the sky. The tour says in its floor plan note that the view shows the city and not the home's own outlook.
 

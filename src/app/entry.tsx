@@ -111,8 +111,8 @@ function Welcome() {
 function WelcomeStack() {
   const float = (d: number) => ({ y: [0, -6, 0], transition: { duration: 5 + d, repeat: Infinity, ease: "easeInOut" as const, delay: d } });
   return (
-    <div className="relative mx-auto h-[178px] w-full max-w-[330px] [perspective:900px]">
-      <motion.div initial={{ opacity: 0, y: 24, rotateX: 18 }} animate={{ opacity: 1, y: 0, rotateX: 10 }} transition={{ duration: 0.8, ease: [0.05, 0.7, 0.1, 1] }} style={{ transformStyle: "preserve-3d" }} className="absolute inset-x-4 top-6">
+    <div className="relative mx-auto h-[200px] w-full max-w-[330px] [perspective:900px]">
+      <motion.div initial={{ opacity: 0, y: 24, rotateX: 18 }} animate={{ opacity: 1, y: 0, rotateX: 10 }} transition={{ duration: 0.8, ease: [0.05, 0.7, 0.1, 1] }} style={{ transformStyle: "preserve-3d" }} className="absolute inset-x-4 top-0">
         <motion.div animate={float(0)} className="rounded-[20px] bg-white/90 p-3.5 text-[#062d1b] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)] ring-1 ring-white/70 backdrop-blur-xl">
           <div className="flex items-center gap-2.5">
             <span className="metal-gold grid size-9 place-items-center rounded-[11px] text-[#2b2200]"><Icon name="chart-pie" className="size-[18px]" /></span>
@@ -123,9 +123,9 @@ function WelcomeStack() {
           <div className="mt-1 flex justify-between text-[11px] text-[#062d1b]/55"><span>74% funded</span><span>Closes 23 Dec</span></div>
         </motion.div>
       </motion.div>
-      <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35, duration: 0.7, ease: [0.05, 0.7, 0.1, 1] }} className="absolute -end-1 top-0 w-[200px]" style={{ transform: "translateZ(60px)" }}>
+      <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35, duration: 0.7, ease: [0.05, 0.7, 0.1, 1] }} className="absolute -end-1 bottom-9 w-[190px]" style={{ transform: "translateZ(60px)" }}>
         <motion.div animate={float(0.8)} className="flex items-start gap-2 rounded-[18px] bg-[#0b1512]/80 p-2.5 shadow-[0_24px_50px_-20px_rgb(0_0_0/0.8)] ring-1 ring-white/15 backdrop-blur-xl">
-          <AppIcon size={28} /><span className="min-w-0"><span className="block text-[11px] font-semibold text-white/60">AMLAK · now</span><span className="block text-[12.5px] font-semibold leading-snug">Rent received: AED 21.33</span></span>
+          <AppIcon size={28} /><span className="min-w-0"><span className="block text-[11px] font-semibold text-white/60">AMLAK · now</span><span className="block text-[12.5px] font-semibold leading-snug">Rent received</span><span className="block text-[12px] tabular text-white/70">AED 21.33 · your 120 shares</span></span>
         </motion.div>
       </motion.div>
       <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.55, duration: 0.7, ease: [0.05, 0.7, 0.1, 1] }} className="absolute -start-1 bottom-0">
@@ -163,7 +163,7 @@ function WelcomeActions() {
               <h1 className="mt-6 text-[32px] font-bold leading-[1.06] tracking-[-0.03em]">Own a share of Dubai, from AED 500.</h1>
               <p className="mt-2.5 text-[15.5px] leading-relaxed text-white/70">Buy, rent and own shares of ready, rented homes, with home finance from partner banks. One account, from anywhere.</p>
               <div className="mt-5 grid grid-cols-3 gap-2">
-                {([["dld", "Titles checked", "with DLD"], ["sharia", "Sharia", "compliant"], ["uaepass", "Sign in with", "UAE PASS"]] as const).map(([k, a, b2]) => (
+                {([["dld", "DLD", "checked titles"], ["sharia", "Sharia", "compliant"], ["uaepass", "UAE PASS", "sign-in"]] as const).map(([k, a, b2]) => (
                   <div key={k} className="flex items-center gap-2 rounded-[14px] bg-white/[0.08] p-2 ring-1 ring-white/10 backdrop-blur-md">
                     {k === "sharia" ? <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-[#0c653a] text-[#f2e188]"><Icon name="scale" className="size-4" /></span> : <img src={`${import.meta.env.BASE_URL}site/partners/${k}.webp`} alt="" className="size-8 shrink-0 rounded-[9px] bg-white object-cover" />}
                     <span className="min-w-0 text-[11.5px] font-semibold leading-tight text-white/90">{a}<span className="block font-medium text-white/60">{b2}</span></span>

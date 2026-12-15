@@ -54,7 +54,7 @@ export function OneAccount() {
   const jump = (k: number) => { const el = ref.current; if (!el) return; const top = el.offsetTop + (k / STEPS.length) * (el.offsetHeight - innerHeight) + 4; const L = (window as unknown as { __lenis?: { scrollTo: (n: number) => void } }).__lenis; if (L) L.scrollTo(top); else scrollTo({ top, behavior: "smooth" }); };
   return (
     <section id="journey" ref={ref} className="relative" style={{ height: `${STEPS.length * 80 + 60}vh` }}>
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden pt-16">
         <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_72%_52%,rgb(12_101_58/0.42),transparent_70%),radial-gradient(40%_40%_at_80%_90%,rgb(223_196_43/0.12),transparent_70%)]" />
         <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-6 px-5 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
           <div className="max-w-[540px]">
@@ -210,7 +210,7 @@ export function ShareStory() {
   const s = SHARE[i];
   return (
     <section id="own" ref={ref} className="relative" style={{ height: "320vh" }}>
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden pt-16">
         <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_30%_50%,rgb(223_196_43/0.14),transparent_70%),radial-gradient(50%_50%_at_80%_60%,rgb(12_101_58/0.35),transparent_70%)]" />
         <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-10 px-5 md:px-8 lg:grid-cols-2">
           <div>
