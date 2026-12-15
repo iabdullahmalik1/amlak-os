@@ -6,12 +6,16 @@ import { cn } from "@/lib/utils";
 import { asset } from "@/os/media";
 import { AmlakTile } from "./brand";
 
-/** The Amlak app icon: the full tile inside the platform's continuous-corner mask (22.37% of the side, as iOS draws it). */
+/** The Amlak app icon: the full tile, keyline included, centred on a deep green squircle drawn in the platform's
+    continuous-corner shape (22.37% of the side). The tile is never cropped, so no corner of the arch or the wordmark
+    is cut by the mask, and it is never recoloured. */
 export function AppIcon({ size = 60, className, glow }: { size?: number; className?: string; glow?: boolean }) {
+  const t = size * 0.7;
   return (
-    <span className={cn("relative inline-block shrink-0 overflow-hidden", glow && "shadow-[0_18px_40px_-12px_rgb(199_169_15/0.65)]", className)} style={{ width: size, height: size, borderRadius: size * 0.2237 }} aria-label="Amlak app icon" role="img">
-      <AmlakTile size={size} bleed className="block size-full" />
-      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ borderRadius: "inherit", boxShadow: "inset 0 0 0 0.5px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.25)" }} />
+    <span className={cn("relative inline-grid shrink-0 place-items-center overflow-hidden", glow && "shadow-[0_18px_40px_-12px_rgb(12_101_58/0.65)]", className)} style={{ width: size, height: size, borderRadius: size * 0.2237, background: "radial-gradient(120% 90% at 30% 0%, #1d8a53 0%, #0c653a 42%, #063d24 100%)" }} aria-label="Amlak app icon" role="img">
+      <span aria-hidden className="absolute inset-0" style={{ borderRadius: "inherit", background: "linear-gradient(160deg, rgb(255 255 255 / 0.18), transparent 38%)" }} />
+      <AmlakTile size={t} className="relative drop-shadow-[0_2px_3px_rgb(0_0_0/0.25)]" />
+      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ borderRadius: "inherit", boxShadow: "inset 0 0 0 0.5px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.22)" }} />
     </span>
   );
 }
@@ -87,21 +91,25 @@ export function MetalCard({ finish = "dawn", className, children, sheen, style }
   );
 }
 
-export type Shot = "home" | "property" | "share" | "explore" | "wallet" | "account" | "community" | "invest" | "tour";
+export type Shot = "home" | "property" | "share" | "explore" | "wallet" | "account" | "community" | "invest" | "tour" | "j-search" | "j-follow" | "j-rent" | "j-buy" | "j-share" | "j-sell";
 /** The colour under the status bar for each screenshot, sampled from its top edge. */
 const TOP: Record<Shot, [string, boolean]> = {
   home: ["#e4ece6", false], property: ["#17587f", true], share: ["#509ddd", true], explore: ["#fbfdfc", false], wallet: ["#e4ece6", false],
   account: ["#e4ece6", false], community: ["#e4ece6", false], invest: ["#e4ece6", false], tour: ["#4e5154", true],
+  "j-search": ["#fbfdfc", false], "j-follow": ["#2f6f8f", true], "j-rent": ["#e4ece6", false], "j-buy": ["#2a4f6b", true], "j-share": ["#2f6f8f", true], "j-sell": ["#2a4f6b", true],
 };
 
-/** A real screenshot of the app inside the phone, below the status bar as iOS lays it out. */
+/** A real screenshot of the app inside the phone, below the status bar as iOS lays it out. Loaded eagerly (they are
+    small) and retried once if the first request fails, so a cold dev server or a flaky network never leaves a hole. */
 export function AppShot({ shot, width = 280, finish = "natural", className, style, alt }: { shot: Shot; width?: number; finish?: "gold" | "graphite" | "natural"; className?: string; style?: React.CSSProperties; alt: string }) {
   const [fill, dark] = TOP[shot];
   const s = width / 390;
+  const url = asset(`site/shots/${shot}.webp`);
+  const [src, setSrc] = React.useState(url);
   return (
     <Phone width={width} finish={finish} dark={dark} className={className} style={style}>
       <div className="absolute inset-0" style={{ background: fill }}>
-        <img src={asset(`site/shots/${shot}.webp`)} alt={alt} loading="lazy" decoding="async" draggable={false} className="absolute inset-x-0 w-full select-none" style={{ top: 44 * s }} />
+        <img src={src} alt={alt} decoding="async" draggable={false} onError={() => setSrc((v) => (v === url ? `${url}?retry=1` : v))} className="absolute inset-x-0 w-full select-none" style={{ top: 44 * s }} />
       </div>
     </Phone>
   );

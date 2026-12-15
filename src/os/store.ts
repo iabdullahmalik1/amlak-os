@@ -615,7 +615,7 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 8,
+      version: 9,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
         if (from < 4) return { role: p.role } as Store;
@@ -625,6 +625,8 @@ export const useOS = createWithEqualityFn<Store>()(
         if (from < 6) { const { notices: _n, ...rest } = p as Store; void _n; return { ...rest, theme: "light" } as Store; }
         // v7: the bright Amlak look became the default appearance (the person can still choose dark).
         const q = (from < 7 ? { ...p, theme: "light" } : p) as Store;
+        // v9: creators' reels arrived with their own accounts; add any seeded person the saved records do not have.
+        if (from < 9 && q.people) { const have = new Set(q.people.map((x) => x.id)); (q as Store).people = [...q.people, ...S.ALL_PEOPLE.filter((x) => !have.has(x.id))]; }
         // v8: seeded agent threads put their opening message after the replies; move it back to the start of its thread.
         if (from < 8 && q.messages) {
           const firstAt = new Map<string, number>();

@@ -4,6 +4,7 @@ import { useOS, usePersona } from "@/os/store";
 import { COMMUNITIES } from "@/os/seed/properties";
 import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
 import { cn, num } from "@/lib/utils";
+import { listingPrice, monthlyFinance } from "@/lib/price";
 import { go } from "@/lib/router";
 import { Icon } from "@/ui/icon";
 import { Photo } from "@/ui/kit";
@@ -143,12 +144,13 @@ export function HomeCard({ l, p, wide, onOpen }: { l: Listing; p: Property; wide
   const days = Math.max(0, Math.round((Date.now() - new Date(l.createdAt).getTime()) / 864e5));
   const checked = days === 0 ? t("today", "اليوم") : days === 1 ? t("1d ago", "أمس") : `${Math.min(days, 30)}${t("d ago", " يوم")}`;
   const open = onOpen ?? (() => go("c.property", p.id));
+  const pp = listingPrice(l, p, useLang());
   return (
     <div className={cn("overflow-hidden rounded-[20px] bg-surface edge", wide ? "w-[280px] shrink-0" : "w-full")}>
       <div className="relative touch-pan-y"
         onPointerDown={(e) => { x0.current = e.clientX; swiped.current = false; }}
         onPointerUp={(e) => { if (x0.current === null) return; const dx = e.clientX - x0.current; x0.current = null; if (Math.abs(dx) > 36 && p.images.length > 1) { swiped.current = true; setI((v) => (v + (dx < 0 ? 1 : p.images.length - 1)) % p.images.length); } }}>
-        <button type="button" onClick={() => { if (!swiped.current) open(); }} className="block w-full" aria-label={`${p.building}, ${money(l.price)}`}>
+        <button type="button" onClick={() => { if (!swiped.current) open(); }} className="block w-full" aria-label={`${p.building}, ${pp.label} ${pp.full}`}>
           <Photo k={p.images[i % p.images.length]} className={wide ? "aspect-[4/3]" : "aspect-[16/11]"} w={700} />
         </button>
         <div className="absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
@@ -174,17 +176,28 @@ export function HomeCard({ l, p, wide, onOpen }: { l: Listing; p: Property; wide
         )}
       </div>
       <button type="button" onClick={open} className="block w-full p-3.5 text-start">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[19px] font-bold tracking-[-0.02em] tabular">{money(l.price)}</span>
-          {l.purpose === "rent" && <span className="text-[14px] text-muted">/{t("year", "سنة")}</span>}
-        </div>
-        <div className="mt-1 flex items-center gap-3 text-[14px] text-muted">
-          <span className="inline-flex items-center gap-1"><Icon name="bed-double" className="size-4" />{p.beds || t("Studio", "استوديو")}</span>
-          <span className="inline-flex items-center gap-1"><Icon name="bath" className="size-4" />{p.baths}</span>
+        <div className="truncate text-[17px] font-semibold tracking-[-0.015em]">{p.building}</div>
+        <div className="mt-0.5 flex items-center gap-1 truncate text-[13.5px] text-subtle"><Icon name="map-pin" className="size-3.5 shrink-0" /><span className="truncate">{p.community}</span></div>
+        <div className="mt-2 flex items-center gap-3 text-[13.5px] text-muted">
+          <span className="inline-flex items-center gap-1"><Icon name="bed-double" className="size-4" />{p.beds ? `${p.beds} ${t("bed", "غرف")}` : t("Studio", "استوديو")}</span>
+          <span className="inline-flex items-center gap-1"><Icon name="bath" className="size-4" />{p.baths} {t("bath", "حمام")}</span>
           <span className="inline-flex items-center gap-1"><Icon name="maximize" className="size-4" />{num(p.area)} {t("sq ft", "قدم²")}</span>
         </div>
-        <div className="mt-1 flex items-center gap-1 truncate text-[14px] text-subtle"><Icon name="map-pin" className="size-3.5 shrink-0" /><span className="truncate">{p.building}, {p.community}</span></div>
-        {share && <div className="mt-2 flex items-center gap-1.5 border-t border-[var(--border)] pt-2 text-[13px] text-muted"><Icon name="chart-pie" className="size-4 text-gold-ink" /><span className="truncate">{t("Also on Property Share", "متاح أيضاً كحصص")} · {share.netYield.toFixed(1)}% {t("net yield", "صافي العائد")}</span></div>}
+        <div className="mt-3 flex items-end justify-between gap-3 border-t border-[var(--border)] pt-2.5">
+          <span className="min-w-0">
+            <span className="block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-subtle">{pp.label}</span>
+            <span className="block text-[19px] font-bold leading-tight tracking-[-0.02em] tabular">{pp.value}{pp.suffix && <span className="ms-0.5 text-[13px] font-medium text-muted">{pp.suffix}</span>}</span>
+          </span>
+          {l.purpose === "sale" ? (
+            <span className="min-w-0 text-end">
+              <span className="block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-subtle">{t("Home finance", "التمويل")}</span>
+              <span className="block text-[13.5px] font-semibold text-brand-ink tabular">{t("From", "من")} {money(monthlyFinance(l.price), { compact: false })}{t("/mo", "/شهر")}</span>
+            </span>
+          ) : share ? (
+            <span className="text-end"><span className="block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-subtle">{t("Property Share", "الحصص")}</span><span className="block text-[13.5px] font-semibold text-gold-ink">{t("From AED 500", "من 500 درهم")}</span></span>
+          ) : null}
+        </div>
+        {share && l.purpose === "sale" && <div className="mt-2 flex items-center gap-1.5 text-[13px] text-muted"><Icon name="chart-pie" className="size-4 text-gold-ink" /><span className="truncate">{t("Also on Property Share", "متاح أيضاً كحصص")} · {t("from AED 500", "من 500 درهم")} · {share.netYield.toFixed(1)}% {t("net yield", "صافي العائد")}</span></div>}
       </button>
     </div>
   );

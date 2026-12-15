@@ -13,6 +13,7 @@
   Motif:    Small gold glints that twinkle over a faint grid and a slow glow, the living backdrop of every console.
 */
 @import "tailwindcss";
+@import "@fontsource-variable/dm-sans/opsz.css";
 @import "@fontsource/dm-mono/400.css";
 @import "@fontsource/dm-mono/500.css";
 @import "@fontsource-variable/noto-kufi-arabic/wght.css";
@@ -46,9 +47,10 @@
 }
 
 :root {
-  /* The Apple system font (SF Pro) on Apple devices; Inter everywhere else. No alternate letterforms. */
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable", "Inter Fallback", "Noto Kufi Arabic Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-ar: "Noto Kufi Arabic Variable", -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter Fallback", "Segoe UI", system-ui, sans-serif;
+  /* The Apple system font (SF Pro) on Apple devices; DM Sans everywhere else (Windows, Android, Linux), the face Fasset
+     Infinity uses, with its optical-size axis so headings are drawn as display cuts. Inter stays as the fallback. */
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "DM Sans Variable", "Inter Variable", "Inter Fallback", "Noto Kufi Arabic Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-ar: "Noto Kufi Arabic Variable", -apple-system, BlinkMacSystemFont, "DM Sans Variable", "Inter Variable", "Inter Fallback", "Segoe UI", system-ui, sans-serif;
   --font-code: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* brand */

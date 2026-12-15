@@ -83,6 +83,17 @@ export function loadSky(light: Light): Promise<THREE.DataTexture> {
   return skyCache.get(file)!;
 }
 
+/* The view from the windows: still frames from two Pexels clips of Dubai (Nelemson G, Dubai Marina by day; Atif Dar,
+   the skyline at sunset), with soft alpha edges so they meet the sky. At night the lit model city is shown instead. */
+export const VIEWS: Partial<Record<Light, string>> = { day: "marina-day", sunset: "skyline-sunset" };
+const viewCache = new Map<string, Promise<THREE.Texture>>();
+export function loadView(light: Light): Promise<THREE.Texture> | null {
+  const file = VIEWS[light];
+  if (!file) return null;
+  if (!viewCache.has(file)) viewCache.set(file, new THREE.TextureLoader().loadAsync(`${BASE}view/${file}.webp`).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }));
+  return viewCache.get(file)!;
+}
+
 /** Runs loads in order of importance and reports how many have finished. */
 export async function loadAll<T>(jobs: (() => Promise<T>)[], onProgress: (done: number, total: number) => void, concurrency = 4) {
   let done = 0, next = 0;

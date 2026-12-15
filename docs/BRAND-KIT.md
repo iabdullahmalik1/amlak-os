@@ -88,7 +88,7 @@ Material 3 easing: standard `cubic-bezier(0.2, 0, 0, 1)`, enter `cubic-bezier(0.
 - Complete sentences in plain English and Arabic.
 - Risks sit next to the action: values can go down as well as up.
 - Scenarios are Conservative, Base and Target.
-- Home finance appears only as "later, through partner banks".
+- Home finance comes from partner banks: Amlak compares the offers and runs the paperwork. Product names follow the market: Pre-approval, Home finance (Ijara), Off-plan finance, Buyout, Equity release, Monthly rent.
 - Property Share never implies residency or the golden visa.
 - No dashes as punctuation, no hype words, no trading language for resale (no order book, bids or asks), no legal opinions, no unchecked figures.
 

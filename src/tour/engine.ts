@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { makePlan, roomAt, type Plan, type RoomKind } from "./spec";
 import { buildShell, furnish, makeMaterials, texture, type Mats, type Shell } from "./build";
-import { loadSky, type Light } from "./assets";
+import { loadSky, loadView, type Light } from "./assets";
 import { makeCity, makeTower, makeVilla, seedOf, STOREY, type City, type Tower } from "./world";
 
 export type Mode = "building" | "dollhouse" | "walk";
@@ -21,6 +21,11 @@ export interface TourEvents {
 export interface Overlay { labels: Map<string, HTMLElement>; pin: HTMLElement | null; fade: HTMLElement | null; cone: SVGGElement | null }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Walking eases in and out like a person setting off and arriving (sine), rather than a camera dolly. */
+const walkEase = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+/** Depth range per view: a near plane close to the eye only when the eye is inside, so the far city keeps its precision. */
+const DEPTH: Record<Mode, [number, number]> = { building: [1, 6000], dollhouse: [0.2, 3000], walk: [0.05, 2500] };
+const VIEW_R = 720, VIEW_ARC = 1.5;
 const YAW: Partial<Record<RoomKind, number>> = { living: 0.35, kitchen: Math.PI, entry: 0.15, bath: Math.PI, ensuite: Math.PI, store: Math.PI, corridor: -Math.PI / 2, bedroom: 0, master: 0.25, balcony: 0 };
 let nightTex: THREE.Texture | null = null;
 function nightSky() {
@@ -40,10 +45,12 @@ function nightSky() {
   return nightTex;
 }
 
-const LIGHTS: Record<Light, { sun: number; sunColor: string; sunPos: [number, number, number]; hemi: number; env: number; exposure: number; city: number; lamps: number; downlights: number; fog: string }> = {
-  day: { sun: 3.4, sunColor: "#fff3df", sunPos: [-45, 70, -80], hemi: 0.45, env: 1, exposure: 1.0, city: 0, lamps: 0, downlights: 0.35, fog: "#cbdbe2" },
-  sunset: { sun: 2.6, sunColor: "#ffb36e", sunPos: [-90, 22, -70], hemi: 0.3, env: 0.75, exposure: 1.05, city: 0.45, lamps: 4, downlights: 1.4, fog: "#d6a888" },
-  night: { sun: 0.12, sunColor: "#9fb8ff", sunPos: [40, 80, -60], hemi: 0.08, env: 0.08, exposure: 1.15, city: 1, lamps: 7, downlights: 2.6, fog: "#0b1220" },
+/* envIn is the sky's share of the light indoors: the sky map has no walls or ceiling in it, so at full strength it lights a
+   room as if it stood outside and flattens it. Indoors the sun through the glass, the coves and the lamps do the work. */
+const LIGHTS: Record<Light, { sun: number; sunColor: string; sunPos: [number, number, number]; hemi: number; env: number; envIn: number; exposure: number; city: number; lamps: number; downlights: number; cove: number; fog: string }> = {
+  day: { sun: 3.6, sunColor: "#fff1da", sunPos: [-45, 55, -80], hemi: 0.4, env: 1, envIn: 0.5, exposure: 1.0, city: 0, lamps: 0.6, downlights: 0.35, cove: 0.7, fog: "#cbdbe2" },
+  sunset: { sun: 2.8, sunColor: "#ffad66", sunPos: [-90, 20, -70], hemi: 0.26, env: 0.75, envIn: 0.36, exposure: 1.05, city: 0.45, lamps: 4.5, downlights: 1.4, cove: 1.8, fog: "#d6a888" },
+  night: { sun: 0.12, sunColor: "#9fb8ff", sunPos: [40, 80, -60], hemi: 0.08, env: 0.08, envIn: 0.05, exposure: 1.15, city: 1, lamps: 7, downlights: 2.6, cove: 2.6, fog: "#0b1220" },
 };
 
 export class TourEngine {
@@ -76,6 +83,11 @@ export class TourEngine {
   private ray = new THREE.Raycaster();
   private down: { x: number; y: number; yaw: number; pitch: number; id: number } | null = null;
   private hover: THREE.Object3D | null = null;
+  /** Look direction the drag asks for; the camera follows it with damping, so turning glides rather than snaps. */
+  private aim = { yaw: 0, pitch: -0.05 };
+  private keys = new Set<string>();
+  private vel = new THREE.Vector2();
+  private view: THREE.Mesh;
   private running = false;
   private disposed = false;
   private lastPose = 0;
@@ -117,9 +129,15 @@ export class TourEngine {
     this.shell.root.position.copy(this.origin);
     // A floor plate under the apartment, so the dollhouse sits on something.
     const plate = new THREE.Mesh(new THREE.BoxGeometry(this.plan.width + 0.6, 0.3, this.plan.depth + 2.4), this.mats.lacquer);
-    plate.position.set(this.plan.width / 2, -0.16, this.plan.depth / 2 - 1.0); plate.receiveShadow = true;
+    plate.position.set(this.plan.width / 2, -0.19, this.plan.depth / 2 - 1.0); plate.receiveShadow = true;
     this.shell.root.add(plate);
     this.scene.add(this.city.root, this.tower.root, this.shell.root);
+    // The city outside the windows: a photograph on a wide arc in front of the facade, far enough away for no parallax.
+    const vg = new THREE.CylinderGeometry(VIEW_R, VIEW_R, (VIEW_R * VIEW_ARC * 9) / 16, 96, 1, true, Math.PI - VIEW_ARC / 2, VIEW_ARC);
+    this.view = new THREE.Mesh(vg, new THREE.MeshBasicMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, opacity: 0 }));
+    this.view.position.set(this.origin.x + this.plan.width / 2, this.origin.y + 1.6 - VIEW_R * 0.12, this.origin.z);
+    this.view.renderOrder = -1; this.view.visible = false; this.view.frustumCulled = false;
+    this.scene.add(this.view);
 
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
@@ -136,6 +154,7 @@ export class TourEngine {
     el.addEventListener("pointerup", this.onUp);
     el.addEventListener("wheel", this.onWheel, { passive: false });
     window.addEventListener("keydown", this.onKey);
+    window.addEventListener("keyup", this.onKeyUp);
     document.addEventListener("visibilitychange", this.onVisible);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
@@ -198,14 +217,26 @@ export class TourEngine {
       const s = this.plan.spots.find((x) => x.id === (spot ?? this.room)) ?? this.plan.spots[0];
       this.room = s.room;
       const r = this.plan.rooms.find((x) => x.id === s.room)!;
-      this.yaw = YAW[r.kind] ?? 0; this.pitch = -0.06;
+      this.yaw = YAW[r.kind] ?? 0; this.pitch = -0.06; this.aim = { yaw: this.yaw, pitch: this.pitch };
       const pos = new THREE.Vector3(this.origin.x + s.x, cy + 1.6, this.origin.z + s.z);
       this.swap(prev, instant, () => { apt.visible = true; tower.visible = false; this.shell.ceilings.visible = true; this.shell.spots.visible = true; this.setClipping(false); }, pos, null);
       this.camera.fov = 70;
       this.events.room?.(s.room);
     }
+    [this.camera.near, this.camera.far] = DEPTH[mode];
+    if (this.scene.environment) this.scene.environmentIntensity = mode === "building" ? LIGHTS[this.light].env : LIGHTS[this.light].envIn;
     this.camera.updateProjectionMatrix();
     this.fitShadow();
+    this.syncView();
+  }
+
+  /** Inside, by day and at sunset, the windows look onto the photographed city; the model city stays for the night and
+      for the views from outside. */
+  private syncView() {
+    const inside = this.mode === "walk";
+    const photo = inside && !!(this.view.material as THREE.MeshBasicMaterial).map && this.light !== "night";
+    this.view.visible = photo;
+    this.city.root.visible = !photo;
   }
 
   /** Moves the camera to a new view; between the outside and the inside it fades through, so the change of scale reads. */
@@ -237,7 +268,8 @@ export class TourEngine {
     const px = Math.min(r.x + r.w - 0.35, Math.max(r.x + 0.35, x)), pz = Math.min(r.z + r.d - 0.35, Math.max(r.z + 0.35, z));
     const to = new THREE.Vector3(this.origin.x + px, this.origin.y + 1.6, this.origin.z + pz);
     const newYaw = roomId ? YAW[r.kind] ?? this.yaw : this.yaw;
-    this.tween = { t: 0, dur: Math.min(1.1, 0.45 + to.distanceTo(this.camera.position) * 0.12), from: this.camera.position.clone(), to, tFrom: new THREE.Vector3(), tTo: new THREE.Vector3(), look: [this.yaw, this.pitch, newYaw, -0.06] };
+    // About 1.4 m/s, a relaxed walking pace, with a floor and a ceiling on the time so short and long moves both feel right.
+    this.tween = { t: 0, dur: Math.min(2.2, Math.max(0.7, to.distanceTo(this.camera.position) / 1.4)), from: this.camera.position.clone(), to, tFrom: new THREE.Vector3(), tTo: new THREE.Vector3(), look: [this.yaw, this.pitch, newYaw, -0.06] };
     if (r.id !== this.room) { this.room = r.id; this.events.room?.(r.id); }
   }
 
@@ -268,9 +300,14 @@ export class TourEngine {
     this.scene.fog = new THREE.FogExp2(p.fog, l === "night" ? 0.00028 : 0.00022);
     this.city.setNight(p.city);
     this.mats.light.emissiveIntensity = p.downlights;
+    this.mats.cove.emissiveIntensity = p.cove; this.mats.shade.emissiveIntensity = p.cove * 0.7;
     this.shell.lights.children.forEach((c) => { (c as THREE.PointLight).intensity = p.lamps; });
     this.fitShadow();
     this.events.light?.(l);
+    const vm = this.view.material as THREE.MeshBasicMaterial;
+    const vt = loadView(l);
+    if (!vt) { vm.map = null; vm.opacity = 0; this.syncView(); }
+    else void vt.then((t) => { if (this.light !== l || this.disposed) return; vm.map = t; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; vm.opacity = 1; vm.color.setScalar(l === "sunset" ? 0.92 : 1); vm.needsUpdate = true; this.syncView(); }).catch(() => undefined);
     if (instantOnly || !this.envs.has(l)) this.scene.background = new THREE.Color(p.fog);
     if (instantOnly) return;
     let env = this.envs.get(l);
@@ -278,7 +315,7 @@ export class TourEngine {
     if (!env) { env = this.pmrem.fromEquirectangular(sky).texture; this.envs.set(l, env); }
     if (this.light !== l) return;
     this.scene.environment = env;
-    this.scene.environmentIntensity = p.env;
+    this.scene.environmentIntensity = this.mode === "building" ? p.env : p.envIn;
     /* The night background is a painted gradient with stars: the Poly Haven night map is normalised too bright to read as night. */
     this.scene.background = l === "night" ? nightSky() : sky;
     this.scene.backgroundIntensity = l === "sunset" ? 0.8 : 1;
@@ -328,15 +365,14 @@ export class TourEngine {
   }
 
   private onDown = (e: PointerEvent) => {
-    this.down = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch, id: e.pointerId };
+    this.down = { x: e.clientX, y: e.clientY, yaw: this.aim.yaw, pitch: this.aim.pitch, id: e.pointerId };
     if (this.mode === "walk") (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   private onMove = (e: PointerEvent) => {
     if (this.down && this.mode === "walk" && this.down.id === e.pointerId) {
-      this.yaw = this.down.yaw + (e.clientX - this.down.x) * 0.0045;
-      this.pitch = Math.max(-1.1, Math.min(1.0, this.down.pitch + (e.clientY - this.down.y) * 0.0035));
-      this.tween = this.tween?.look ? null : this.tween;
-      this.applyLook();
+      this.aim.yaw = this.down.yaw + (e.clientX - this.down.x) * 0.0045;
+      this.aim.pitch = Math.max(-1.1, Math.min(1.0, this.down.pitch + (e.clientY - this.down.y) * 0.0035));
+      if (this.tween?.look) { this.tween.look[2] = this.aim.yaw; this.tween.look[3] = this.aim.pitch; }
       return;
     }
     if (e.pointerType === "mouse" && !this.down) {
@@ -372,14 +408,47 @@ export class TourEngine {
   };
   private onKey = (e: KeyboardEvent) => {
     if (this.mode !== "walk" || (e.target as HTMLElement)?.tagName === "INPUT") return;
-    const step = 0.6;
-    const f = this.dir(); f.y = 0; f.normalize();
-    const local = this.shell.root.worldToLocal(this.camera.position.clone());
-    if (e.key === "w" || e.key === "ArrowUp") this.walkTo(local.x + f.x * step, local.z + f.z * step);
-    else if (e.key === "s" || e.key === "ArrowDown") this.walkTo(local.x - f.x * step, local.z - f.z * step);
-    else if (e.key === "a" || e.key === "ArrowLeft") { this.yaw += 0.2; this.applyLook(); }
-    else if (e.key === "d" || e.key === "ArrowRight") { this.yaw -= 0.2; this.applyLook(); }
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (["w", "a", "s", "d", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "q", "e"].includes(k)) { this.keys.add(k); this.tween = null; e.preventDefault(); }
   };
+  private onKeyUp = (e: KeyboardEvent) => { this.keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); };
+  /** Held keys walk at up to 1.5 m/s with a short ramp up and down; arrows left and right turn. Walls stop you, doorways
+      let you through, so you can walk the whole home. */
+  private stepKeys(dt: number) {
+    if (this.mode !== "walk") { this.keys.clear(); this.vel.set(0, 0); return; }
+    const has = (...k: string[]) => k.some((x) => this.keys.has(x));
+    const turn = (has("ArrowLeft", "q") ? 1 : 0) - (has("ArrowRight", "e") ? 1 : 0);
+    if (turn) this.aim.yaw += turn * 1.6 * dt;
+    const fwd = (has("w", "ArrowUp") ? 1 : 0) - (has("s", "ArrowDown") ? 1 : 0), side = (has("d") ? 1 : 0) - (has("a") ? 1 : 0);
+    const f = new THREE.Vector2(-Math.sin(this.yaw), -Math.cos(this.yaw)), r = new THREE.Vector2(Math.cos(this.yaw), -Math.sin(this.yaw));
+    const want = f.multiplyScalar(fwd).add(r.multiplyScalar(side));
+    if (want.lengthSq() > 1) want.normalize();
+    want.multiplyScalar(1.5);
+    this.vel.lerp(want, 1 - Math.exp(-dt * 7));
+    if (this.vel.lengthSq() < 1e-5) return;
+    const local = this.shell.root.worldToLocal(this.camera.position.clone());
+    const nx = local.x + this.vel.x * dt, nz = local.z + this.vel.y * dt;
+    const from = roomAt(this.plan, local.x, local.z), to = roomAt(this.plan, nx, nz);
+    const ok = to && (to.id === from?.id ? nx > to.x + 0.3 && nx < to.x + to.w - 0.3 && nz > to.z + 0.3 && nz < to.z + to.d - 0.3 : this.throughDoor(local.x, local.z, nx, nz));
+    if (!ok) { this.vel.multiplyScalar(0.3); return; }
+    this.camera.position.x += nx - local.x; this.camera.position.z += nz - local.z;
+    if (to && to.id !== this.room) { this.room = to.id; this.events.room?.(to.id); }
+  }
+  /** True when a step from one room to the next crosses a wall at an opening. */
+  private throughDoor(x0: number, z0: number, x1: number, z1: number) {
+    for (const w of this.plan.walls) {
+      if (w.kind === "glass" && !w.openings.length) continue;
+      const [ax, az] = w.a, [bx, bz] = w.b;
+      const d = (bx - ax) * (z1 - z0) - (bz - az) * (x1 - x0);
+      if (Math.abs(d) < 1e-9) continue;
+      const t = ((x0 - ax) * (z1 - z0) - (z0 - az) * (x1 - x0)) / d;
+      const u = ((x0 - ax) * (bz - az) - (z0 - az) * (bx - ax)) / d;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const L = Math.hypot(bx - ax, bz - az), s = t * L;
+      return w.openings.some((o) => s > o.t + 0.15 && s < o.t + o.w - 0.15);
+    }
+    return true;
+  }
   private onVisible = () => { if (document.hidden) this.stop(); else this.start(); };
 
   /* ------------------------------------------------ loop ------------------------------------------------ */
@@ -394,10 +463,17 @@ export class TourEngine {
       tw.t = Math.min(1, tw.t + dt / tw.dur);
       const k = ease(tw.t);
       this.camera.position.lerpVectors(tw.from, tw.to, k);
-      if (tw.look) { this.yaw = tw.look[0] + (tw.look[2] - tw.look[0]) * k; this.pitch = tw.look[1] + (tw.look[3] - tw.look[1]) * k; this.applyLook(); }
+      const kw = tw.look ? walkEase(tw.t) : k;
+      if (tw.look) { this.camera.position.lerpVectors(tw.from, tw.to, kw); this.aim.yaw = tw.look[0] + (tw.look[2] - tw.look[0]) * kw; this.aim.pitch = tw.look[1] + (tw.look[3] - tw.look[1]) * kw; }
       else { this.controls.target.lerpVectors(tw.tFrom, tw.tTo, k); this.camera.lookAt(this.controls.target); }
       if (tw.t >= 1) { this.tween = null; tw.done?.(); }
     } else if (this.controls.enabled) this.controls.update();
+    if (this.mode === "walk" && !this.renderer.xr.isPresenting) {
+      this.stepKeys(dt);
+      const a = 1 - Math.exp(-dt * 12);
+      this.yaw += (this.aim.yaw - this.yaw) * a; this.pitch += (this.aim.pitch - this.pitch) * a;
+      this.applyLook();
+    }
     this.xrHook?.(dt);
     // Spot rings breathe gently, so they read as places to go.
     const t = performance.now() / 1000;
@@ -448,6 +524,7 @@ export class TourEngine {
     this.renderer.setAnimationLoop(null);
     this.ro.disconnect();
     window.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("keyup", this.onKeyUp);
     document.removeEventListener("visibilitychange", this.onVisible);
     this.controls.dispose();
     this.scene.traverse((o) => {

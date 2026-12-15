@@ -11,6 +11,7 @@ import { Icon } from "@/ui/icon";
 import { Avatar } from "@/ui/kit";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
 import { BrandReveal } from "@/brand/reveal";
+import { AppIcon } from "@/brand/metal";
 import { useIsMobile } from "@/shell/presenter";
 import { EmailCodeFlow } from "@/auth/auth";
 import { PhoneStage } from "./phone";
@@ -106,6 +107,36 @@ function Welcome() {
   return <WelcomeActions />;
 }
 
+/** Three app moments floating in depth over the footage: an open share offer, rent arriving and a checked title. */
+function WelcomeStack() {
+  const float = (d: number) => ({ y: [0, -6, 0], transition: { duration: 5 + d, repeat: Infinity, ease: "easeInOut" as const, delay: d } });
+  return (
+    <div className="relative mx-auto h-[178px] w-full max-w-[330px] [perspective:900px]">
+      <motion.div initial={{ opacity: 0, y: 24, rotateX: 18 }} animate={{ opacity: 1, y: 0, rotateX: 10 }} transition={{ duration: 0.8, ease: [0.05, 0.7, 0.1, 1] }} style={{ transformStyle: "preserve-3d" }} className="absolute inset-x-4 top-6">
+        <motion.div animate={float(0)} className="rounded-[20px] bg-white/90 p-3.5 text-[#062d1b] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)] ring-1 ring-white/70 backdrop-blur-xl">
+          <div className="flex items-center gap-2.5">
+            <span className="metal-gold grid size-9 place-items-center rounded-[11px] text-[#2b2200]"><Icon name="chart-pie" className="size-[18px]" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">Sobha Creek Vistas</span><span className="block text-[12px] text-[#062d1b]/60">Property Share · net yield 5.1%</span></span>
+            <span className="text-end"><span className="block text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#062d1b]/50">From</span><span className="block text-[14px] font-bold tabular">AED 500</span></span>
+          </div>
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#062d1b]/10"><motion.span initial={{ width: "0%" }} animate={{ width: "74%" }} transition={{ delay: 0.5, duration: 1.2, ease: [0.2, 0, 0, 1] }} className="block h-full rounded-full bg-[linear-gradient(90deg,#c7a90f,#f2e188)]" /></div>
+          <div className="mt-1 flex justify-between text-[11px] text-[#062d1b]/55"><span>74% funded</span><span>Closes 23 Dec</span></div>
+        </motion.div>
+      </motion.div>
+      <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35, duration: 0.7, ease: [0.05, 0.7, 0.1, 1] }} className="absolute -end-1 top-0 w-[200px]" style={{ transform: "translateZ(60px)" }}>
+        <motion.div animate={float(0.8)} className="flex items-start gap-2 rounded-[18px] bg-[#0b1512]/80 p-2.5 shadow-[0_24px_50px_-20px_rgb(0_0_0/0.8)] ring-1 ring-white/15 backdrop-blur-xl">
+          <AppIcon size={28} /><span className="min-w-0"><span className="block text-[11px] font-semibold text-white/60">AMLAK · now</span><span className="block text-[12.5px] font-semibold leading-snug">Rent received: AED 21.33</span></span>
+        </motion.div>
+      </motion.div>
+      <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.55, duration: 0.7, ease: [0.05, 0.7, 0.1, 1] }} className="absolute -start-1 bottom-0">
+        <motion.div animate={float(1.6)} className="flex items-center gap-2 rounded-full bg-white/90 py-1.5 pe-3 ps-1.5 text-[#062d1b] shadow-[0_20px_40px_-18px_rgb(0_0_0/0.8)]">
+          <img src={`${import.meta.env.BASE_URL}site/partners/dld.webp`} alt="" className="size-6 rounded-full bg-white object-cover" /><span className="text-[12px] font-semibold">Title checked with DLD</span><Icon name="badge-check" className="size-4 text-[#0c653a]" />
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
 function WelcomeActions() {
   const [mode, setMode] = React.useState<null | "signup" | "signin" | "sample">(null);
   const createAccount = useOS((s) => s.createAccount);
@@ -120,18 +151,30 @@ function WelcomeActions() {
   };
   return (
     <div className="relative h-full overflow-hidden bg-[#03110d] text-white" style={{ paddingTop: "var(--status-h)" }}>
-      <Video clip="p-marina" lazy={false} className="absolute inset-0 size-full" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(3_17_13/0.35)_0%,rgb(3_17_13/0.7)_45%,#03110d_72%)]" />
-      <div className="relative flex h-full flex-col px-6 pb-[34px]">
-        <div className="mt-6 flex items-center gap-2.5"><AmlakTile size={34} /><span className="text-[20px] font-semibold tracking-[-0.02em]">Amlak</span></div>
+      <Video clip="p-marina" lazy={false} className="absolute inset-0 size-full scale-[1.06]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(3_17_13/0.25)_0%,rgb(3_17_13/0.55)_38%,#03110d_70%)]" />
+      <div className="absolute inset-x-0 top-0 h-[55%] bg-[radial-gradient(80%_60%_at_50%_30%,rgb(223_196_43/0.16),transparent_70%)]" />
+      <div className="relative flex h-full flex-col px-6 pb-[30px]">
+        <div className="mt-5 flex items-center gap-2.5"><AppIcon size={36} /><span className="text-[20px] font-semibold tracking-[-0.02em]">Amlak</span><span className="ms-auto rounded-full bg-white/12 px-2.5 py-1 text-[12px] font-semibold text-white/85 backdrop-blur">عربي</span></div>
         <AnimatePresence mode="wait">
           {!mode ? (
             <motion.div key="w" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }} className="mt-auto">
-              <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em]">Own a share of Dubai, from AED 500.</h1>
-              <p className="mt-3 text-[16px] leading-relaxed text-white/70">Find homes to buy and rent, follow the people who sell them, and own shares in ready, rented homes. One account, from anywhere.</p>
-              <div className="mt-6 flex flex-wrap gap-2 text-[12px] font-semibold text-white/80">{["Titles checked with DLD", "Sharia-compliant structures", "Sign in with UAE Pass"].map((x) => <span key={x} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur"><Icon name="badge-check" className="size-3.5 text-[#4fd18e]" />{x}</span>)}</div>
-              <button type="button" onClick={() => setMode("signup")} className="mt-8 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white text-[17px] font-semibold text-[#03110d]">Open an account</button>
-              <button type="button" onClick={() => setMode("signin")} className="mt-2.5 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white/12 text-[17px] font-semibold backdrop-blur">Sign in</button>
+              <WelcomeStack />
+              <h1 className="mt-6 text-[32px] font-bold leading-[1.06] tracking-[-0.03em]">Own a share of Dubai, from AED 500.</h1>
+              <p className="mt-2.5 text-[15.5px] leading-relaxed text-white/70">Buy, rent and own shares of ready, rented homes, with home finance from partner banks. One account, from anywhere.</p>
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                {([["dld", "Titles checked", "with DLD"], ["sharia", "Sharia", "compliant"], ["uaepass", "Sign in with", "UAE PASS"]] as const).map(([k, a, b2]) => (
+                  <div key={k} className="flex items-center gap-2 rounded-[14px] bg-white/[0.08] p-2 ring-1 ring-white/10 backdrop-blur-md">
+                    {k === "sharia" ? <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-[#0c653a] text-[#f2e188]"><Icon name="scale" className="size-4" /></span> : <img src={`${import.meta.env.BASE_URL}site/partners/${k}.webp`} alt="" className="size-8 shrink-0 rounded-[9px] bg-white object-cover" />}
+                    <span className="min-w-0 text-[11.5px] font-semibold leading-tight text-white/90">{a}<span className="block font-medium text-white/60">{b2}</span></span>
+                  </div>
+                ))}
+              </div>
+              <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => setMode("signup")} className="mt-6 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[linear-gradient(180deg,#f2dc58,#d6ba20)] text-[17px] font-semibold text-[#1d1700] shadow-[0_1px_0_rgb(255_255_255/0.5)_inset,0_16px_36px_-16px_rgb(223_196_43/0.9)]">Open an account</motion.button>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => setMode("signin")} className="flex h-[52px] items-center justify-center rounded-[16px] bg-white/12 text-[16px] font-semibold ring-1 ring-white/15 backdrop-blur">Sign in</motion.button>
+                <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => setMode("signin")} className="flex h-[52px] items-center justify-center gap-2 rounded-[16px] bg-black text-[14px] font-semibold ring-1 ring-white/20" aria-label="Sign in with UAE PASS"><img src={`${import.meta.env.BASE_URL}site/partners/uaepass.webp`} alt="" className="size-6 rounded-[6px]" />UAE PASS</motion.button>
+              </div>
               <button type="button" onClick={() => setMode("sample")} className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 text-[14px] font-semibold text-white/75"><Icon name="wand-sparkles" className="size-4" />Try it with sample data</button>
             </motion.div>
           ) : (
@@ -142,7 +185,7 @@ function WelcomeActions() {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="mt-5 text-center text-[11px] text-white/45">Amlak Finance PJSC, Dubai. A working prototype; figures are illustrative.</div>
+        <div className="mt-3 text-center text-[11px] text-white/45">Amlak Finance PJSC, Dubai. A working prototype; figures are illustrative.</div>
       </div>
     </div>
   );

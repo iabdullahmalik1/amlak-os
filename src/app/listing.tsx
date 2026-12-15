@@ -4,6 +4,9 @@ import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
 import { go } from "@/lib/router";
+import { monthlyFinance } from "@/lib/price";
+import { callPerson } from "@/chat/contact";
+import { scheduleReply } from "@/chat/thread";
 import { cn, num } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar, OrgLogo } from "@/ui/kit";
@@ -62,9 +65,15 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
             {p.status === "Off-plan" && <span className="inline-flex h-6 items-center rounded-full bg-gold-soft px-2 text-[12px] font-semibold text-gold-ink">{t("Handover", "التسليم")} {p.handover}</span>}
             <span className="text-[13px] text-subtle">{t("Listed", "منشور")} {l ? date(l.createdAt) : ""}</span>
           </div>
-          <div className="mt-2 flex items-baseline gap-1.5"><span className="text-[30px] font-bold tracking-[-0.03em] tabular">{money(price)}</span>{!sale && <span className="text-[16px] text-muted">/{t("year", "سنة")}</span>}</div>
-          <div className="mt-1 text-[17px] font-semibold">{p.title.split(",")[0]}</div>
-          <div className="mt-0.5 flex items-center gap-1 text-[15px] text-muted"><Icon name="map-pin" className="size-4" />{p.building}, {p.community}</div>
+          <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.025em]">{p.building}</h1>
+          <div className="mt-0.5 flex items-center gap-1 text-[15px] text-muted"><Icon name="map-pin" className="size-4" />{p.title.split(",")[0]} · {p.community}</div>
+          <div className="mt-3 flex items-end justify-between gap-3 rounded-[16px] bg-surface px-4 py-3 edge">
+            <span>
+              <span className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle">{!sale ? t("Annual rent", "الإيجار السنوي") : p.status === "Off-plan" ? t("Starting price", "يبدأ من") : t("Asking price", "السعر المطلوب")}</span>
+              <span className="block text-[26px] font-bold leading-tight tracking-[-0.03em] tabular">{money(price)}{!sale && <span className="ms-1 text-[15px] font-medium text-muted">/{t("year", "سنة")}</span>}</span>
+            </span>
+            {sale && <span className="text-end"><span className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-subtle">{t("Home finance", "التمويل العقاري")}</span><span className="block text-[15px] font-semibold text-brand-ink tabular">{t("From", "من")} {money(monthlyFinance(price))}/{t("mo", "شهر")}</span></span>}
+          </div>
           <div className="mt-4 grid grid-cols-4 divide-x divide-[var(--border)] rounded-[16px] bg-surface py-3 text-center edge rtl:divide-x-reverse">
             {[["bed-double", p.beds || "S", t("Beds", "غرف")], ["bath", p.baths, t("Baths", "حمام")], ["maximize", num(p.area), t("sq ft", "قدم²")], ["building", p.floor ?? "G", t("Floor", "الطابق")]].map(([i, v, k]) => (
               <div key={k as string}><Icon name={i as string} className="mx-auto size-5 text-muted" /><div className="mt-1 text-[16px] font-bold tabular">{v}</div><div className="text-[12px] text-muted">{k}</div></div>
@@ -96,7 +105,7 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
           {sale && (
             <button type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: p.id })} className="mt-3 flex w-full items-center gap-3 rounded-[18px] bg-surface p-4 text-start edge active:bg-surface-3">
               <span className="grid size-11 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="calculator" className="size-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold tabular">{money(Math.round(pay))}/{t("month", "شهر")}</span><span className="block text-[13px] text-muted">{t("Estimate at 20% down over 25 years. Home finance comes later, through partner banks.", "تقدير بدفعة ٢٠٪ على ٢٥ سنة. التمويل العقاري لاحقاً عبر البنوك الشريكة.")}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold tabular">{money(Math.round(pay))}/{t("month", "شهر")}</span><span className="block text-[13px] text-muted">{t("Home finance from partner banks, from 20% down over 25 years. Get pre-approved in minutes.", "تقدير بدفعة ٢٠٪ على ٢٥ سنة. التمويل العقاري لاحقاً عبر البنوك الشريكة.")}</span></span>
               <Icon name="chevron-right" className="size-5 text-gray-8 rtl:rotate-180" />
             </button>
           )}
@@ -137,7 +146,7 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Btn variant="secondary" size="md" icon="phone" onClick={() => toast(t("Calling", "جارٍ الاتصال"), { description: agent.phone ?? "+971 50 000 0000" })}>{t("Call", "اتصال")}</Btn>
+                <Btn variant="secondary" size="md" icon="phone" onClick={() => callPerson(me.id, agent.id)}>{t("Call", "اتصال")}</Btn>
                 <Btn variant="secondary" size="md" icon="message-circle" onClick={() => l && messageAgent(me.id, l, p.building)}>{t("Message", "رسالة")}</Btn>
               </div>
             </div>
@@ -368,6 +377,6 @@ function messageAgent(personId: string, l: Listing, building: string, text?: str
   }
   const id = `ch_${lead.id}`;
   if (!useOS.getState().chats.some((c) => c.id === id)) useOS.setState((s) => ({ chats: [...s.chats, { id, kind: "agent", title: building, members: [personId, l.agentId], listingId: l.id, createdAt: at }] }));
-  if (text) useOS.getState().sendMessage(id, personId, text);
+  if (text) { const chat = useOS.getState().chats.find((c) => c.id === id)!; const m = useOS.getState().sendMessage(id, personId, text); scheduleReply(chat, personId, text, m); }
   go("c.chat", id);
 }

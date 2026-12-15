@@ -9,7 +9,7 @@ import { Icon } from "@/ui/icon";
 import { cn } from "@/lib/utils";
 import { AmlakTile } from "@/brand/brand";
 import { AppIcon, AppShot, MetalCard, Phone, StoreBadges, type Shot } from "@/brand/metal";
-import { avatar } from "@/os/media";
+import { clipPoster } from "@/ui/video";
 import { Kicker } from "./scenes";
 import { SplitText, asset, reduced } from "./kit";
 
@@ -47,7 +47,7 @@ function StoryCard() {
   const [k, setK] = React.useState(0);
   React.useEffect(() => { if (reduced()) return; const t = setInterval(() => setK((v) => (v + 1) % 3), 4200); return () => clearInterval(t); }, []);
   const slides = [
-    { img: avatar("zainab-malik"), line: "A home you can own, one share at a time." },
+    { img: clipPoster("p-couple"), line: "A home you can own, one share at a time." },
     { img: asset("media/marina-interior.webp"), line: "Your share of the rent, paid on the first of the month." },
     { img: asset("media/marina-skyline.webp"), line: "Titles checked with the Dubai Land Department." },
   ];
@@ -173,29 +173,44 @@ function AppUiCard() {
   );
 }
 
-/** A home screen with the Amlak icon in focus; the neighbouring icons are invented and out of focus. */
-function HomeScreen() {
-  const tones = ["#c9d6e3", "#e7d3c1", "#bcd7c8", "#d9cde6", "#e9e1b9", "#c7dfe0", "#e3c7c7", "#cfd2d6", "#d6e5c4", "#e4d6ef", "#c3d0e8", "#ead9c2", "#cde3d3", "#dcd1c2", "#c9c9e6", "#e2e2d0"];
-  const glyphs = ["clock", "calendar", "mail", "map", "image", "music", "camera", "sun", "notebook", "message-circle", "phone", "globe", "settings", "book", "heart", "compass"];
+/* Official app icons of UAE government services, banks and everyday apps an Amlak customer already has, taken from their
+   Google Play listings (public/site/apps). Laid out on Apple's home screen grid for a 390 pt wide iPhone: 60 pt icons,
+   27 pt side margins, 92 pt column pitch, 12 pt labels and a dock of four. */
+const APPS: { k: string; label: string }[][] = [
+  [{ k: "uaepass", label: "UAE PASS" }, { k: "dubainow", label: "DubaiNow" }, { k: "dubairest", label: "Dubai REST" }, { k: "rta", label: "RTA Dubai" }],
+  [{ k: "dewa", label: "DEWA" }, { k: "amlak", label: "Amlak" }, { k: "icp", label: "UAEICP" }, { k: "salik", label: "Salik" }],
+  [{ k: "enbd", label: "ENBD X" }, { k: "dib", label: "DIB alt" }, { k: "adib", label: "ADIB" }, { k: "ei", label: "EI+" }],
+];
+const DOCK = ["careem", "eand", "du", "mashreq"];
+
+function HomeIcon({ k, size }: { k: string; size: number }) {
+  if (k === "amlak") return <AppIcon size={size} />;
+  return <img src={asset(`site/apps/${k}.webp`)} alt="" draggable={false} className="block select-none bg-white object-cover" style={{ width: size, height: size, borderRadius: size * 0.2237, boxShadow: "inset 0 0 0 0.5px rgb(0 0 0 / 0.12)" }} />;
+}
+
+/** A home screen at true iOS proportions, scaled to whatever phone it sits in. */
+export function HomeScreen() {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [w, setW] = React.useState(216);
+  React.useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width)); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const s = w / 390, icon = 60 * s;
   return (
-    <div className="absolute inset-0" style={{ background: "radial-gradient(120% 70% at 20% 0%, #2f7a50 0%, #0c3d27 38%, #04160e 100%)" }}>
-      <div className="absolute inset-x-[7%] top-[13%] grid grid-cols-4 gap-x-[6%] gap-y-[3.2%]">
-        {Array.from({ length: 16 }, (_, i) => {
-          const amlak = i === 5;
-          return (
-            <div key={i} className="flex flex-col items-center gap-1.5">
-              {amlak ? <AppIcon size={58} /> : (
-                <span className="grid size-[58px] place-items-center rounded-[13px] text-[#2a3a33]" style={{ background: `linear-gradient(160deg, ${tones[i]}, ${tones[(i + 5) % 16]})`, filter: `blur(${Math.min(3.2, 1.1 + Math.abs((i % 4) - 1) * 0.7 + Math.abs(Math.floor(i / 4) - 1) * 0.6)}px)`, opacity: 0.9 }}>
-                  <Icon name={glyphs[i]} className="size-6 opacity-70" />
-                </span>
-              )}
-              <span className={cn("text-[11px] font-medium text-white", !amlak && "h-[7px] w-10 rounded-full bg-white/50 blur-[2px]")}>{amlak ? "Amlak" : ""}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="absolute inset-x-[5%] bottom-[3%] flex justify-around rounded-[30px] bg-white/15 p-3 backdrop-blur-xl" style={{ filter: "blur(2.5px)" }}>
-        {[0, 1, 2, 3].map((i) => <span key={i} className="size-[58px] rounded-[13px]" style={{ background: `linear-gradient(160deg, ${tones[i + 8]}, ${tones[i + 2]})` }} />)}
+    <div ref={ref} className="absolute inset-0 overflow-hidden">
+      <img src={asset("media/marina-skyline.webp")} alt="" className="absolute inset-0 size-full scale-110 object-cover blur-[2px]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(3_20_13/0.55),rgb(3_20_13/0.25)_40%,rgb(3_20_13/0.6))]" />
+      {APPS.map((row, r) => row.map((a, c) => (
+        <div key={a.k} className="absolute flex flex-col items-center" style={{ left: (27 + c * 92) * s, top: (78 + r * 104) * s, width: icon }}>
+          <HomeIcon k={a.k} size={icon} />
+          <span className="mt-[0.3em] w-[160%] truncate text-center font-medium leading-none text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.45)]" style={{ fontSize: 12 * s, letterSpacing: "-0.01em" }}>{a.label}</span>
+        </div>
+      )))}
+      <div className="absolute left-1/2 flex -translate-x-1/2 gap-[0.5em]" style={{ bottom: 124 * s, fontSize: 7 * s }}>{[0, 1, 2].map((i) => <span key={i} className={cn("size-[1em] rounded-full", i === 0 ? "bg-white" : "bg-white/40")} />)}</div>
+      <div className="absolute flex items-center justify-around bg-white/20 backdrop-blur-xl" style={{ left: 10 * s, right: 10 * s, bottom: 10 * s, height: 96 * s, borderRadius: 34 * s, paddingInline: 10 * s }}>
+        {DOCK.map((k) => <HomeIcon key={k} k={k} size={icon} />)}
       </div>
     </div>
   );
@@ -205,7 +220,7 @@ function CloseUpCard() {
   return (
     <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(120%_90%_at_30%_10%,#2a2f2c_0%,#0b0e0d_60%)]">
       <div className="absolute start-[50%] top-[54%] [perspective:1400px]">
-        <motion.div initial={{ rotateY: -32, rotateX: 18, rotateZ: -14, scale: 1.9, x: "-46%", y: "-30%" }} whileInView={{ rotateY: -24, rotateX: 14, rotateZ: -12, scale: 2.05 }} viewport={{ once: true }} transition={{ duration: 1.6, ease: EASE }} style={{ transformStyle: "preserve-3d" }}>
+        <motion.div initial={{ rotateY: -30, rotateX: 16, rotateZ: -12, scale: 1.35, x: "-50%", y: "-42%" }} whileInView={{ rotateY: -20, rotateX: 12, rotateZ: -10, scale: 1.5 }} viewport={{ once: true }} transition={{ duration: 1.6, ease: EASE }} style={{ transformStyle: "preserve-3d" }}>
           <Phone width={240} finish="natural" dark glare>
             <HomeScreen />
           </Phone>

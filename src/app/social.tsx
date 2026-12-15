@@ -12,6 +12,7 @@ import { go } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { sound } from "@/lib/sound";
 import { publish } from "@/lib/relay";
+import { messagePerson } from "@/chat/contact";
 import { Icon } from "@/ui/icon";
 import { Avatar, Photo } from "@/ui/kit";
 import { Video, clipPoster, clipUrl } from "@/ui/video";
@@ -31,18 +32,14 @@ const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(
 
 /** Send a direct message from a story or reel: people get a chat, Amlak and partners reply through Amlak Care. */
 function dm(me: string, to: string, text: string) {
-  const st = useOS.getState();
-  const person = st.people.find((p) => p.id === to);
-  const chat = person && person.id !== me ? st.openChat("agent", [me, to], person.name) : st.chats.find((c) => c.kind === "support" && c.members.includes(me)) ?? st.openChat("support", [me, CARE_ID], "Amlak Care");
-  const m = st.sendMessage(chat.id, me, text);
-  void publish({ t: "msg", m, chat });
-  sound("send");
-  return chat;
+  return messagePerson(me, to, text, { open: false });
 }
 
 function ClipVideo({ clip, playing, muted, className, onTime, onEnded, loop = true }: { clip: ClipKey; playing: boolean; muted: boolean; className?: string; onTime?: (t: number, d: number) => void; onEnded?: () => void; loop?: boolean }) {
   const v = React.useRef<HTMLVideoElement>(null);
   React.useEffect(() => { const el = v.current; if (!el) return; if (playing) el.play().catch(() => undefined); else el.pause(); }, [playing, clip]);
+  // React does not keep the muted property in step after mount, so set it directly; creators' reels carry their own sound.
+  React.useEffect(() => { if (v.current) v.current.muted = muted; }, [muted]);
   return (
     <video ref={v} key={clip} poster={clipPoster(clip)} muted={muted} loop={loop} playsInline autoPlay={playing} preload="auto"
       onTimeUpdate={(e) => onTime?.(e.currentTarget.currentTime, e.currentTarget.duration || 8)} onEnded={onEnded}
@@ -259,7 +256,7 @@ export function Reels() {
   );
 }
 
-const CTA: Record<Reel["kind"], string> = { token: "Invest", rent: "Book a viewing", sale: "See the home" };
+const CTA: Record<Reel["kind"], string> = { token: "Invest", rent: "Book a viewing", sale: "See the home", learn: "Open" };
 
 function ReelCard({ r, i, active, near, muted, onUnmute }: { r: Reel; i: number; active: boolean; near: boolean; muted: boolean; onUnmute: () => void }) {
   const me = usePersona();
@@ -311,13 +308,13 @@ function ReelCard({ r, i, active, near, muted, onUnmute }: { r: Reel; i: number;
 
       <div className="absolute inset-x-3 bottom-4 pe-[64px]" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => setCard(true)} className="mb-2.5 flex max-w-full items-center gap-2 rounded-[10px] bg-black/40 py-1.5 pe-2.5 ps-1.5 text-start backdrop-blur-md transition-transform active:scale-[0.98]">
-          <span className={cn("grid size-7 shrink-0 place-items-center rounded-[7px]", r.kind === "token" ? "bg-[#e5cb2e] text-[#062818]" : "bg-white text-black")}><Icon name={r.kind === "token" ? "chart-pie" : r.kind === "rent" ? "key" : "home"} className="size-4" /></span>
+          <span className={cn("grid size-7 shrink-0 place-items-center rounded-[7px]", r.kind === "token" ? "bg-[#e5cb2e] text-[#062818]" : "bg-white text-black")}><Icon name={r.kind === "token" ? "chart-pie" : r.kind === "rent" ? "key" : r.kind === "learn" ? "book-open" : "home"} className="size-4" /></span>
           <span className="min-w-0"><span className="block truncate text-[13px] font-semibold leading-tight">{r.title}</span><span className="block truncate text-[11.5px] leading-tight text-white/70">{r.price}</span></span>
           <Icon name="chevron-right" className="size-4 shrink-0 text-white/70 rtl:rotate-180" />
         </button>
-        <div className="flex items-center gap-1.5"><span className="truncate text-[15px] font-semibold">{by?.name}</span>{by?.orgId && <Icon name="badge-check" className="size-4 shrink-0 text-[#e5cb2e]" weight="fill" />}{by && by.id !== me.id && <button type="button" onClick={() => { follow(me.id, r.by); sound(following ? "tick" : "success"); }} className={cn("ms-1 h-7 rounded-[8px] border px-2.5 text-[12.5px] font-semibold", following ? "border-white/30 text-white/70" : "border-white/90 text-white")}>{following ? "Following" : "Follow"}</button>}</div>
+        <div className="flex items-center gap-1.5"><span className="truncate text-[15px] font-semibold">{by?.name}</span>{(by?.orgId || by?.id.startsWith("c_")) && <Icon name="badge-check" className="size-4 shrink-0 text-[#e5cb2e]" weight="fill" />}{by && by.id !== me.id && <button type="button" onClick={() => { follow(me.id, r.by); sound(following ? "tick" : "success"); }} className={cn("ms-1 h-7 rounded-[8px] border px-2.5 text-[12.5px] font-semibold", following ? "border-white/30 text-white/70" : "border-white/90 text-white")}>{following ? "Following" : "Follow"}</button>}</div>
         <button type="button" onClick={() => setMore(!more)} className={cn("mt-1 block text-start text-[14px] leading-snug text-white/95", !more && "line-clamp-2")}>{r.caption} {r.tags.map((t) => <span key={t} className="font-semibold">#{t} </span>)}</button>
-        <div className="mt-2 flex items-center gap-1.5 text-[12px] text-white/80"><Icon name="music" className="size-3.5 shrink-0" /><span className="truncate">Original audio · @{handle} · footage by {CLIPS[r.clip].by}</span></div>
+        <div className="mt-2 flex items-center gap-1.5 text-[12px] text-white/80"><Icon name="music" className="size-3.5 shrink-0" /><span className="truncate">{CLIPS[r.clip].creator ? `Original audio · @${handle}` : `Original audio · @${handle} · footage by ${CLIPS[r.clip].by}`}</span></div>
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/20"><div className="h-full bg-white/90" style={{ width: `${Math.min(100, (time[0] / Math.max(0.1, time[1])) * 100)}%`, transition: "width 250ms linear" }} /></div>
       <CommentsSheet open={comments} onOpenChange={setComments} title={r.title} seed={i} />

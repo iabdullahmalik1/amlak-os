@@ -125,4 +125,16 @@ AGENTS.forEach(([name, orgId], i) => {
   PEOPLE.push({ id: `a${String(i + 1).padStart(2, "0")}`, name, orgId, title: "Property Consultant", email: `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@${AGENCY_DOMAIN[orgId]}`, kyc: "verified", joined: "2026-01-01", segment: "Professional" });
 });
 
+/* Creators whose reels were shared with the team for the demo. These are real public accounts, credited by their own
+   channel names and images (public/people/creators). They are not Amlak users and hold no data in the platform. */
+export const CREATORS: Person[] = [
+  { id: "c_axcapital", name: "AX CAPITAL Real Estate", avatar: "creators/ax-capital", title: "Real estate brokerage, Dubai", email: "", kyc: "verified", joined: "2026-12-16", segment: "Professional", city: "Dubai" },
+  { id: "c_farooq", name: "Farooq Syed", avatar: "creators/farooq-syed", title: "Property consultant, Dubai", email: "", kyc: "verified", joined: "2026-12-16", segment: "Professional", city: "Dubai" },
+  { id: "c_firas", name: "Firas Al Msaddi", avatar: "creators/firas-al-msaddi", orgId: "fam", title: "CEO, fäm Properties", email: "", kyc: "verified", joined: "2026-12-16", segment: "Professional", city: "Dubai" },
+  { id: "c_dao", name: "DAO Proptech", avatar: "creators/dao-proptech", title: "Real estate tokenization, Pakistan", email: "", kyc: "verified", joined: "2026-12-16", segment: "Professional", city: "Islamabad" },
+  { id: "c_dgs", name: "DGS Real Estate Dubai", avatar: "creators/dgs-real-estate", title: "Real estate brokerage, Dubai", email: "", kyc: "verified", joined: "2026-12-16", segment: "Professional", city: "Dubai" },
+  { id: "c_learn", name: "Amlak Learn", avatar: undefined, orgId: "amlak", title: "Guides for buyers, sellers and investors", email: "", kyc: "verified", joined: "2026-12-16", segment: "Professional", city: "Dubai" },
+];
+PEOPLE.push(...CREATORS);
+
 export const personById = (id?: string) => PEOPLE.find((p) => p.id === id);

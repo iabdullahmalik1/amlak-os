@@ -11,11 +11,13 @@ import { back, go } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { AppIcon } from "@/brand/metal";
+import { money } from "@/lib/i18n";
+import { listingPrice, monthlyFinance } from "@/lib/price";
 import { TourEngine, type Mode } from "./engine";
 import type { Light } from "./assets";
 import { arKind, enterPhoneVR, enterVR, quickLook, vrSupported, webxrAR, type Action, type Offer } from "./xr";
 
-const aed = (n: number) => `AED ${Math.round(n).toLocaleString("en-US")}`;
+const aed = (n: number) => money(n, "en", { compact: n >= 100000 });
 const HINT = "amlak-tour.hint";
 
 export function Tour({ param, query }: { param?: string; query?: URLSearchParams }) {
@@ -42,10 +44,14 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
   const [phoneVR, setPhoneVR] = React.useState<null | (() => void)>(null);
   const [ar, setAr] = React.useState<null | (() => void)>(null);
   const [actions, setActions] = React.useState(false);
+  const [note, setNote] = React.useState(false);
 
   const sale = listings.find((l) => l.purpose === "sale");
   const rent = listings.find((l) => l.purpose === "rent");
-  const offer: Offer = { buy: !!sale, rent: !!rent, invest: !!token, price: sale ? aed(sale.price) : rent ? `${aed(rent.price)} a year` : "", title: p?.building ?? "" };
+  const lead = sale ?? rent;
+  const price = lead && p ? listingPrice(lead, p) : null;
+  const priceLabel = !price ? "" : lead?.purpose === "rent" ? "Annual rent" : price.label === "From" ? "Starting price" : "Asking price";
+  const offer: Offer = { buy: !!sale, rent: !!rent, invest: !!token, price: price ? `${priceLabel} ${price.value}${price.suffix ?? ""}` : "", title: p?.building ?? "" };
 
   React.useEffect(() => {
     if (!p || !hostRef.current) return;
@@ -115,7 +121,14 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
       </div>
       {rooms.map((r) => (
         <div key={r.id} ref={(el) => { if (el) labels.set(r.id, el); else labels.delete(r.id); }} className="pointer-events-none absolute start-0 top-0 opacity-0 transition-opacity duration-200">
-          <button type="button" onClick={() => e?.goRoom(r.id)} className="pointer-events-auto whitespace-nowrap rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-semibold backdrop-blur ring-1 ring-white/20 hover:bg-black/75">{r.name}<span className="ms-1.5 font-normal text-white/60">{r.w.toFixed(1)} × {r.d.toFixed(1)} m</span></button>
+          <button type="button" onClick={() => e?.goRoom(r.id)} aria-label={`Walk to the ${r.name.toLowerCase()}`} className="group pointer-events-auto flex flex-col items-center">
+            <span className="flex items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#071811]/80 py-1.5 pe-3 ps-1.5 shadow-[0_10px_24px_-10px_rgb(0_0_0/0.7)] ring-1 ring-white/15 backdrop-blur-xl transition-colors group-hover:bg-[#0c2a1c]/90">
+              <span className="grid size-6 place-items-center rounded-[8px] bg-white/10 text-[#dfc42b]"><Icon name={ROOM_ICON[r.kind] ?? "square"} className="size-3.5" /></span>
+              <span className="text-start leading-tight"><span className="block text-[12.5px] font-semibold">{r.name}</span><span className="block text-[11px] tabular text-white/55">{r.w.toFixed(1)} m × {r.d.toFixed(1)} m</span></span>
+            </span>
+            <span className="h-3 w-px bg-white/60" />
+            <span className="size-2 rounded-full bg-[#dfc42b] ring-2 ring-white/80" />
+          </button>
         </div>
       ))}
 
@@ -147,7 +160,12 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
       <AnimatePresence>
         {plan && e && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="absolute start-3 top-[132px] w-[168px] rounded-[18px] bg-black/50 p-2.5 ring-1 ring-white/15 backdrop-blur-xl sm:start-5 sm:top-24 sm:w-[220px]">
-            <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-white/60"><span>Floor plan</span><span className="tabular normal-case tracking-normal">{Math.round(e.plan.areaSqm)} m²</span></div>
+            <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-white/60">
+              <span className="flex items-center gap-1">Floor plan
+                <button type="button" onClick={() => setNote(!note)} aria-expanded={note} aria-label="About this floor plan" className="grid size-5 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"><Icon name="info" className="size-3.5" /></button>
+              </span>
+              <span className="tabular normal-case tracking-normal">{Math.round(e.plan.areaSqm)} m²</span>
+            </div>
             <svg viewBox={`-0.4 -2.3 ${W + 0.8} ${D + 2.7}`} className="w-full">
               {e.plan.rooms.map((r) => (
                 <g key={r.id} onClick={() => e.goRoom(r.id)} className="cursor-pointer">
@@ -160,7 +178,14 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
                 <circle r={0.32} fill="#dfc42b" stroke="#fff" strokeWidth={0.1} />
               </g>
             </svg>
-            <div className="mt-1 text-[10.5px] leading-snug text-white/55">Drawn from the listing. Check the official floor plan before you decide.</div>
+            <AnimatePresence>
+              {note && (
+                <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="absolute start-0 top-[calc(100%+8px)] w-full rounded-[14px] bg-[#f5f7f3] p-3 text-[12px] leading-snug text-[#24302a] shadow-[0_16px_36px_-12px_rgb(0_0_0/0.6)]">
+                  <span className="mb-0.5 block text-[12.5px] font-semibold text-[#062d1b]">An indicative layout</span>
+                  Laid out from the listing's bedrooms, bathrooms and area. The developer's floor plan in the documents is the reference. The view from the windows is a photograph of Dubai and shows the city, not this home's own outlook.
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>
@@ -176,8 +201,20 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
         )}
         <div className="flex items-center gap-2.5 rounded-[22px] bg-[#071811]/85 p-2.5 ring-1 ring-white/12 backdrop-blur-xl">
           <div className="min-w-0 flex-1 ps-1.5">
-            <div className="truncate text-[17px] font-bold tabular tracking-[-0.01em]">{offer.price || (token ? "Shares from AED 500" : "")}</div>
-            <div className="truncate text-[12px] text-white/60">{[sale && "For sale", rent && "For rent", token && "Property Share"].filter(Boolean).join(" · ")}</div>
+            {price ? (
+              <>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#dfc42b]/90">{priceLabel}</div>
+                <div className="flex items-baseline gap-1 truncate"><span className="text-[19px] font-bold tabular tracking-[-0.015em]">{price.value}</span>{price.suffix && <span className="text-[13px] font-medium text-white/60">{price.suffix}</span>}</div>
+              </>
+            ) : token ? (
+              <>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#dfc42b]/90">Property Share</div>
+                <div className="text-[19px] font-bold tabular tracking-[-0.015em]">From AED 500</div>
+              </>
+            ) : null}
+            <div className="mt-0.5 hidden truncate text-[12px] text-white/60 sm:block">
+              {sale ? `Home finance from ${money(monthlyFinance(sale.price))}/mo` : rent ? "Pay by cheque or in monthly instalments" : ""}{token ? `${sale || rent ? " · " : ""}Property Share from AED 500` : ""}
+            </div>
           </div>
           <button type="button" onClick={() => act("viewing")} className="hidden h-11 items-center gap-2 rounded-[14px] bg-white/10 px-4 text-[14px] font-semibold ring-1 ring-white/15 hover:bg-white/15 sm:inline-flex"><Icon name="calendar" className="size-4" />Viewing</button>
           <button type="button" onClick={() => setActions(true)} className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-[#dfc42b] px-5 text-[15px] font-semibold text-[#1d1700] shadow-[0_10px_30px_-10px_rgb(223_196_43/0.8)]">Buy, rent or invest<Icon name="chevron-up" className="size-4" /></button>
@@ -221,7 +258,7 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
               <div className="text-[20px] font-bold tracking-[-0.02em]">What would you like to do?</div>
               <div className="mt-1 text-[14px] text-[#4e5852]">{p.building}, {p.beds ? `${p.beds} bed` : "studio"}</div>
               <div className="mt-4 space-y-2">
-                {([["buy", "house", "Buy this home", sale ? aed(sale.price) : "Not for sale. See homes for sale nearby", !!sale], ["rent", "key-round", "Rent this home", rent ? `${aed(rent.price)} a year` : "Not for rent. See homes to rent nearby", !!rent], ["invest", "pie-chart", "Invest with Property Share", token ? `Shares from AED 500 · ${token.netYield}% net yield` : "No shares on offer in this home", !!token], ["viewing", "calendar", "Book a viewing", "In person or by video", true]] as const).map(([k, ic, t, s, on]) => (
+                {([["buy", "house", "Buy this home", sale ? `${p.status === "Off-plan" ? "Starting price" : "Asking price"} ${aed(sale.price)} · finance from ${money(monthlyFinance(sale.price))}/mo` : "Not for sale. See homes for sale nearby", !!sale], ["rent", "key-round", "Rent this home", rent ? `Annual rent ${money(rent.price)}` : "Not for rent. See homes to rent nearby", !!rent], ["invest", "pie-chart", "Invest with Property Share", token ? `Shares from AED 500 · ${token.netYield}% net yield` : "No shares on offer in this home", !!token], ["viewing", "calendar", "Book a viewing", "In person or by video", true]] as const).map(([k, ic, t, s, on]) => (
                   <button key={k} type="button" onClick={() => { setActions(false); if (k === "invest" && !token) return; act(k); }} disabled={k === "invest" && !token} className={cn("flex w-full items-center gap-3 rounded-[16px] bg-white p-3.5 text-start shadow-sm ring-1 ring-black/5 transition-transform active:scale-[0.99] disabled:opacity-55", !on && k !== "invest" && "bg-white/70")}>
                     <span className={cn("grid size-10 place-items-center rounded-[12px]", k === "invest" ? "bg-[#fcf7da] text-[#6e5c06]" : "bg-[#e2f0e8] text-[#0c653a]")}><Icon name={ic} className="size-5" /></span>
                     <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{t}</span><span className="block truncate text-[13px] text-[#4e5852]">{s}</span></span>
@@ -270,5 +307,7 @@ function Rail({ icon, label, on, onClick }: { icon: string; label: string; on?: 
     </button>
   );
 }
+
+const ROOM_ICON: Record<string, string> = { living: "sofa", kitchen: "flame", entry: "door-closed", bedroom: "bed-double", master: "bed-double", bath: "bath", ensuite: "bath", balcony: "sun", store: "boxes", corridor: "route" };
 
 export default Tour;

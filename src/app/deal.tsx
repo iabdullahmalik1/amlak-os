@@ -1,4 +1,5 @@
 import * as React from "react";
+import { callPerson, messagePerson } from "@/chat/contact";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
@@ -88,8 +89,8 @@ export function DealRoom({ param }: { param?: string }) {
                   <div key={m.id} className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 last:border-0">
                     {person ? <Avatar person={person} size={40} /> : <OrgLogo org={org} size={40} />}
                     <span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-semibold">{person?.name ?? org?.name}</span><span className="block truncate text-[13px] text-muted">{m.role}{person && org ? ` · ${org.short ?? org.name}` : ""}</span></span>
-                    <button type="button" aria-label={t("Message", "رسالة")} onClick={() => toast(t("Chat opened", "تم فتح المحادثة"))} className="grid size-9 place-items-center rounded-full bg-surface-3 text-brand-ink"><Icon name="message-circle" className="size-[18px]" /></button>
-                    <button type="button" aria-label={t("Call", "اتصال")} onClick={() => toast(t("Calling", "جارٍ الاتصال"))} className="grid size-9 place-items-center rounded-full bg-surface-3 text-brand-ink"><Icon name="phone" className="size-[18px]" /></button>
+                    <button type="button" aria-label={t("Message", "رسالة")} onClick={() => messagePerson(me.id, person?.id, `Hi${person ? ` ${person.name.split(" ")[0]}` : ""}, a question about ${c.title}.`, { title: person ? undefined : org?.name })} className="grid size-9 place-items-center rounded-full bg-surface-3 text-brand-ink"><Icon name="message-circle" className="size-[18px]" /></button>
+                    <button type="button" aria-label={t("Call", "اتصال")} onClick={() => callPerson(me.id, person?.id)} className="grid size-9 place-items-center rounded-full bg-surface-3 text-brand-ink"><Icon name="phone" className="size-[18px]" /></button>
                   </div>
                 );
               })}

@@ -7,13 +7,18 @@
 export type ClipKey =
   | "hero" | "skyline" | "jbr" | "sunset" | "shore" | "creek" | "villa"
   | "p-marina" | "p-sunset" | "p-downtown" | "p-palm" | "p-interior" | "p-keys" | "p-yachts" | "p-sunrise" | "p-couple"
-  | "p-apartment" | "p-oceanroom" | "p-jvc" | "p-burj" | "p-marina-day" | "p-waterfront" | "p-drive" | "p-viewing" | "p-handover" | "p-family" | "p-living";
+  | "p-apartment" | "p-oceanroom" | "p-jvc" | "p-burj" | "p-marina-day" | "p-waterfront" | "p-drive" | "p-viewing" | "p-handover" | "p-family" | "p-living"
+  | "c-axcapital" | "c-farooq" | "c-fam" | "c-dao" | "c-transfer" | "c-dgs";
 
-export interface Clip { id: number; src: string; poster: string; by: string; title: string; portrait?: boolean }
+export interface Clip { id: number; src: string; poster: string; by: string; title: string; portrait?: boolean; /** A creator's own reel with its original sound, hosted with the app (not Pexels). */ creator?: boolean }
 
 const F = (id: number, file: string) => `https://videos.pexels.com/video-files/${id}/${file}`;
 const I = (id: number, name: string, w = 1280) => `https://images.pexels.com/videos/${id}/${name}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 
+/* Creators' reels, shared by the team for the demo with their original sound. Transcoded to H.264 and AAC with fast start
+   (public/media/reels). Credits: AX CAPITAL Real Estate, Farooq Syed, Firas Al Msaddi (fäm Properties), DAO Proptech,
+   DGS Real Estate Dubai; the transfer explainer's original creator is still to be confirmed. */
+const R = (file: string) => `${import.meta.env.BASE_URL}media/reels/${file}`;
 export const CLIPS: Record<ClipKey, Clip> = {
   hero: { id: 30481176, src: F(30481176, "13061085_1920_1080_30fps.mp4"), poster: I(30481176, "pexels-photo-30481176"), by: "Nelemson G", title: "Aerial view of Dubai Marina" },
   skyline: { id: 35046256, src: F(35046256, "14845836_1920_1080_30fps.mp4"), poster: I(35046256, "downtown-dubai-dubai-dubai-skyline-dubai-tourism-35046256"), by: "Jude Ferns", title: "Dubai skyline with the Museum of the Future" },
@@ -43,6 +48,13 @@ export const CLIPS: Record<ClipKey, Clip> = {
   "p-family": { id: 7646363, src: F(7646363, "7646363-uhd_1440_2560_25fps.mp4"), poster: I(7646363, "adult-business-buying-a-house-child-7646363", 720), by: "Alena Darmel", title: "A family viewing a new home", portrait: true },
   "p-living": { id: 37674127, src: F(37674127, "15971334_1080_1920_60fps.mp4"), poster: I(37674127, "apartment-luxury-apartment-37674127", 720), by: "Sajjad Hossen", title: "Living room and lighting", portrait: true },
   villa: { id: 36473810, src: F(36473810, "15466371_2560_1440_30fps.mp4"), poster: I(36473810, "bali-style-villa-dream-villa-holiday-villa-luxury-home-villa-36473810"), by: "Astrella Visuals", title: "Villa with a pool" },
+  // Creators' reels (see the note above).
+  "c-axcapital": { id: 0, src: R("axcapital-career.mp4"), poster: R("axcapital-career.webp"), by: "AX CAPITAL Real Estate", title: "A high-income career shift", portrait: true, creator: true },
+  "c-farooq": { id: 0, src: R("farooq-villa.mp4"), poster: R("farooq-villa.webp"), by: "Farooq Syed", title: "A glimpse of a Dubai villa", portrait: true, creator: true },
+  "c-fam": { id: 0, src: R("fam-villa101.mp4"), poster: R("fam-villa101.webp"), by: "Firas Al Msaddi", title: "Villa 101, Nordic by fäm", portrait: true, creator: true },
+  "c-dao": { id: 0, src: R("dao-serene-heights.mp4"), poster: R("dao-serene-heights.webp"), by: "DAO Proptech", title: "Serene Heights, Nathiagali", portrait: true, creator: true },
+  "c-transfer": { id: 0, src: R("transfer-explained.mp4"), poster: R("transfer-explained.webp"), by: "Original creator to be credited", title: "Your first transfer in Dubai", portrait: true, creator: true },
+  "c-dgs": { id: 0, src: R("dgs-branded.mp4"), poster: R("dgs-branded.webp"), by: "DGS Real Estate Dubai", title: "A branded community in Dubai", portrait: true, creator: true },
 };
 
 export const clip = (k: ClipKey) => CLIPS[k];

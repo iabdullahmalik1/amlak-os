@@ -120,12 +120,11 @@ export async function startCall(personId: string, chatId: string | undefined, vi
   const local = await getMedia(video);
   if (useCall.getState().status !== "outgoing") { local?.getTracks().forEach((t) => t.stop()); return; }
   setC({ local });
-  // No answer: Amlak Care hands over to its voice assistant, anyone else can take a voice message.
+  // No answer from a live device: the person's Amlak assistant picks up for them, so a call always reaches someone.
   timers.push(setTimeout(() => {
     if (useCall.getState().status !== "outgoing") return;
-    if (personId === CARE_ID) { stopRing?.(); stopRing = null; startVoiceAgent(); }
-    else { stopRing?.(); stopRing = null; sound("hangup"); setC({ status: "unavailable", reason: "No answer" }); }
-  }, personId === CARE_ID ? 6000 : 14000));
+    stopRing?.(); stopRing = null; startVoiceAgent(personId);
+  }, personId === CARE_ID ? 5000 : 7000));
   try { await dial(personId, chatId, video); } catch { /* signalling unreachable: the no-answer path above still runs */ }
 }
 
@@ -323,11 +322,15 @@ export async function hear(text: string) {
   speak(reply, listen);
 }
 
-function startVoiceAgent() {
-  const me = useOS.getState().people.find((p) => p.id === currentPersonId());
+function startVoiceAgent(personId: string = CARE_ID) {
+  const st = useOS.getState();
+  const me = st.people.find((p) => p.id === currentPersonId());
+  const them = st.people.find((p) => p.id === personId);
   const first = me?.name.split(" ")[0] ?? "there";
   voiceOn = true;
-  const hello = `Hello ${first}, this is Amlak Care. Our team is helping other customers, so I'm Amlak's assistant. You can ask me about your account, payments, rent or investments. How can I help?`;
+  const hello = personId === CARE_ID || !them
+    ? `Hello ${first}, this is Amlak Care. Our team is helping other customers, so I'm Amlak's assistant. You can ask me about your account, payments, rent or investments. How can I help?`
+    : `Hello ${first}, you've reached ${them.name}. ${them.name.split(" ")[0]} is with a client right now, so I'm answering on Amlak for them. I can book a viewing, answer questions about the home or arrange a call back. How can I help?`;
   setC({ status: "active", ai: true, startedAt: Date.now(), transcript: [{ who: "them", text: hello }] });
   sound("connect");
   setTimeout(() => speak(hello, listen), 350);

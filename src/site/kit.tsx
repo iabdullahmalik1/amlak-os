@@ -27,49 +27,29 @@ export function SplitText({ text, className, delay = 0, as: As = "h2", stagger =
   );
 }
 
-/** A button that leans toward the pointer and springs back. */
-export function Magnetic({ children, className, href, onClick, strength = 0.35, tone = "gold" }: { children: React.ReactNode; className?: string; href?: string; onClick?: () => void; strength?: number; tone?: "gold" | "glass" | "green" }) {
+/** A call to action with Apple's hover behaviour: a soft light follows the pointer across the surface (the visionOS hover
+    effect), the button lifts a little on hover and settles under the finger on press, on a spring. The native pointer
+    stays, as on apple.com. */
+export function Magnetic({ children, className, href, onClick, tone = "gold" }: { children: React.ReactNode; className?: string; href?: string; onClick?: () => void; strength?: number; tone?: "gold" | "glass" | "green" }) {
   const ref = React.useRef<HTMLAnchorElement>(null);
-  const x = useSpring(useMotionValue(0), { stiffness: 260, damping: 18 });
-  const y = useSpring(useMotionValue(0), { stiffness: 260, damping: 18 });
   const move = (e: React.PointerEvent) => {
-    const r = ref.current!.getBoundingClientRect();
-    x.set((e.clientX - r.left - r.width / 2) * strength);
-    y.set((e.clientY - r.top - r.height / 2) * strength);
+    const el = ref.current; if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`); el.style.setProperty("--my", `${e.clientY - r.top}px`);
   };
-  const cls = tone === "gold" ? "bg-[linear-gradient(180deg,#f0d84f,#d4b81f)] text-[#1d1700] shadow-[0_18px_40px_-16px_rgb(223_196_43/0.8)]" : tone === "green" ? "bg-[#0C653A] text-white shadow-[0_18px_40px_-16px_rgb(12_101_58/0.9)]" : "border border-white/15 bg-white/[0.06] text-white backdrop-blur-xl";
+  const cls = tone === "gold" ? "bg-[linear-gradient(180deg,#f2dc58,#d6ba20)] text-[#1d1700] shadow-[0_1px_0_rgb(255_255_255/0.5)_inset,0_18px_40px_-16px_rgb(223_196_43/0.8)]" : tone === "green" ? "bg-[#0C653A] text-white shadow-[0_18px_40px_-16px_rgb(12_101_58/0.9)]" : "bg-white/[0.08] text-white ring-1 ring-inset ring-white/15 backdrop-blur-xl";
   return (
-    <motion.a ref={ref} href={href} onClick={onClick} onPointerMove={move} onPointerLeave={() => { x.set(0); y.set(0); }} style={{ x, y }} data-cursor="hover"
-      className={cn("relative inline-flex h-14 items-center justify-center gap-2 rounded-full px-7 text-[16px] font-semibold", cls, className)}>
-      <motion.span style={{ x: useSpring(x, { stiffness: 300, damping: 20 }) }} className="inline-flex items-center gap-2">{children}</motion.span>
+    <motion.a ref={ref} href={href} onClick={onClick} onPointerMove={move}
+      whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }} transition={{ type: "spring", stiffness: 420, damping: 26, mass: 0.6 }}
+      className={cn("apple-hover group relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden rounded-full px-7 text-[16px] font-semibold tracking-[-0.01em] [-webkit-tap-highlight-color:transparent]", cls, className)}>
+      <span aria-hidden className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: "radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.38), transparent 70%)" }} />
+      <span className="relative inline-flex items-center gap-2">{children}</span>
     </motion.a>
   );
 }
 
-/** A dot that follows the pointer exactly and a ring that trails it, growing over anything clickable. */
-export function Cursor() {
-  const x = useMotionValue(-100), y = useMotionValue(-100);
-  const rx = useSpring(x, { stiffness: 380, damping: 32, mass: 0.6 }), ry = useSpring(y, { stiffness: 380, damping: 32, mass: 0.6 });
-  const [hover, setHover] = React.useState(false);
-  const [down, setDown] = React.useState(false);
-  const [fine, setFine] = React.useState(false);
-  React.useEffect(() => {
-    const mq = matchMedia("(pointer: fine)");
-    setFine(mq.matches);
-    const mv = (e: PointerEvent) => { x.set(e.clientX); y.set(e.clientY); setHover(!!(e.target as HTMLElement)?.closest("a, button, [data-cursor]")); };
-    const dn = () => setDown(true), up = () => setDown(false);
-    addEventListener("pointermove", mv); addEventListener("pointerdown", dn); addEventListener("pointerup", up);
-    return () => { removeEventListener("pointermove", mv); removeEventListener("pointerdown", dn); removeEventListener("pointerup", up); };
-  }, [x, y]);
-  if (!fine) return null;
-  return (
-    <>
-      <motion.div aria-hidden className="pointer-events-none fixed left-0 top-0 z-[200] size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#DFC42B] mix-blend-difference" style={{ x, y }} />
-      <motion.div aria-hidden className="pointer-events-none fixed left-0 top-0 z-[199] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50 mix-blend-difference" style={{ x: rx, y: ry }}
-        animate={{ width: hover ? 64 : 36, height: hover ? 64 : 36, opacity: hover ? 1 : 0.6, scale: down ? 0.8 : 1 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} />
-    </>
-  );
-}
+/** Kept so older imports still compile. The site now uses the native pointer, as Apple's own sites do. */
+export function Cursor() { return null; }
 
 /** Section label. Kept for older imports; new sections use Kicker from ./scenes. */
 export function Eyebrow({ children, light }: { n?: string; children: React.ReactNode; light?: boolean }) {

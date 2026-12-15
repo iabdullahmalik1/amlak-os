@@ -11,13 +11,20 @@ export type Mats = ReturnType<typeof makeMaterials>;
 export function makeMaterials() {
   const std = (color: string, roughness = 0.8, metalness = 0, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
   return {
-    wall: std("#eeebe5", 0.94, 0, { emissive: new THREE.Color("#efe9df"), emissiveIntensity: 0.05 }),
-    accent: std("#d7cfc1", 0.95),
+    // Warm limewash plaster rather than flat white; the slight bump comes from a generated plaster map.
+    wall: std("#e9e1d3", 0.92, 0, { emissive: new THREE.Color("#efe4d2"), emissiveIntensity: 0.04 }),
+    accent: std("#cdbfa9", 0.95),
+    travertine: std("#d9cbb4", 0.55),
+    sheer: new THREE.MeshStandardMaterial({ color: "#f4efe5", roughness: 1, transparent: true, opacity: 0.82, side: THREE.DoubleSide, emissive: new THREE.Color("#fff3df"), emissiveIntensity: 0.08 }),
+    drape: std("#8f7f6a", 1, 0, { side: THREE.DoubleSide }),
+    brass: std("#b8934a", 0.32, 1),
+    cove: new THREE.MeshStandardMaterial({ color: "#fff6e6", emissive: new THREE.Color("#ffdcaa"), emissiveIntensity: 1.2, roughness: 1 }),
+    shade: new THREE.MeshStandardMaterial({ color: "#f7efe0", emissive: new THREE.Color("#ffd9a3"), emissiveIntensity: 0.7, roughness: 1, side: THREE.DoubleSide }),
     // A little emission stands in for light bounced off the floor, which real-time lighting does not compute.
-    ceiling: std("#f7f6f3", 1, 0, { emissive: new THREE.Color("#f4efe6"), emissiveIntensity: 0.16 }),
+    ceiling: std("#f3efe7", 1, 0, { emissive: new THREE.Color("#f4ecdf"), emissiveIntensity: 0.24 }),
     wood: std("#b58a5d", 0.55),
     stone: std("#ebe8e3", 0.22),
-    glass: new THREE.MeshPhysicalMaterial({ color: "#d9ecea", roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false }),
+    glass: new THREE.MeshPhysicalMaterial({ color: "#d9ecea", roughness: 0.03, metalness: 0, transparent: true, opacity: 0.1, envMapIntensity: 1.2, side: THREE.DoubleSide, depthWrite: false }),
     frame: std("#2b2926", 0.35, 0.75),
     oak: std("#c69c70", 0.5),
     walnut: std("#5a3a25", 0.45),
@@ -32,7 +39,8 @@ export function makeMaterials() {
     mirror: std("#ffffff", 0.02, 1),
     black: std("#0c0d0e", 0.18, 0.3),
     ceramic: std("#ffffff", 0.12),
-    rug: std("#cbbfa8", 1),
+    rug: std("#ffffff", 1),
+    rugB: std("#ffffff", 1),
     water: std("#6fb7c7", 0.05, 0, { transparent: true, opacity: 0.85 }),
     leaf: std("#3f6b3a", 0.7),
     light: new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: new THREE.Color("#fff1d6"), emissiveIntensity: 0.6, roughness: 1 }),
@@ -49,6 +57,52 @@ export async function texture(mats: Mats) {
   Object.assign(mats.stone, { map: sd, normalMap: sn, roughnessMap: sa, color: new THREE.Color("#ffffff"), roughness: 0.6 });
   mats.wood.normalScale.set(0.6, 0.6);
   mats.wood.needsUpdate = true; mats.stone.needsUpdate = true;
+  const plaster = canvasTex(512, (g, n) => {
+    g.fillStyle = "#808080"; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 2600; i++) { const v = 110 + Math.random() * 40; g.fillStyle = `rgba(${v},${v},${v},0.16)`; g.beginPath(); g.ellipse(Math.random() * n, Math.random() * n, 6 + Math.random() * 30, 3 + Math.random() * 14, Math.random() * 3, 0, Math.PI * 2); g.fill(); }
+  }, false, 3);
+  Object.assign(mats.wall, { roughnessMap: plaster, bumpMap: plaster, bumpScale: 0.35 }); mats.wall.needsUpdate = true;
+  mats.rug.map = rugTexture("#d9ccb4", "#b9a684", "#8d7a5c"); mats.rug.needsUpdate = true;
+  mats.rugB.map = rugTexture("#c9c3b6", "#7f8a7d", "#4f5d52"); mats.rugB.needsUpdate = true;
+}
+
+function canvasTex(n: number, draw: (g: CanvasRenderingContext2D, n: number) => void, color = true, repeat = 1) {
+  const c = document.createElement("canvas"); c.width = c.height = n;
+  draw(c.getContext("2d")!, n);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = 8;
+  return t;
+}
+/** A hand-knotted style rug: a field with soft mottling, a border and a fine inner line. */
+function rugTexture(field: string, border: string, line: string) {
+  return canvasTex(1024, (g, n) => {
+    g.fillStyle = field; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "0,0,0"},0.035)`; g.fillRect(Math.random() * n, Math.random() * n, 2 + Math.random() * 6, 1); }
+    g.strokeStyle = border; g.lineWidth = n * 0.05; g.strokeRect(n * 0.06, n * 0.06, n * 0.88, n * 0.88);
+    g.strokeStyle = line; g.lineWidth = n * 0.006; g.strokeRect(n * 0.115, n * 0.115, n * 0.77, n * 0.77);
+    g.globalAlpha = 0.25; g.strokeStyle = line; g.lineWidth = n * 0.004;
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(n / 2, n / 2, n * (0.06 + i * 0.045), 0, Math.PI * 2); g.stroke(); }
+    g.globalAlpha = 1;
+  });
+}
+/** Abstract canvases for the walls, in the warm sand, olive and gold of the scheme. */
+const ART: [string, string, string][] = [["#e6dccb", "#b48a4f", "#3f5547"], ["#d9d3c7", "#2f4a3f", "#c9a227"], ["#efe7da", "#8f6a46", "#c2b39b"]];
+const artCache: THREE.Texture[] = [];
+function artTexture(i: number) {
+  if (artCache[i]) return artCache[i];
+  const [bg, a, b] = ART[i % ART.length];
+  const t = canvasTex(512, (g, n) => {
+    g.fillStyle = bg; g.fillRect(0, 0, n, n);
+    for (let k = 0; k < 1800; k++) { g.fillStyle = "rgba(0,0,0,0.025)"; g.fillRect(Math.random() * n, Math.random() * n, 1, 1 + Math.random() * 3); }
+    g.fillStyle = a; g.beginPath(); g.arc(n * (0.38 + 0.1 * i), n * 0.56, n * 0.27, 0, Math.PI * 2); g.fill();
+    g.fillStyle = b; g.globalAlpha = 0.9; g.fillRect(n * 0.16, n * (0.18 + 0.05 * i), n * 0.5, n * 0.07);
+    g.globalAlpha = 0.6; g.beginPath(); g.moveTo(0, n * 0.82); g.bezierCurveTo(n * 0.3, n * 0.7, n * 0.6, n * 0.95, n, n * 0.78); g.lineTo(n, n); g.lineTo(0, n); g.closePath(); g.fill();
+    g.globalAlpha = 1;
+  });
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  artCache[i] = t;
+  return t;
 }
 
 const shadows = (o: THREE.Object3D, cast = true) => { o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; } }); return o; };
@@ -88,12 +142,22 @@ export function buildShell(plan: Plan, mats: Mats): Shell {
     const c = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), mats.ceiling);
     c.rotation.x = Math.PI / 2;
     c.position.set(r.x + r.w / 2, H, r.z + r.d / 2);
+    c.castShadow = true; // the slab above shades the floor, so sunlight only comes in through the glass
     ceilings.add(c);
+    // A plaster bulkhead round the room with a warm LED line in its shadow gap, as in most new Dubai apartments.
+    if (r.kind !== "corridor" && r.kind !== "store" && r.w > 2.2 && r.d > 2.2) {
+      const bw = 0.32, bh = 0.14;
+      const sides: [number, number, number, number][] = [[r.x + r.w / 2, r.z + bw / 2, r.w, bw], [r.x + r.w / 2, r.z + r.d - bw / 2, r.w, bw], [r.x + bw / 2, r.z + r.d / 2, bw, r.d - 2 * bw], [r.x + r.w - bw / 2, r.z + r.d / 2, bw, r.d - 2 * bw]];
+      for (const [x, z, w, d] of sides) { const b = B(w, bh, d, mats.ceiling, x, H - bh / 2, z); b.castShadow = false; ceilings.add(b); }
+      const strips: [number, number, number, number][] = [[r.x + r.w / 2, r.z + bw + 0.012, r.w - 2 * bw, 0.012], [r.x + r.w / 2, r.z + r.d - bw - 0.012, r.w - 2 * bw, 0.012], [r.x + bw + 0.012, r.z + r.d / 2, 0.012, r.d - 2 * bw], [r.x + r.w - bw - 0.012, r.z + r.d / 2, 0.012, r.d - 2 * bw]];
+      for (const [x, z, w, d] of strips) { const l = B(w, 0.02, d, mats.cove, x, H - bh - 0.012, z); l.castShadow = false; l.receiveShadow = false; ceilings.add(l); }
+    }
     // Downlights on a grid, and one warm light per room for the evening.
     const nx = Math.max(1, Math.round(r.w / 1.9)), nz = Math.max(1, Math.round(r.d / 1.9));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const dl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 16), mats.light);
       dl.position.set(r.x + (i + 0.5) * r.w / nx, H - 0.006, r.z + (j + 0.5) * r.d / nz);
+      dl.castShadow = false;
       ceilings.add(dl);
     }
     const pl = new THREE.PointLight("#ffd2a1", 0, Math.max(r.w, r.d) * 1.6, 2);
@@ -227,6 +291,7 @@ export async function furnish(plan: Plan, shell: Shell, mats: Mats, onProgress: 
     else if (r.kind === "bath" || r.kind === "ensuite") bath(r, f, mats, r.kind === "ensuite");
     else if (r.kind === "store") store(r, f, mats);
     else if (r.kind === "balcony") terrace(r, f, mats, places);
+    if (r.z === 0 && r.kind !== "balcony") curtains(r, H, f, mats);
   }
   // Order: what you see first from the living room loads first.
   const order: ModelKey[] = ["sofa", "coffeeTable", "console", "diningChair", "pendant", "lounge", "plantBig", "armchair", "sideTable", "shelves", "frame", "plantSmall", "vase"];
@@ -245,6 +310,42 @@ export async function furnish(plan: Plan, shell: Shell, mats: Mats, onProgress: 
   }), onProgress);
 }
 
+/** Sheer curtains gathered at each end of the glass, hung from a pocket in the bulkhead. */
+function curtains(r: Room, H: number, f: THREE.Group, m: Mats) {
+  const h = H - 0.17, w = Math.min(0.7, r.w * 0.16);
+  const geo = new THREE.PlaneGeometry(w, h, 28, 1);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin((pos.getX(i) / w + 0.5) * Math.PI * 9) * 0.035);
+  geo.computeVertexNormals();
+  for (const x of [r.x + 0.12 + w / 2, r.x + r.w - 0.12 - w / 2]) {
+    const c = new THREE.Mesh(geo, m.sheer); c.position.set(x, 0.015 + h / 2, 0.2); c.castShadow = false; c.receiveShadow = true; f.add(c);
+  }
+}
+
+/** A framed canvas hung flat on a wall; `rot` turns it to face into the room. */
+function art(i: number, w: number, h: number, x: number, y: number, z: number, rot: number, f: THREE.Group, m: Mats) {
+  const g = new THREE.Group();
+  g.add(B(w + 0.06, h + 0.06, 0.035, m.walnut, 0, 0, 0));
+  const canvas = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: artTexture(i), roughness: 0.9 }));
+  canvas.position.z = 0.019; g.add(canvas);
+  g.position.set(x, y, z); g.rotation.y = rot;
+  shadows(g); f.add(g);
+}
+
+/** A floor lamp with a linen shade that glows. */
+function floorLamp(x: number, z: number, f: THREE.Group, m: Mats) {
+  f.add(B(0.32, 0.025, 0.32, m.black, x, 0.0125, z, 0.01), B(0.025, 1.5, 0.025, m.brass, x, 0.76, z));
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.3, 32, 1, true), m.shade); shade.position.set(x, 1.58, z); f.add(shade);
+}
+
+/** A wall light: a brass arm and a small glowing shade. */
+function sconce(x: number, y: number, z: number, rot: number, f: THREE.Group, m: Mats) {
+  const g = new THREE.Group();
+  g.add(B(0.06, 0.12, 0.02, m.brass, 0, 0, 0), B(0.02, 0.02, 0.16, m.brass, 0, 0, 0.08));
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.16, 24, 1, true), m.shade); shade.position.set(0, 0.04, 0.17); g.add(shade);
+  g.position.set(x, y, z); g.rotation.y = rot; f.add(g);
+}
+
 function living(r: Room, plan: Plan, f: THREE.Group, m: Mats, places: Place[]) {
   const H = plan.height;
   const studio = r.name.startsWith("Living and sleeping");
@@ -258,9 +359,10 @@ function living(r: Room, plan: Plan, f: THREE.Group, m: Mats, places: Place[]) {
   const sx = Math.max(r.x + 1.2, xr - 3.25);
   places.push({ key: "sofa", x: sx, z: zc, rot: Math.PI / 2, fit: [2.3, 1.0] });
   places.push({ key: "coffeeTable", x: (sx + xr) / 2 - 0.1, z: zc, rot: 0, fit: [0.9, 0.9] });
-  f.add(B(2.9, 0.012, 2.1, m.rug, (sx + xr) / 2 - 0.2, 0.006, zc));
+  f.add(B(2.9, 0.012, 2.1, m.rug, (sx + xr) / 2 - 0.2, 0.007, zc));
   places.push({ key: "lounge", x: Math.min(xr - 1.1, sx + 1.4), z: 0.85, rot: Math.PI * 0.85, fit: [0.8, 0.85] });
   places.push({ key: "plantBig", x: xr - 0.45, z: 0.45, rot: 0, height: 1.35 });
+  floorLamp(sx - 0.15, zc - 1.5, f, m);
   if (studio) {
     // Sleeping zone on the left of a studio.
     bed(r.x + 1.1, r.d * 0.42, Math.PI / 2, 1.6, f, m);
@@ -277,6 +379,8 @@ function living(r: Room, plan: Plan, f: THREE.Group, m: Mats, places: Place[]) {
   for (const [ox, oz, rot] of seats) places.push({ key: "diningChair", x: dx + ox, z: dz + oz, rot, fit: [0.5, 0.58] });
   places.push({ key: "pendant", x: dx, z: dz, rot: 0, hang: 0, height: 0.95 });
   if (wide) places.push({ key: "shelves", x: r.x + 0.3, z: r.d * 0.12 + 0.5, rot: Math.PI / 2, fit: [1.2, 0.4] });
+  // A large canvas on the wall by the dining table.
+  art(0, 1.3, 0.95, r.x + 0.125, 1.6, wide ? Math.min(r.d - 0.9, r.d * 0.55 + 0.4) : r.d * 0.45, Math.PI / 2, f, m);
   places.push({ key: "vase", x: xr - 0.24, z: zc - 0.7, rot: 0, y: 0.55, height: 0.32 });
   void H;
 }
@@ -348,15 +452,20 @@ function bedroom(r: Room, f: THREE.Group, m: Mats, places: Place[], master: bool
   const head = r.z + r.d; // headboard on the back wall
   const bx = r.x + Math.max(width / 2 + 0.55, (r.w - 0.85) / 2);
   bed(bx, head - 1.12, Math.PI, width, f, m);
-  // Feature wall behind the bed.
-  f.add(B(Math.min(r.w - 1.3, width + 1.6), 2.4, 0.03, m.accent, bx, 1.2, head - 0.08));
+  // Feature wall behind the bed: fluted oak with a brass reveal, and a wall light on each side.
+  const fw = Math.min(r.w - 1.3, width + 1.6);
+  f.add(B(fw, 2.4, 0.03, m.accent, bx, 1.2, head - 0.08));
+  const nf = Math.floor(fw / 0.07);
+  for (let i = 0; i < nf; i++) { const fl = B(0.05, 2.4, 0.03, master ? m.walnut : m.oak, bx - fw / 2 + 0.035 + i * (fw / nf), 1.2, head - 0.105, 0.012); fl.castShadow = false; f.add(fl); }
+  f.add(B(fw, 0.012, 0.012, m.brass, bx, 2.405, head - 0.11));
+  for (const s of [-1, 1]) sconce(bx + s * (width / 2 + 0.38), 1.3, head - 0.12, Math.PI, f, m);
   for (const s of [-1, 1]) places.push({ key: "sideTable", x: bx + s * (width / 2 + 0.38), z: head - 0.3, rot: Math.PI, fit: [0.45, 0.42] });
   // Wardrobe on the right wall, clear of the door.
   const wl = Math.max(1.2, r.d - 2.0);
   f.add(B(0.6, 2.4, wl, m.oak, r.x + r.w - 0.33, 1.2, 0.35 + wl / 2, 0.01));
   for (let i = 1; i < 3; i++) f.add(B(0.02, 0.32, 0.02, m.gold, r.x + r.w - 0.64, 1.15, 0.35 + (wl * i) / 3));
-  places.push({ key: "frame", x: bx, z: head - 0.1, rot: Math.PI, y: 1.35, height: 0.55 });
-  f.add(B(width + 1.2, 0.012, 1.8, m.rug, bx, 0.006, head - 1.6));
+  places.push({ key: "frame", x: bx, z: head - 0.15, rot: Math.PI, y: 1.4, height: 0.55 });
+  f.add(B(width + 1.2, 0.012, 1.8, m.rugB, bx, 0.007, head - 1.6));
   if (master) places.push({ key: "armchair", x: r.x + 0.6, z: 0.85, rot: Math.PI * 0.8, fit: [0.75, 0.8] });
   places.push({ key: master ? "plantBig" : "plantSmall", x: r.x + 0.4, z: master ? r.d - 0.5 : 0.4, rot: 0, height: master ? 1.2 : 0.55 });
 }

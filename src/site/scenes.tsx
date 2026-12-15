@@ -8,6 +8,7 @@ import { Icon } from "@/ui/icon";
 import { cn } from "@/lib/utils";
 import { AmlakTile } from "@/brand/brand";
 import { StoreBadges } from "@/brand/metal";
+import { listingPrice, monthlyFinance } from "@/lib/price";
 import { photo } from "@/os/media";
 import { useOS } from "@/os/store";
 import { Video, clipPoster, clipUrl } from "@/ui/video";
@@ -20,11 +21,14 @@ const GOLD = "#DFC42B";
 
 /* ------------------------------------------------ Shared ------------------------------------------------ */
 
-/** Section label: a small pill with an icon. */
+/** Section eyebrow, in the manner of Apple's product pages: a small metal-gold tile with the icon, the label in
+    brushed gold, and a hairline that fades out. No pill, so it reads as part of the heading. */
 export function Kicker({ icon, children, light }: { icon: string; children: React.ReactNode; light?: boolean }) {
   return (
-    <span className={cn("inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-semibold", light ? "bg-[#0C653A]/10 text-[#0C653A]" : "bg-white/[0.07] text-white/85 ring-1 ring-white/10 backdrop-blur")}>
-      <Icon name={icon} className="size-4" style={{ color: light ? undefined : GOLD }} />{children}
+    <span className="inline-flex items-center gap-2.5">
+      <span className="metal-gold grid size-7 place-items-center rounded-[8px] text-[#2b2200] shadow-[0_6px_16px_-8px_rgb(223_196_43/0.8)]"><Icon name={icon} className="size-[15px]" strokeWidth={2.2} /></span>
+      <span className={cn("text-[13px] font-semibold uppercase tracking-[0.14em]", light ? "text-[#0C653A]" : "text-metal-gold")}>{children}</span>
+      <span aria-hidden className={cn("h-px w-10", light ? "bg-[linear-gradient(90deg,#0C653A66,transparent)]" : "bg-[linear-gradient(90deg,rgb(223_196_43/0.6),transparent)]")} />
     </span>
   );
 }
@@ -179,7 +183,7 @@ const STEPS: { key: string; icon: string; title: string; text: string; clip: Cli
   { key: "Search", icon: "search", title: "Search verified homes.", text: "Every listing carries a valid permit, and its title is checked with the Dubai Land Department before it goes live.", clip: "p-marina" },
   { key: "Follow", icon: "route", title: "Follow every step.", text: "One deal status for you, the agent, the bank and the registry, from the first viewing to the keys.", clip: "p-viewing" },
   { key: "Rent", icon: "key-round", title: "Rent and pay in the app.", text: "Sign the tenancy with UAE Pass, register it with Ejari and pay rent monthly from your wallet.", clip: "p-living" },
-  { key: "Buy", icon: "house", title: "Buy with one account.", text: "Your identity and deposit are verified once. The offer and the transfer run in one place, and home finance follows later through partner banks.", clip: "p-handover" },
+  { key: "Buy", icon: "house", title: "Buy with one account.", text: "Your identity and deposit are verified once. The offer, home finance from partner banks and the transfer run in one place.", clip: "p-handover" },
   { key: "Own a share", icon: "chart-pie", title: "Own a share from AED 500.", text: "Buy shares in a ready, rented home. Your part of the rent arrives in your wallet every month.", clip: "p-burj" },
   { key: "Sell", icon: "repeat", title: "Sell when you choose.", text: "Sell now at the price a licensed liquidity provider quotes, or list your shares at your own price for other owners to buy.", clip: "p-waterfront" },
 ];
@@ -335,23 +339,27 @@ export function Homes() {
           </div>
         </div>
         <motion.div style={{ x }} className="mt-10 flex gap-5 ps-[max(20px,calc((100vw-1200px)/2+32px))] will-change-transform">
-          {rows.map(({ l, p: pr }, k) => <HomeTile key={l.id} k={k} title={pr!.building} area={pr!.community} beds={pr!.beds} size={pr!.area} price={l.price} img={pr!.images[0]} />)}
+          {rows.map(({ l, p: pr }, k) => <HomeTile key={l.id} k={k} title={pr!.building} area={pr!.community} beds={pr!.beds} size={pr!.area} price={l.price} offplan={pr!.status === "Off-plan"} img={pr!.images[0]} />)}
         </motion.div>
       </div>
     </section>
   );
 }
 
-function HomeTile({ k, title, area, beds, size, price, img }: { k: number; title: string; area: string; beds: number; size: number; price: number; img: string }) {
+function HomeTile({ k, title, area, beds, size, price, img, offplan }: { k: number; title: string; area: string; beds: number; size: number; price: number; img: string; offplan?: boolean }) {
+  const pp = listingPrice({ purpose: "sale", price }, { status: offplan ? "Off-plan" : "Ready" });
   return (
     <a href={`${BASE}app/#/discover`} className="group relative h-[min(460px,56vh)] w-[min(360px,78vw)] shrink-0 overflow-hidden rounded-[28px] bg-[#07140e] ring-1 ring-white/10">
       <img src={photo(img, 900)} alt="" loading={k < 3 ? "eager" : "lazy"} className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.25),transparent_30%,transparent_50%,rgb(2_13_10/0.92))]" />
       <span className="absolute start-4 top-4 inline-flex h-7 items-center gap-1.5 rounded-full bg-white/90 px-2.5 text-[12px] font-semibold text-[#0c653a]"><Icon name="badge-check" className="size-3.5" />Title checked</span>
       <div className="absolute inset-x-5 bottom-5">
-        <div className="text-[24px] font-bold tracking-[-0.02em] tabular">AED {price.toLocaleString("en-US")}</div>
-        <div className="mt-1 text-[15px] font-medium">{title}</div>
-        <div className="mt-0.5 flex items-center gap-3 text-[13px] text-white/65"><span>{area}</span><span>{beds ? `${beds} bed` : "Studio"}</span><span>{size.toLocaleString("en-US")} sq ft</span></div>
+        <div className="text-[24px] font-bold leading-tight tracking-[-0.025em]">{title}</div>
+        <div className="mt-1 flex items-center gap-3 text-[13px] text-white/70"><span>{area}</span><span>{beds ? `${beds} bed` : "Studio"}</span><span>{size.toLocaleString("en-US")} sq ft</span></div>
+        <div className="mt-3 flex items-end justify-between border-t border-white/15 pt-3">
+          <span><span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-white/55">{pp.label}</span><span className="block text-[20px] font-bold tracking-[-0.02em] tabular">{pp.value}</span></span>
+          <span className="text-end"><span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-white/55">Home finance</span><span className="block text-[14px] font-semibold tabular text-[#f2e188]">From AED {monthlyFinance(price).toLocaleString("en-US")}/mo</span></span>
+        </div>
       </div>
     </a>
   );
@@ -391,16 +399,16 @@ export function Checked() {
 /* ----------------------------------------------- Ventures ----------------------------------------------- */
 
 /** An icon for every customer product chip, so the chips scan as quickly as the venture titles. */
-const PRODUCT_ICON: Record<string, string> = { Buy: "home", Rent: "key-round", "Off-plan": "hard-hat", "Property Share": "pie-chart", Reels: "clapperboard", "Property Share issuance": "coins", "Rent payouts": "wallet", Resale: "repeat", "Property Vaults": "vault", Membership: "badge-check", Wallet: "wallet", "Amlak Care": "headphones", "Amlak AI": "sparkles", "Home finance": "landmark", "Anchor stakes": "building-2", "Two-way quotes": "arrow-left-right" };
+const PRODUCT_ICON: Record<string, string> = { Buy: "home", Rent: "key-round", "Off-plan": "hard-hat", "Property Share": "pie-chart", Reels: "clapperboard", "Property Share issuance": "coins", "Rent payouts": "wallet", Resale: "repeat", "Property Vaults": "vault", Membership: "badge-check", Wallet: "wallet", "Amlak Care": "headphones", "Amlak AI": "sparkles", "Home finance": "landmark", "Anchor stakes": "building-2", "Two-way quotes": "arrow-left-right", "Pre-approval": "badge-check", "Home finance (Ijara)": "landmark", "Off-plan finance": "hard-hat", Buyout: "repeat", "Equity release": "banknote", "Monthly rent": "calendar", "Income funds": "coins", Sukuk: "file-text" };
 
 /* The six ventures as Amlak's Board pack sets them out. Customer products sit inside the venture that runs them. */
-const VENTURES: { name: string; icon: string; line: string; products: string[]; clip: ClipKey; href: string; cta: string; later?: string; span?: string }[] = [
-  { name: "Property Portal", icon: "house", line: "The marketplace for Dubai homes: verified listings, price data, reels from agents and developers, and every deal from offer to keys.", products: ["Buy", "Rent", "Off-plan", "Property Share", "Reels"], clip: "p-viewing", href: "app/#/discover", cta: "Search homes", span: "lg:col-span-2 lg:row-span-2" },
-  { name: "Tokenization Platform", icon: "chart-pie", line: "Turns rented homes into shares linked to the title, pays rent to holders and runs regulated resale.", products: ["Property Share issuance", "Rent payouts", "Resale"], clip: "p-burj", href: "app/#/discover?purpose=shares", cta: "See open offers" },
-  { name: "Investment Products", icon: "layers", line: "Property Vaults: one vault holds shares in many homes, grouped by place, type or income.", products: ["Property Vaults"], clip: "p-apartment", href: "app/#/invest?tab=funds", cta: "Compare vaults" },
-  { name: "Amlak OS", icon: "blocks", line: "The shared base every venture runs on: verified identity, the property record, consent, payments and partner links.", products: ["Membership", "Wallet", "Amlak Care", "Amlak AI"], clip: "p-handover", href: "team/", cta: "Open the console" },
-  { name: "Financing Marketplace", icon: "landmark", line: "One request reaches partner banks, who compete with Sharia-compliant offers.", products: ["Home finance"], clip: "p-family", href: "app/#/finance", cta: "How it will work", later: "Later, through partner banks" },
-  { name: "Strategic Capital", icon: "trending-up", line: "Anchor investor in new offers and a steady buyer and seller, so holders can sell when they choose.", products: ["Anchor stakes", "Two-way quotes"], clip: "p-waterfront", href: "team/#/strategic-capital", cta: "Open the desk" },
+const VENTURES: { name: string; venture: string; icon: string; line: string; products: string[]; clip: ClipKey; href: string; cta: string; span?: string }[] = [
+  { name: "Homes", venture: "Property Portal", icon: "house", line: "The marketplace for Dubai homes: verified listings, price data, reels from agents and developers, and every deal from offer to keys.", products: ["Buy", "Rent", "Off-plan", "Property Share", "Reels"], clip: "p-viewing", href: "app/#/discover", cta: "Search homes", span: "lg:col-span-2 lg:row-span-2" },
+  { name: "Property Share", venture: "Tokenization Platform", icon: "chart-pie", line: "Turns rented homes into shares linked to the title, pays rent to holders and runs regulated resale.", products: ["Property Share issuance", "Rent payouts", "Resale"], clip: "p-burj", href: "app/#/discover?purpose=shares", cta: "See open offers" },
+  { name: "Property Funds", venture: "Investment Products", icon: "layers", line: "Property Vaults: one fund holds shares in many homes, grouped by place, type or income, with a daily price.", products: ["Property Vaults", "Income funds", "Sukuk"], clip: "p-apartment", href: "app/#/invest?tab=funds", cta: "Compare vaults" },
+  { name: "Amlak OS", venture: "Shared platform", icon: "blocks", line: "The shared base every venture runs on: verified identity, the property record, consent, payments and partner links.", products: ["Membership", "Wallet", "Amlak Care", "Amlak AI"], clip: "p-handover", href: "team/", cta: "Open the console" },
+  { name: "Home Finance", venture: "Financing Marketplace", icon: "landmark", line: "One application reaches partner banks, who compete with Sharia-compliant offers. Amlak compares them and runs the paperwork to the transfer.", products: ["Pre-approval", "Home finance (Ijara)", "Off-plan finance", "Buyout", "Equity release", "Monthly rent"], clip: "p-family", href: "app/#/finance", cta: "Get pre-approved" },
+  { name: "Liquidity", venture: "Strategic Capital", icon: "trending-up", line: "Anchor investor in new offers and a steady buyer and seller, so holders can sell when they choose.", products: ["Anchor stakes", "Two-way quotes"], clip: "p-waterfront", href: "team/#/strategic-capital", cta: "Open the desk" },
 ];
 
 export function Ventures() {
@@ -433,7 +441,7 @@ function VentureCard({ v, k }: { v: (typeof VENTURES)[number]; k: number }) {
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(2_13_10/0.2),rgb(2_13_10/0.55)_45%,#03110b_95%)]" />
       <div className="relative flex items-center gap-3">
         <span className="grid size-11 place-items-center rounded-[14px] bg-white/10 ring-1 ring-white/15 backdrop-blur"><Icon name={v.icon} className="size-5" style={{ color: GOLD }} /></span>
-        {v.later && <span className="rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold text-white/80 backdrop-blur">{v.later}</span>}
+        <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-white/75 backdrop-blur">{v.venture}</span>
       </div>
       <div className="relative mt-auto pt-10">
         <h3 className={cn("font-bold tracking-[-0.03em]", big ? "text-[clamp(30px,3.4vw,44px)]" : "text-[24px]")}>{v.name}</h3>

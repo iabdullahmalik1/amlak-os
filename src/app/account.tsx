@@ -59,7 +59,7 @@ export function Account() {
         <Item icon="heart" tint="bg-[#cc3333]" title={t("Saved homes", "المنازل المحفوظة")} border onClick={() => go("c.saved")} />
         <Item icon="key-round" tint="bg-[#005a50]" title={t("My home", "منزلي")} border onClick={() => go("c.rent")} />
         <Item icon="building-2" tint="bg-[#062d1b]" title={t("My properties", "عقاراتي")} border onClick={() => go("c.owner")} />
-        <Item icon="landmark" tint="bg-[#6f7871]" title={t("Home finance with partner banks", "التمويل عبر البنوك الشريكة")} value={t("Later", "لاحقاً")} border onClick={() => go("c.finance")} />
+        <Item icon="landmark" tint="bg-[#6f7871]" title={t("Home finance", "التمويل العقاري")} value={t("Get pre-approved", "احصل على موافقة مبدئية")} border onClick={() => go("c.finance")} />
         <Item icon="users" tint="bg-[#3f8d63]" title={t("Community", "المجتمع")} border onClick={() => go("c.community")} />
       </Group>
 

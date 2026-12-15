@@ -36,7 +36,31 @@ export function useThread(chatId: string | undefined) {
   return { chat, messages };
 }
 
-/** Send, publish to other devices, and if the other side is not online within a few seconds, let them answer. */
+/** If the other side is not online within a few seconds, let them answer: typing, then a reply that fits the chat. */
+export function scheduleReply(chat: Chat, me: string, text: string, m: Message, extra?: Partial<Message>) {
+  const other = chat.members.find((x) => x !== me);
+  if (!other || other.startsWith("u_")) return;
+  const wait = 1800 + Math.random() * 1800;
+  setTimeout(() => {
+    if (isPresent(other)) return;
+    const st = useOS.getState();
+    if (st.messages.some((x) => x.chatId === chat.id && x.from === other && x.at > m.at)) return;
+    const r = replyFor(chat, me, text, extra);
+    if (!r) return;
+    const iv = setInterval(() => pingTyping(chat.id, r.from), 900);
+    pingTyping(chat.id, r.from);
+    setTimeout(() => {
+      clearInterval(iv);
+      stopTyping(chat.id, r.from);
+      if (useOS.getState().messages.some((x) => x.chatId === chat.id && x.from === other && x.at > m.at)) return;
+      const back = useOS.getState().sendMessage(chat.id, r.from, r.text, { readBy: [r.from, me] });
+      void publish({ t: "msg", m: back, chat });
+      sound("receive");
+    }, 1400 + Math.min(2600, r.text.length * 22));
+  }, wait);
+}
+
+/** Send, publish to other devices, and schedule the other side's answer. */
 export function useSend(chat: Chat | undefined, me: string) {
   const sendMessage = useOS((s) => s.sendMessage);
   return React.useCallback((text: string, extra?: Partial<Message>) => {
@@ -44,26 +68,7 @@ export function useSend(chat: Chat | undefined, me: string) {
     const m = sendMessage(chat.id, me, text, extra);
     sound("send");
     void publish({ t: "msg", m, chat });
-    const other = chat.members.find((x) => x !== me);
-    if (!other || other.startsWith("u_")) return;
-    const wait = 1800 + Math.random() * 1800;
-    setTimeout(() => {
-      if (isPresent(other)) return;
-      const st = useOS.getState();
-      if (st.messages.some((x) => x.chatId === chat.id && x.from === other && x.at > m.at)) return;
-      const r = replyFor(chat, me, text, extra);
-      if (!r) return;
-      const iv = setInterval(() => pingTyping(chat.id, r.from), 900);
-      pingTyping(chat.id, r.from);
-      setTimeout(() => {
-        clearInterval(iv);
-        stopTyping(chat.id, r.from);
-        if (useOS.getState().messages.some((x) => x.chatId === chat.id && x.from === other && x.at > m.at)) return;
-        const back = useOS.getState().sendMessage(chat.id, r.from, r.text, { readBy: [r.from, me] });
-        void publish({ t: "msg", m: back, chat });
-        sound("receive");
-      }, 1400 + Math.min(2600, r.text.length * 22));
-    }, wait);
+    scheduleReply(chat, me, text, m, extra);
   }, [chat, me, sendMessage]);
 }
 

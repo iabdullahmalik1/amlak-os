@@ -4,13 +4,12 @@ import Lenis from "lenis";
 import { Icon } from "@/ui/icon";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
 import { BrandReveal } from "@/brand/reveal";
-import { CATALOG } from "@/team/integrations";
-import { logo } from "@/os/media";
-import { Cursor, SplitText, asset, reduced } from "./kit";
-import { Checked, Header, Hero, Homes, Journey, Kicker, Start, Ventures } from "./scenes";
-import { Cylinder, Flythrough, ProductFlip } from "./fx/dom-fx";
+import { SplitText, asset, reduced } from "./kit";
+import { Header, Hero, Homes, Kicker, Start, Ventures } from "./scenes";
+import { Flythrough } from "./fx/dom-fx";
 import { AgenticBuild } from "./fx/agents";
 import { AppBoard } from "./board";
+import { Checks, Connected, OneAccount, ShareStory } from "./sections";
 
 /* The public Amlak site. One story in ten scenes: the city, the journey, homes, the checks, Property Share,
    the six ventures, the platform, partners, Amlak AI and the start. Scenes live in ./scenes. */
@@ -29,38 +28,23 @@ export function Site() {
   }, []);
   return (
     <div className="dark min-h-screen bg-[#020d0a] text-white antialiased selection:bg-[#DFC42B] selection:text-[#1d1700]">
-      <Cursor />
       <AnimatePresence>{!loaded && <BrandReveal key="p" variant="full" onDone={() => { try { sessionStorage.setItem("amlak-site.revealed", "1"); } catch { /* private */ } setLoaded(true); }} />}</AnimatePresence>
       <Header />
       <Hero loaded={loaded} />
       <AppBoard />
-      <Journey />
+      <OneAccount />
       <Homes />
-      <Checked />
-      <OwnEarn />
+      <Checks />
+      <ShareStory />
       <Ventures />
       <OsStory />
-      <Partners />
+      <Connected />
       <AiSection />
       <section id="start" className="relative pt-10">
         <Start />
         <Footer />
       </section>
     </div>
-  );
-}
-
-/* --------------------------------------------- Own and earn --------------------------------------------- */
-
-function OwnEarn() {
-  return (
-    <section id="own" className="relative">
-      <ProductFlip steps={[
-        { word: "Own", title: "Own a share of a home. From AED 500.", text: "Buy shares in a ready, rented home in Dubai, recorded with the Dubai Land Department. Your share of the rent arrives in your wallet each month." },
-        { word: "Earn", title: "Rent paid to you, every month.", text: "The property manager collects the rent, pays the costs and sends each holder their share. You see every dirham on your statement." },
-        { word: "Sell", title: "Sell when you choose.", text: "List your shares on the resale market. A licensed liquidity provider quotes both sides, and settlement takes seconds." },
-      ]} />
-    </section>
   );
 }
 
@@ -82,23 +66,6 @@ function OsStory() {
         { src: asset("site/console-payments.jpg"), label: "Payments and treasury" },
         { src: asset("site/console-integrations.jpg"), label: "Integrations" },
       ]} />
-    </section>
-  );
-}
-
-/* ----------------------------------------------- Partners ----------------------------------------------- */
-
-function Partners() {
-  const cards = CATALOG.filter((c) => c.status !== "off" && c.logo).slice(0, 22).map((c) => ({ name: c.name.replace(/ \(.*\)/, ""), what: c.does, logo: logo(c.logo), group: c.group === "gov" ? "Government" : c.group === "banks" ? "Bank" : c.group === "payments" ? "Payments" : c.group === "identity" ? "Identity" : c.group === "tokens" ? "Tokenization" : c.group === "funds" ? "Funds" : c.group === "data" ? "Valuation" : c.group === "services" ? "Services" : c.group === "insurance" ? "Takaful" : c.group === "telco" ? "Telco" : "Payroll" }));
-  return (
-    <section id="partners" className="relative py-24 md:py-36">
-      <div className="mx-auto max-w-[1400px] px-5 md:px-10">
-        <Kicker icon="cable">Connected</Kicker>
-        <SplitText text="The institutions behind every transaction." className="mt-4 max-w-[900px] text-[clamp(34px,5.4vw,76px)] font-bold leading-[1] tracking-[-0.045em]" />
-        <p className="mt-5 max-w-[560px] text-[17px] text-white/60">Registries, banks, payment rails, identity, custody and property services. Drag the ring.</p>
-      </div>
-      <div className="mt-10"><Cylinder cards={cards} /></div>
-      <p className="mx-auto mt-4 max-w-[760px] px-5 text-center text-[12px] text-white/40">Partner names and logos show the institutions the platform is designed to connect to. Connections in this prototype are illustrative.</p>
     </section>
   );
 }

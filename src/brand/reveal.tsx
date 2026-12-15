@@ -1,12 +1,13 @@
-/* The Amlak brand reveal, used as the first screen of the site, the app and the team console.
-   Direction: a dark wireframe grid and globe, a small ring that grows, the full Amlak tile as a metal-edged
-   3D object turning into place, then the same icon landing on a phone home screen and in a browser tab,
-   and a lockup with radar rings. The tile is never split or recoloured: the extrusion sits behind it.
-   One element carries the icon through every scene, so it moves with transforms only. */
+/* The Amlak brand reveal, the first screen of the site (full) and the app (short).
+   Act one is real-time 3D (reveal3d.ts): a studio of light, a seed that opens into a chrome ring, and the app icon
+   arriving as a solid chrome object with the tile on its glass face, settling square to the camera at the size the
+   page will use. The page then takes over the same icon: on a phone home screen, in a browser tab, and in the lockup
+   with radar rings and the name. If WebGL is not available the icon simply scales in. Skippable, once per session. */
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon } from "@/ui/icon";
-import { AmlakTile, PoweredByDao } from "./brand";
+import { PoweredByDao } from "./brand";
+import { AppIcon } from "./metal";
 
 const EASE = [0.2, 0, 0, 1] as const;
 const DECEL = [0.05, 0.7, 0.1, 1] as const;
@@ -17,9 +18,10 @@ const GAP = 16;
 
 type Variant = "full" | "short";
 /** Scene start times in ms. A scene missing from a variant is skipped. */
-const PLAN: Record<Variant, { at: number[]; scenes: number[]; end: number }> = {
-  full: { scenes: [0, 1, 2, 3, 4], at: [0, 1000, 3050, 4500, 5900], end: 7900 },
-  short: { scenes: [0, 1, 4], at: [0, 450, 1750], end: 3300 },
+/** Length of the 3D act, then each later scene's start after it (ms), and the end. */
+const PLAN: Record<Variant, { three: number; scenes: number[]; at: number[]; end: number }> = {
+  full: { three: 4.8, scenes: [2, 3, 4], at: [0, 1700, 3300], end: 5600 },
+  short: { three: 3.4, scenes: [4], at: [0], end: 1700 },
 };
 
 /** Types text one character at a time with a caret. */
@@ -73,50 +75,10 @@ export function WireStage({ intensity = 1 }: { intensity?: number }) {
   );
 }
 
-/** The full Amlak tile with a brushed metal extrusion behind it. `depth` is in px; layers fade out when `flat`. */
-function Slab({ flat, size = ICON }: { flat: boolean; size?: number }) {
-  const layers = 16, depth = size * 0.2;
-  const r = size * 0.2237;
-  return (
-    <div className="relative" style={{ width: size, height: size, transformStyle: "preserve-3d" }}>
-      {Array.from({ length: layers }, (_, i) => {
-        const k = i / (layers - 1);
-        return (
-          <motion.span key={i} aria-hidden className="absolute inset-0" initial={false} animate={{ opacity: flat ? 0 : 1 }} transition={{ duration: 0.35, delay: flat ? 0 : 0.05 }}
-            style={{ borderRadius: r, transform: `translateZ(${-depth + k * depth}px)`, background: `linear-gradient(${120 + k * 30}deg, hsl(150 4% ${30 + k * 30}%) 0%, hsl(48 10% ${78 + k * 12}%) 22%, hsl(150 3% ${40 + k * 18}%) 46%, hsl(48 8% ${82 + k * 10}%) 70%, hsl(150 4% ${34 + k * 22}%) 100%)` }} />
-        );
-      })}
-      <span className="absolute inset-0 overflow-hidden" style={{ borderRadius: r, transform: "translateZ(0.5px)", boxShadow: "inset 0 0 0 0.6px rgb(0 0 0 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.3)" }}>
-        <AmlakTile size={size} bleed className="block size-full" />
-        {/* a light sweep across the glass while the object turns */}
-        {!flat && <motion.span aria-hidden className="absolute inset-y-0 w-[45%]" style={{ background: "linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent)" }} initial={{ x: "-120%" }} animate={{ x: "320%" }} transition={{ duration: 1.1, delay: 0.75, ease: EASE }} />}
-      </span>
-    </div>
-  );
-}
-
-/** Chrome rings that orbit the slab while it turns. */
-function ChromeRings({ show }: { show: boolean }) {
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.div key="rings" className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 [perspective:900px]" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.15 }} transition={{ duration: 0.7, ease: DECEL }}>
-          {[{ s: 290, rx: 68, d: 6 }, { s: 350, rx: 74, d: -8 }].map((r, i) => (
-            <motion.svg key={i} viewBox="0 0 100 100" width={r.s} height={r.s} className="absolute left-1/2 top-1/2" style={{ marginLeft: -r.s / 2, marginTop: -r.s / 2 }} initial={{ rotateX: r.rx, rotateZ: 0 }} animate={{ rotateX: r.rx, rotateZ: 360 * Math.sign(r.d) }} transition={{ duration: Math.abs(r.d), ease: "linear", repeat: Infinity }}>
-              <defs><linearGradient id={`rv-chrome-${i}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f5f5f2" /><stop offset="0.25" stopColor="#7d817f" /><stop offset="0.5" stopColor="#ecebe6" /><stop offset="0.72" stopColor="#5f6362" /><stop offset="1" stopColor="#dcd8c8" /></linearGradient></defs>
-              <circle cx={50} cy={50} r={47} fill="none" stroke={`url(#rv-chrome-${i})`} strokeWidth={i ? 0.9 : 1.6} />
-            </motion.svg>
-          ))}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
 /** Where the icon sits in each scene, in stage pixels from the centre. */
 function iconPose(scene: number, reveal: boolean, lockX = -100): { x: number; y: number; scale: number; rotateY: number; rotateX: number; opacity: number } {
   switch (scene) {
-    case 0: return { x: 0, y: 0, scale: 0.35, rotateY: -70, rotateX: 16, opacity: 0 };
+    case 0: return { x: 0, y: 0, scale: 1.4, rotateY: 0, rotateX: 0, opacity: 0 };
     case 1: return { x: 0, y: 0, scale: 1.4, rotateY: 0, rotateX: 0, opacity: 1 };
     case 2: return { x: -168, y: -10, scale: 64 / ICON, rotateY: 0, rotateX: 0, opacity: 1 };
     case 3: return { x: -206, y: -126, scale: 18 / ICON, rotateY: 0, rotateX: 0, opacity: 1 };
@@ -128,29 +90,59 @@ function iconPose(scene: number, reveal: boolean, lockX = -100): { x: number; y:
 export function BrandReveal({ variant = "full", title = "Amlak", tagline = "Property, finance and investment, on one operating system.", onDone }: { variant?: Variant; title?: string; tagline?: string; onDone: () => void }) {
   const reduce = useReducedMotion();
   const plan = PLAN[variant];
-  const [scene, setScene] = React.useState(reduce ? 4 : plan.scenes[0]);
+  // Scene 0 is the 3D act (the page icon hidden), 1 the hand-over, then 2 phone, 3 browser, 4 lockup.
+  const [scene, setScene] = React.useState(reduce ? 4 : 0);
   const [reveal, setReveal] = React.useState(!!reduce);
   const [scale, setScale] = React.useState(1);
+  const [three, setThree] = React.useState<"loading" | "running" | "done" | "off">(reduce ? "off" : "loading");
+  const canvas = React.useRef<HTMLCanvasElement>(null);
   const done = React.useRef(false);
   // The parent's callback changes on every render; keep the latest in a ref so the timeline is scheduled once.
   const cb = React.useRef(onDone);
   cb.current = onDone;
   const finish = React.useCallback(() => { if (!done.current) { done.current = true; cb.current(); } }, []);
+  const fit = React.useCallback(() => Math.min(1, (window.innerWidth - 24) / STAGE.w, (window.innerHeight - 120) / STAGE.h), []);
 
   React.useEffect(() => {
-    const fit = () => setScale(Math.min(1, (window.innerWidth - 24) / STAGE.w, (window.innerHeight - 120) / STAGE.h));
-    fit(); window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+    const f = () => setScale(fit());
+    f(); window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, [fit]);
 
   React.useEffect(() => {
-    if (reduce) { const t = window.setTimeout(finish, 700); return () => window.clearTimeout(t); }
-    const ts = plan.scenes.map((s, i) => window.setTimeout(() => setScene(s), plan.at[i]));
-    const lockAt = plan.at[plan.scenes.indexOf(4)];
-    ts.push(window.setTimeout(() => setReveal(true), lockAt + (variant === "full" ? 650 : 380)));
-    ts.push(window.setTimeout(finish, plan.end));
-    return () => ts.forEach((t) => window.clearTimeout(t));
-  }, [plan, reduce, finish, variant]);
+    if (reduce) { const t = window.setTimeout(finish, 900); return () => window.clearTimeout(t); }
+    let alive = true, dispose: (() => void) | undefined;
+    const timers: number[] = [];
+    const after = () => {
+      if (!alive) return;
+      setScene(1); setThree("done");
+      plan.scenes.forEach((sc, i) => timers.push(window.setTimeout(() => setScene(sc), 260 + plan.at[i])));
+      const lockAt = 260 + plan.at[plan.scenes.indexOf(4)];
+      timers.push(window.setTimeout(() => setReveal(true), lockAt + (variant === "full" ? 700 : 420)));
+      timers.push(window.setTimeout(finish, 260 + plan.end));
+    };
+    (async () => {
+      try {
+        const el = canvas.current;
+        if (!el || !document.createElement("canvas").getContext("webgl2")) throw new Error("no webgl");
+        const { createReveal3D } = await import("./reveal3d");
+        if (!alive) return;
+        const r = await createReveal3D(el, plan.three, ICON * 1.4 * fit(), { x: 0, y: 0 });
+        dispose = r.dispose;
+        if (!alive) { r.dispose(); return; }
+        setThree("running");
+        await r.start();
+        after();
+        timers.push(window.setTimeout(() => { dispose?.(); dispose = undefined; }, 700));
+      } catch (err) {
+        // No WebGL: the page icon scales in on its own.
+        if (import.meta.env.DEV || location.search.includes("debug")) console.warn("reveal 3D unavailable", err);
+        setThree("off"); setScene(1);
+        timers.push(window.setTimeout(after, 1400));
+      }
+    })();
+    return () => { alive = false; timers.forEach((t) => window.clearTimeout(t)); dispose?.(); };
+  }, [plan, reduce, finish, variant, fit]);
 
   React.useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") finish(); };
@@ -181,23 +173,11 @@ export function BrandReveal({ variant = "full", title = "Amlak", tagline = "Prop
 
   return (
     <motion.div role="dialog" aria-label={`${title} is opening`} className="fixed inset-0 z-[160] overflow-hidden text-white" initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.02 }} transition={{ duration: 0.55, ease: EASE }} onClick={finish}>
-      <WireStage intensity={scene >= 2 && scene < 4 ? 0.55 : 1} />
+      <WireStage intensity={three === "running" || three === "loading" ? 0 : scene >= 2 && scene < 4 ? 0.55 : 1} />
+      <motion.canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 size-full" initial={{ opacity: 0 }} animate={{ opacity: three === "running" ? 1 : 0 }} transition={{ duration: three === "running" ? 0.5 : 0.35 }} />
 
       <div className="absolute left-1/2 top-1/2" style={{ width: STAGE.w, height: STAGE.h, marginLeft: -STAGE.w / 2, marginTop: -STAGE.h / 2, transform: `scale(${scale})` }}>
         <div ref={centre} className="absolute left-1/2 top-1/2">
-          {/* Scene 0: the seed ring. */}
-          <AnimatePresence>
-            {scene === 0 && (
-              <motion.svg key="seed" viewBox="-60 -60 120 120" width={120} height={120} className="absolute -left-[60px] -top-[60px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.6 }} transition={{ duration: 0.5 }}>
-                <motion.circle r={46} fill="none" stroke="rgb(200 240 215 / 0.55)" strokeWidth={1.2} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: EASE }} />
-                <motion.circle r={6} fill="#DFC42B" initial={{ scale: 0 }} animate={{ scale: [0, 1, 0.8] }} transition={{ duration: 0.8, ease: DECEL }} />
-                <motion.circle r={26} fill="none" stroke="rgb(223 196 43 / 0.5)" strokeWidth={0.8} initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: [0, 1, 0.6] }} transition={{ duration: 0.9, delay: 0.15, ease: DECEL }} />
-              </motion.svg>
-            )}
-          </AnimatePresence>
-
-          <ChromeRings show={scene === 1} />
-
           {/* Scene 2: a phone home screen, seen at its top corner. */}
           <AnimatePresence>
             {scene === 2 && (
@@ -258,11 +238,11 @@ export function BrandReveal({ variant = "full", title = "Amlak", tagline = "Prop
           </AnimatePresence>
 
           {/* The icon: one element through every scene. */}
-          <motion.div className="absolute" style={{ left: -ICON / 2, top: -ICON / 2, transformStyle: "preserve-3d", transformPerspective: 900 }}
+          <motion.div className="absolute" style={{ left: -ICON / 2, top: -ICON / 2 }}
             initial={iconPose(reduce ? 4 : 0, !!reduce, lockX)}
-            animate={scene === 1 ? { ...pose, rotateY: [-75, -38, 14, 0], rotateX: [22, 12, -4, 0] } : pose}
-            transition={scene === 1 ? { duration: 1.4, ease: [0.16, 1, 0.3, 1], rotateY: { duration: 1.95, times: [0, 0.35, 0.75, 1], ease: "easeInOut" }, rotateX: { duration: 1.95, times: [0, 0.35, 0.75, 1], ease: "easeInOut" } } : { duration: 0.85, ease: [0.65, 0, 0.35, 1] }}>
-            <Slab flat={scene !== 1} />
+            animate={three === "off" && scene === 1 ? { ...pose, scale: [0.6, 1.4], opacity: [0, 1] } : pose}
+            transition={scene === 1 ? { duration: three === "off" ? 1 : 0.01, ease: [0.16, 1, 0.3, 1] } : { duration: 0.95, ease: [0.65, 0, 0.35, 1] }}>
+            <AppIcon size={ICON} glow={scene === 4} />
           </motion.div>
 
           {/* Scene 4: the wordmark. */}

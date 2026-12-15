@@ -99,9 +99,9 @@ export function Explore({ query }: { query: Route["query"] }) {
                 <button type="button" onClick={() => go("c.property", sel.p.id)} className="flex w-full items-center gap-3 rounded-[18px] bg-surface p-2.5 text-start shadow-3 edge">
                   <Photo k={sel.p.images[0]} className="size-[84px] shrink-0 rounded-[12px]" w={240} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[18px] font-bold tabular">{money(sel.l.price)}</span>
-                    <span className="block truncate text-[14px] text-muted">{sel.p.beds || t("Studio", "استوديو")} {sel.p.beds ? t("bed", "غرف") : ""} · {sel.p.area} {t("sq ft", "قدم²")}</span>
-                    <span className="block truncate text-[14px] text-subtle">{sel.p.building}, {sel.p.community}</span>
+                    <span className="block truncate text-[16px] font-semibold">{sel.p.building}</span>
+                    <span className="block truncate text-[13.5px] text-subtle">{sel.p.community} · {sel.p.beds || t("Studio", "استوديو")} {sel.p.beds ? t("bed", "غرف") : ""} · {sel.p.area} {t("sq ft", "قدم²")}</span>
+                    <span className="mt-0.5 block text-[17px] font-bold tabular">{sel.l.purpose === "sale" && sel.p.status === "Off-plan" ? `${t("From", "من")} ` : ""}{money(sel.l.price, { compact: sel.l.purpose === "sale" })}{sel.l.purpose === "rent" ? <span className="text-[13px] font-medium text-muted">/{t("year", "سنة")}</span> : null}</span>
                   </span>
                 </button>
               </motion.div>
