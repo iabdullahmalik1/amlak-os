@@ -28,7 +28,7 @@ export function Phone({ device, height, children, dark }: { device: "ios" | "and
       <span aria-hidden className="absolute -left-[3px] top-[150px] h-14 w-[3px] rounded-l bg-[#1b1f1d]" />
       <span aria-hidden className="absolute -left-[3px] top-[220px] h-14 w-[3px] rounded-l bg-[#1b1f1d]" />
       <span aria-hidden className="absolute -right-[3px] top-[190px] h-20 w-[3px] rounded-r bg-[#1b1f1d]" />
-      <div className="relative size-full overflow-hidden bg-background" style={{ borderRadius: ios ? 50 : 37 }}>
+      <div className="app-canvas relative size-full overflow-hidden" style={{ borderRadius: ios ? 50 : 37 }}>
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[70] flex items-center justify-between font-semibold" style={{ height: STATUS_H[device], color: fg, padding: ios ? "15px 32px 0 36px" : "6px 18px 0 22px", fontSize: ios ? 16 : 13, direction: "ltr" }}>
           <span className="tabular">9:41</span>
           <span className="flex items-center gap-1.5">

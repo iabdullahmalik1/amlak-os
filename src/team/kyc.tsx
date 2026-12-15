@@ -22,12 +22,12 @@ const ago = (iso?: string) => {
   return m < 60 ? `${Math.max(1, Math.round(m))} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 
-export function KycModule() {
+export function KycModule({ query }: { query?: Record<string, string> }) {
   const files = useOS((s) => s.kyc);
   const people = useOS((s) => s.people);
   const accounts = useOS((s) => s.accounts);
   const [tab, setTab] = useTab<"queue" | "all" | "accounts">("queue");
-  const [open, setOpen] = React.useState<string | null>(null);
+  const [open, setOpen] = React.useState<string | null>(query?.open ?? null);
   const queue = files.filter((f) => f.status === "review" || f.status === "submitted");
   const sorted = (list: KycFile[]) => [...list].sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
   const shown = sorted(tab === "queue" ? queue : files);

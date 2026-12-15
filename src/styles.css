@@ -69,6 +69,20 @@
   --gold-soft: #f7f3cf;
   --gold-ink: #6e5c06;
 
+  /* Amlak brand scales (v9 brand kit, docs/BRAND-KIT.md). Step 9 is the brand colour itself:
+     green 9 is Amlak Green #0c653a, gold 6 is the logo gold #dfc42b. Text on gold is always green 12. */
+  --green-1: #f3f9f5; --green-2: #e6f2ea; --green-3: #d2e8da; --green-4: #b8dac5; --green-5: #96c6a9;
+  --green-6: #6aab85; --green-7: #3f8d63; --green-8: #1f774b; --green-9: #0c653a; --green-10: #0a5631;
+  --green-11: #0b5e37; --green-12: #062d1b;
+  --gold-1: #fefcf0; --gold-2: #fcf7da; --gold-3: #f8edb4; --gold-4: #f2e188; --gold-5: #e9d35c;
+  --gold-6: #dfc42b; --gold-7: #c7a90f; --gold-8: #a88e0b; --gold-9: #8a7409; --gold-10: #6e5c06;
+  --gold-11: #574804; --gold-12: #2e2602;
+  /* Signature gradients: Amlak Dawn for hero cards, Gold Light for highlights, Canvas for the app background. */
+  --grad-dawn: linear-gradient(140deg, #0c653a 0%, #0f7346 42%, #2b8a57 70%, #c7a90f 130%);
+  --grad-deep: linear-gradient(160deg, #0b4a33 0%, #052a20 62%, #03170f 100%);
+  --grad-gold: linear-gradient(135deg, #f2e188 0%, #dfc42b 45%, #c7a90f 100%);
+  --grad-canvas: radial-gradient(120% 60% at 100% 0%, rgb(223 196 43 / 0.10), transparent 55%), radial-gradient(90% 50% at 0% 0%, rgb(12 101 58 / 0.07), transparent 60%);
+
   /* sage neutrals */
   --gray-1: #fbfcfb;
   --gray-2: #f5f8f6;
@@ -93,11 +107,11 @@
   --night-muted: #7d8a82;
   --night-brand: #e9cf33;
 
-  --background: #f4f7f5;
-  --foreground: #04140d;
+  --background: #f5f7f3;
+  --foreground: #062d1b;
   --surface: #ffffff;
-  --surface-2: #f8faf9;
-  --surface-3: #eef2ef;
+  --surface-2: #f9fbf8;
+  --surface-3: #eef3ee;
   --muted: #4e5852;
   --subtle: #7b847e;
   --border: #e1e7e3;
@@ -120,8 +134,8 @@
   --chart-5: #005a50;
   --chart-6: #9aa39c;
 
-  --shadow-1: 0 1px 2px rgb(0 20 10 / 0.05), 0 1px 1px rgb(0 20 10 / 0.03);
-  --shadow-2: 0 8px 24px -8px rgb(0 20 10 / 0.14), 0 2px 6px -2px rgb(0 20 10 / 0.06);
+  --shadow-1: 0 1px 2px rgb(6 45 27 / 0.06), 0 1px 1px rgb(6 45 27 / 0.03);
+  --shadow-2: 0 10px 28px -10px rgb(6 45 27 / 0.16), 0 2px 6px -2px rgb(6 45 27 / 0.06);
   --shadow-3: 0 28px 64px -14px rgb(0 20 10 / 0.3), 0 8px 20px -8px rgb(0 20 10 / 0.12);
 
   --bar: rgb(255 255 255 / 0.86);
@@ -414,3 +428,28 @@
 @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 .ai-gradient { background: linear-gradient(120deg, #1fa463, #dfc42b, #4fd18e, #1fa463); background-size: 300% 300%; animation: aiflow 6s ease infinite; }
 @keyframes aiflow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+/* The app canvas: Amlak's green and gold as a faint light at the top of the screen, on the bright background. */
+.app-canvas { background: var(--grad-canvas), var(--background); }
+.dark .app-canvas { background: var(--background); }
+
+/* ---------------- 3D visuals (src/app/three-d.tsx) ---------------- */
+.cube-drop { opacity: 0; transform: translateY(-60px); animation: cube-drop 0.6s var(--ease-decel) forwards; }
+@keyframes cube-drop { to { opacity: 1; transform: none; } }
+.tower-float { animation: tower-float 6s ease-in-out infinite alternate; }
+@keyframes tower-float { from { translate: 0 -4px; } to { translate: 0 6px; } }
+.phone-float { animation: phone-float 7s ease-in-out infinite alternate; }
+@keyframes phone-float { from { translate: 0 -4px; } to { translate: 0 6px; } }
+.float-card { animation: float-card 5s ease-in-out infinite alternate; }
+@keyframes float-card { from { translate: 0 -6px; } to { translate: 0 6px; } }
+.deed-float { animation: deed-float 8s ease-in-out infinite alternate; }
+@keyframes deed-float { from { transform: rotateX(40deg) rotateZ(-20deg); } to { transform: rotateX(36deg) rotateZ(-12deg); } }
+.deed-in { opacity: 0; animation: deed-in 0.6s var(--ease-decel) forwards; }
+@keyframes deed-in { from { opacity: 0; translate: 0 30px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cube-drop, .deed-in { animation: none; opacity: 1; transform: none; }
+  .tower-float, .phone-float, .float-card, .deed-float { animation: none; }
+}
+
+/* Keyboard key hint (console shortcuts). */
+.kbd { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 0.35rem; border: 1px solid var(--border); border-bottom-width: 2px; background: var(--surface); color: var(--muted-foreground, var(--muted)); font: 600 10.5px/1 var(--font-sans, inherit); letter-spacing: 0; }

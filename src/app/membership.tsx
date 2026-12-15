@@ -84,7 +84,7 @@ export function MemberCard() {
     <div>
       <button type="button" onClick={() => { setFlip(!flip); haptic(8); }} className="block w-full [perspective:1200px]" aria-label={t("Membership card. Tap to show the code.", "بطاقة العضوية")}>
         <motion.div animate={{ rotateY: flip ? 180 : 0 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} className="relative aspect-[1.586] w-full [transform-style:preserve-3d]">
-          <div className="absolute inset-0 overflow-hidden rounded-[22px] p-4 text-start text-white shadow-[0_28px_60px_-30px_rgb(0_0_0/0.8)] [backface-visibility:hidden]" style={{ background: `radial-gradient(120% 90% at 100% 0%, ${tier.color[0]}55, transparent 55%), linear-gradient(150deg, #0d1a15, #030807)` }}>
+          <div className="absolute inset-0 overflow-hidden rounded-[22px] p-4 text-start text-white shadow-[0_28px_60px_-30px_rgb(0_0_0/0.8)] [backface-visibility:hidden]" style={{ background: `radial-gradient(120% 90% at 100% 0%, ${tier.color[0]}55, transparent 55%), linear-gradient(160deg, #0b4a33, #052a20 62%, #03170f)` }}>
             <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:10px_10px]" />
             <span aria-hidden className="pointer-events-none absolute -inset-x-10 -top-1/2 h-full rotate-12 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.08),transparent)]" />
             <div className="relative flex items-center gap-2.5">

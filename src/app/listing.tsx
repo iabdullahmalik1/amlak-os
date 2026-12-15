@@ -10,6 +10,8 @@ import { Avatar, OrgLogo } from "@/ui/kit";
 import { AppSheet, BarButton, Btn, Chip, Dock, Screen, Segment, Slider, Steps, UaePassSheet } from "./ui";
 import { DubaiMap, Gallery, Line, LineChart, estimateFor, monthly } from "./common";
 import type { Listing, Property } from "@/os/types";
+import { propertyInsight } from "@/ai/insights";
+import { AiCard } from "./blocks";
 
 const AMENITY_ICON: Record<string, string> = { Pool: "waves", Gym: "dumbbell", Parking: "car", Balcony: "sun", "Sea view": "waves", Concierge: "bell-ring", "Kids play area": "baby", Security: "shield-check", "Built-in wardrobes": "door-closed", "Maid's room": "bed-double", "Private garden": "trees", "Study": "book-open", "Shared pool": "waves", "Private pool": "waves" };
 
@@ -27,8 +29,11 @@ export function PropertyPage({ param }: { param?: string }) {
   const toggle = useOS((s) => s.toggleSave);
   const [sheet, setSheet] = React.useState<null | "viewing" | "offer" | "rent">(null);
   const [y, setY] = React.useState(0);
+  const properties = useOS((s) => s.properties);
+  const listings = useOS((s) => s.listings);
   if (!p) return <Screen title="" backTo="c.explore"><div /></Screen>;
   const est = estimateFor(p);
+  const ai = propertyInsight(p, l, properties, listings);
   const price = l?.price ?? p.value;
   const sale = (l?.purpose ?? "sale") === "sale";
   const pos = Math.max(0, Math.min(1, (price - est.low) / (est.high - est.low)));
@@ -68,10 +73,12 @@ export function PropertyPage({ param }: { param?: string }) {
             </div>
           )}
 
+          <AiCard className="mt-3" basis={t("Worked out from live listings and checks on Amlak", "محسوب من الإعلانات والفحوصات على أملاك")} lines={ai.lines} questions={l ? ai.questions : undefined} askHint={t("Tap a question to send it to the agent", "اضغط على سؤال لإرساله إلى الوكيل")} onAsk={(q) => l && messageAgent(me.id, l, p.building, q)} />
+
           {sale && (
             <button type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: p.id })} className="mt-3 flex w-full items-center gap-3 rounded-[18px] bg-surface p-4 text-start edge active:bg-surface-3">
               <span className="grid size-11 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="calculator" className="size-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold tabular">{money(Math.round(pay))}/{t("month", "شهر")}</span><span className="block text-[13px] text-muted">{t("20% down, 25 years, from 4.29%", "دفعة ٢٠٪، ٢٥ سنة، من ٤٫٢٩٪")}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold tabular">{money(Math.round(pay))}/{t("month", "شهر")}</span><span className="block text-[13px] text-muted">{t("Estimate at 20% down over 25 years. Home finance comes later, through partner banks.", "تقدير بدفعة ٢٠٪ على ٢٥ سنة. التمويل العقاري لاحقاً عبر البنوك الشريكة.")}</span></span>
               <Icon name="chevron-right" className="size-5 text-gray-8 rtl:rotate-180" />
             </button>
           )}
@@ -332,7 +339,7 @@ function RentSheet({ open, onOpenChange, l, p }: { open: boolean; onOpenChange: 
 }
 
 /** Opens the conversation with the listing agent. A first message also creates the lead in the agent's inbox. */
-function messageAgent(personId: string, l: Listing, building: string) {
+function messageAgent(personId: string, l: Listing, building: string, text?: string) {
   const st = useOS.getState();
   let lead = st.leads.find((x) => x.personId === personId && x.listingId === l.id);
   const at = new Date().toISOString();
@@ -343,5 +350,6 @@ function messageAgent(personId: string, l: Listing, building: string) {
   }
   const id = `ch_${lead.id}`;
   if (!useOS.getState().chats.some((c) => c.id === id)) useOS.setState((s) => ({ chats: [...s.chats, { id, kind: "agent", title: building, members: [personId, l.agentId], listingId: l.id, createdAt: at }] }));
+  if (text) useOS.getState().sendMessage(id, personId, text);
   go("c.chat", id);
 }

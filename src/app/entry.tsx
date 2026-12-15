@@ -16,6 +16,7 @@ import { EmailCodeFlow } from "@/auth/auth";
 import { PhoneStage } from "./phone";
 import { MobileApp } from "./shell";
 import { APP_SCREENS } from "./index";
+import { FirstRun, introSeen } from "./intro";
 
 /* The Amlak app on its own: anyone can open an account with an email code, verify, add money and invest. */
 
@@ -100,6 +101,12 @@ function SamplePicker({ onBack }: { onBack: () => void }) {
 }
 
 function Welcome() {
+  const [intro, setIntro] = React.useState(() => !introSeen());
+  if (intro) return <FirstRun onDone={() => setIntro(false)} />;
+  return <WelcomeActions />;
+}
+
+function WelcomeActions() {
   const [mode, setMode] = React.useState<null | "signup" | "signin" | "sample">(null);
   const createAccount = useOS((s) => s.createAccount);
   const onVerified = (email: string, country: string) => {
@@ -122,7 +129,7 @@ function Welcome() {
             <motion.div key="w" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }} className="mt-auto">
               <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em]">Own a share of Dubai, from AED 500.</h1>
               <p className="mt-3 text-[16px] leading-relaxed text-white/70">Find homes to buy and rent, follow the people who sell them, and own shares in ready, rented homes. One account, from anywhere.</p>
-              <div className="mt-6 flex flex-wrap gap-2 text-[12px] font-semibold text-white/80">{["DLD registered", "Sharia approved", "Regulated in the UAE"].map((x) => <span key={x} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur"><Icon name="badge-check" className="size-3.5 text-[#4fd18e]" />{x}</span>)}</div>
+              <div className="mt-6 flex flex-wrap gap-2 text-[12px] font-semibold text-white/80">{["Titles checked with DLD", "Sharia-compliant structures", "Sign in with UAE Pass"].map((x) => <span key={x} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur"><Icon name="badge-check" className="size-3.5 text-[#4fd18e]" />{x}</span>)}</div>
               <button type="button" onClick={() => setMode("signup")} className="mt-8 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white text-[17px] font-semibold text-[#03110d]">Open an account</button>
               <button type="button" onClick={() => setMode("signin")} className="mt-2.5 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white/12 text-[17px] font-semibold backdrop-blur">Sign in</button>
               <button type="button" onClick={() => setMode("sample")} className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 text-[14px] font-semibold text-white/75"><Icon name="wand-sparkles" className="size-4" />Try it with sample data</button>
@@ -135,7 +142,7 @@ function Welcome() {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="mt-5 text-center text-[11px] text-white/45">Amlak Finance PJSC is licensed by the Central Bank of the UAE.</div>
+        <div className="mt-5 text-center text-[11px] text-white/45">Amlak Finance PJSC, Dubai. A working prototype; figures are illustrative.</div>
       </div>
     </div>
   );

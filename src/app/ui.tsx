@@ -30,7 +30,7 @@ export function Screen({ title, large = true, backTo: backProp, right, children,
     <ScrollCtx.Provider value={{ scrolled }}>
       <div className="relative h-full">
         {bar && (
-          <div className={cn("absolute inset-x-0 top-0 z-30 transition-[background-color,box-shadow] duration-200", scrolled ? "glass shadow-[0_1px_0_var(--border)]" : bleed ? "bg-transparent" : large ? "bg-background" : "glass shadow-[0_1px_0_var(--border)]")} style={{ paddingTop: "var(--status-h)" }}>
+          <div className={cn("absolute inset-x-0 top-0 z-30 transition-[background-color,box-shadow] duration-200", scrolled ? "glass shadow-[0_1px_0_var(--border)]" : bleed ? "bg-transparent" : large ? "bg-transparent" : "glass shadow-[0_1px_0_var(--border)]")} style={{ paddingTop: "var(--status-h)" }}>
             <div className="flex h-11 items-center gap-1 px-2">
               <div className="flex min-w-[72px] items-center">
                 {backTo !== undefined && (

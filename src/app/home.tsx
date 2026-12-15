@@ -13,7 +13,7 @@ import { DealCard, HomeCard, LineChart, useHoldings, useListingRows, useMyCases 
 import { StoriesRow } from "./social";
 import { Orb } from "./assistant";
 import { useUnreadNotes } from "./notify";
-import { LearnRow, MoneyCard, NeedsYou, ShareEntry, learnedShare } from "./blocks";
+import { AiBrief, LearnRow, MoneyCard, NeedsYou, ShareEntry, learnedShare } from "./blocks";
 
 /** Home: what this person is doing right now, then what they might do next. */
 export function AppHome() {
@@ -103,6 +103,7 @@ function BuyerHome() {
       <Header />
       <SearchPill />
       <NeedsYou />
+      <AiBrief />
       <MoneyCard />
       {cases.length > 0 && (
         <>
@@ -242,6 +243,7 @@ function OwnerHome() {
         </div>
       </div>
       <NeedsYou />
+      <AiBrief />
       {cases.length > 0 && (
         <>
           <SectionHead title={t("In progress", "قيد التنفيذ")} />
@@ -313,6 +315,7 @@ function InvestorHome() {
         <div className="rounded-[18px] bg-surface p-4 edge"><div className="text-[13px] text-muted">{t("Rent this month", "إيجار هذا الشهر")}</div><div className="mt-1 text-[19px] font-bold text-brand-ink tabular">{money(income, { sign: true })}</div></div>
       </div>
       <NeedsYou />
+      <AiBrief />
       {cases.length > 0 && role.key === "overseas" && (
         <>
           <SectionHead title={t("In progress", "قيد التنفيذ")} />

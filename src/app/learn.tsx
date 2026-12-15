@@ -3,14 +3,13 @@
    Each step shows the idea as the app would show it, with one headline and one line of text. */
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useOS } from "@/os/store";
 import { useT } from "@/lib/i18n";
 import { back, go } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
-import { Photo } from "@/ui/kit";
 import { AmlakTile } from "@/brand/brand";
 import { markLearnedShare } from "./blocks";
+import { DeedStack, ShareTower } from "./three-d";
 import { sound } from "@/lib/sound";
 import type { ScreenProps } from "@/screens/shared";
 
@@ -18,15 +17,13 @@ const DUR = 9000;
 
 export function Learn(_: ScreenProps) {
   const t = useT();
-  const token = useOS((s) => s.tokens.find((x) => x.status === "Offer open"));
-  const p = useOS((s) => s.properties.find((x) => x.id === token?.propertyId));
   const [i, setI] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
   const [tick, setTick] = React.useState(0);
   const steps = [
-    { k: "own", title: t("Own part of a rented home.", "امتلك جزءاً من منزل مؤجر."), text: t("Each home is split into shares from AED 500. You choose how many to buy.", "كل منزل مقسم إلى حصص بدءاً من 500 درهم. أنت تختار العدد."), visual: <OwnVisual img={p?.images[0]} name={p?.building} /> },
+    { k: "own", title: t("Own part of a rented home.", "امتلك جزءاً من منزل مؤجر."), text: t("Each home is split into shares from AED 500. You choose how many to buy.", "كل منزل مقسم إلى حصص بدءاً من 500 درهم. أنت تختار العدد."), visual: <ShareTower /> },
     { k: "rent", title: t("Your part of the rent, every month.", "نصيبك من الإيجار كل شهر."), text: t("The manager collects the rent, pays the costs and sends each holder their part.", "يحصل المدير الإيجار ويدفع التكاليف ويرسل لكل مالك نصيبه."), visual: <RentVisual /> },
-    { k: "record", title: t("Every share is on record.", "كل حصة مسجلة."), text: t("The title is checked with the Dubai Land Department and your shares sit on a register in your name.", "يُتحقق من الملكية لدى دائرة الأراضي وتُسجل حصصك باسمك."), visual: <RecordVisual /> },
+    { k: "record", title: t("Every share is on record.", "كل حصة مسجلة."), text: t("The title is checked with the Dubai Land Department and your shares sit on a register in your name.", "يُتحقق من الملكية لدى دائرة الأراضي وتُسجل حصصك باسمك."), visual: <DeedStack /> },
     { k: "sell", title: t("Sell when you choose.", "بع متى شئت."), text: t("List your shares on the resale market. A licensed liquidity provider quotes to buy and to sell.", "اعرض حصصك في سوق إعادة البيع. مزود سيولة مرخص يقدم أسعار الشراء والبيع."), visual: <SellVisual /> },
     { k: "costs", title: t("Clear costs, plain risks.", "تكاليف واضحة ومخاطر صريحة."), text: t("Values can go down as well as up. Shares do not give residency or a visa.", "قد تنخفض القيم أو ترتفع. الحصص لا تمنح إقامة أو تأشيرة."), visual: <CostsVisual /> },
   ];
@@ -112,29 +109,6 @@ export function Learn(_: ScreenProps) {
 
 const glass = "rounded-[22px] bg-white/[0.07] ring-1 ring-white/12 backdrop-blur-xl";
 
-/** A home split into 100 shares; the person's shares light up in gold. */
-function OwnVisual({ img, name }: { img?: string; name?: string }) {
-  const mine = new Set([23, 24, 33, 34, 43, 44]);
-  return (
-    <div className="relative">
-      <div className="relative overflow-hidden rounded-[26px] ring-1 ring-white/15">
-        <Photo k={img ?? "c1"} className="aspect-[4/5]" w={700} />
-        <div className="absolute inset-0 bg-[#03130d]/45" />
-        <div className="absolute inset-0 grid grid-cols-10 grid-rows-10 gap-[4px] p-4">
-          {Array.from({ length: 100 }, (_, k) => (
-            <motion.span key={k} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 + (k % 10) * 0.025 + Math.floor(k / 10) * 0.025, duration: 0.3 }}
-              className={cn("rounded-[5px]", mine.has(k) ? "bg-[#dfc42b] shadow-[0_0_16px_rgb(223_196_43/0.75)]" : "bg-white/[0.08] ring-1 ring-inset ring-white/30 backdrop-blur-[2px]")} />
-          ))}
-        </div>
-        <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }} className="absolute end-4 top-4 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md">100 shares</motion.span>
-      </div>
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className={cn(glass, "absolute -bottom-5 start-4 end-4 flex items-center gap-3 p-3")}>
-        <span className="grid size-10 place-items-center rounded-[12px] bg-[#dfc42b] text-[#1d1700]"><Icon name="chart-pie" className="size-5" /></span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{name ?? "Sobha Creek Vistas"}</span><span className="block text-[13px] text-white/65">6 of 100 shares · AED 3,000</span></span>
-      </motion.div>
-    </div>
-  );
-}
 
 /** Monthly payouts arriving in the wallet. */
 function RentVisual() {
@@ -153,34 +127,19 @@ function RentVisual() {
   );
 }
 
-/** The checks behind every share. */
-function RecordVisual() {
-  const rows: [string, string, string][] = [["landmark", "Title deed", "Checked with the Dubai Land Department"], ["shield-check", "Custody", "Held by a licensed custodian"], ["users", "Register", "Your shares, in your name"], ["scale", "Sharia", "Joint ownership, approved structure"]];
+
+/** Selling, as the app shows it: sell now at the quoted price, or list at your own. */
+function SellVisual() {
+  const rows: [string, string, string, string][] = [["zap", "Sell now", "AED 104.32 a share", "Paid today by a licensed liquidity provider"], ["tag", "List at your price", "You set it", "Other owners can buy it; cancel any time"]];
   return (
-    <div className={cn(glass, "divide-y divide-white/10 overflow-hidden")}>
-      {rows.map(([ic, a, b], k) => (
-        <motion.div key={a} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + k * 0.14 }} className="flex items-center gap-3 p-3.5">
-          <span className="grid size-10 place-items-center rounded-[12px] bg-white/10"><Icon name={ic} className="size-5 text-[#dfc42b]" /></span>
-          <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{a}</span><span className="block text-[13px] text-white/65">{b}</span></span>
-          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35 + k * 0.14, type: "spring", stiffness: 500, damping: 18 }} className="grid size-6 place-items-center rounded-full bg-[#30a46c] text-white"><Icon name="check" className="size-4" /></motion.span>
+    <div className="space-y-2.5">
+      {rows.map(([ic, a, v, b], k) => (
+        <motion.div key={a} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + k * 0.15 }} className={cn(glass, "flex items-start gap-3 p-4", k === 0 && "ring-2 ring-[#dfc42b]/70")}>
+          <span className={cn("grid size-10 shrink-0 place-items-center rounded-[12px]", k === 0 ? "bg-[#dfc42b] text-[#1d1700]" : "bg-white/10 text-white")}><Icon name={ic} className="size-5" /></span>
+          <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="text-[15px] font-semibold">{a}</span><span className="text-[13px] font-semibold text-white/80">{v}</span></span><span className="mt-0.5 block text-[13px] text-white/65">{b}</span></span>
         </motion.div>
       ))}
-    </div>
-  );
-}
-
-/** Two-way quotes on the resale market. */
-function SellVisual() {
-  const bids = [["10.42", 120], ["10.40", 260], ["10.36", 410]];
-  const asks = [["10.48", 90], ["10.51", 230], ["10.55", 380]];
-  return (
-    <div className={cn(glass, "p-4")}>
-      <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">SCV · Resale</span><span className="rounded-full bg-[#30a46c]/20 px-2 py-0.5 text-[12px] font-semibold text-[#7be3ad]">Open</span></div>
-      <div className="mt-3 grid grid-cols-2 gap-3 text-[13px] tabular">
-        <div><div className="mb-1.5 text-white/55">Buyers pay</div>{bids.map(([p, q], k) => <motion.div key={p} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 + k * 0.1 }} className="relative mb-1 flex justify-between overflow-hidden rounded-[8px] px-2 py-1.5"><span className="absolute inset-y-0 start-0 bg-[#30a46c]/25" style={{ width: `${(q as number) / 4.1}%` }} /><span className="relative font-semibold text-[#7be3ad]">{p}</span><span className="relative text-white/70">{q}</span></motion.div>)}</div>
-        <div><div className="mb-1.5 text-white/55">Sellers ask</div>{asks.map(([p, q], k) => <motion.div key={p} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 + k * 0.1 }} className="relative mb-1 flex justify-between overflow-hidden rounded-[8px] px-2 py-1.5"><span className="absolute inset-y-0 end-0 bg-[#e5484d]/25" style={{ width: `${(q as number) / 4.1}%` }} /><span className="relative font-semibold text-[#ff8a8e]">{p}</span><span className="relative text-white/70">{q}</span></motion.div>)}</div>
-      </div>
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="mt-3 flex h-11 items-center justify-center rounded-[12px] bg-white text-[15px] font-semibold text-[#062818]">Sell 40 shares at AED 10.42</motion.div>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className={cn(glass, "flex items-center justify-between px-4 py-3 text-[14px]")}><span className="text-white/70">You receive for 40 shares</span><span className="font-bold tabular">AED 4,131.07</span></motion.div>
     </div>
   );
 }

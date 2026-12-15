@@ -139,7 +139,7 @@ function AiSection() {
 /* ------------------------------------------------ Footer ------------------------------------------------ */
 
 const FOOT: [string, [string, string][]][] = [
-  ["The app", [["Open the app", "app/"], ["Search homes", "app/#/discover"], ["Property Share", "app/#/discover?purpose=shares"], ["Reels", "app/#/reels"], ["Amlak AI", "app/#/assistant"]]],
+  ["The app", [["Open the app", "app/"], ["Search homes", "app/#/discover"], ["Property Share", "app/#/discover?purpose=shares"], ["Reels", "app/#/reels"], ["Amlak AI", "app/#/assistant"], ["Brand kit", "brand/"]]],
   ["Ventures", [["Amlak OS", "team/#/os"], ["Property Portal", "team/#/portal"], ["Tokenization Platform", "team/#/tokenization"], ["Investment Products", "team/#/investment-products"], ["Strategic Capital", "team/#/strategic-capital"]]],
   ["On this page", [["How it works", "#journey"], ["Homes", "#homes"], ["Property Share", "#own"], ["Ventures", "#ventures"], ["Partners", "#partners"]]],
 ];

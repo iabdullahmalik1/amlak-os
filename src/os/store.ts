@@ -223,7 +223,7 @@ export const useOS = createWithEqualityFn<Store>()(
       role: DEFAULT_ROLE,
       as: null,
       setAs: (as) => set({ as }),
-      theme: "dark",
+      theme: "light",
       lang: "en",
       device: "ios",
       signedIn: ["p_aisha", "p_grace", "p_ahmed", "p_omars", "p_james", "p_noura"],
@@ -615,15 +615,23 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 6,
+      version: 8,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
         if (from < 4) return { role: p.role } as Store;
         // v5: posts gained polls and video; reload the seeded feed and keep everything else.
         if (from < 5) { const { posts: _old, ...rest } = p; void _old; return rest as Store; }
         // v6: notifications became records raised by the platform; start them from the curated seed.
-        if (from < 6) { const { notices: _n, ...rest } = p as Store; void _n; return rest as Store; }
-        return p as Store;
+        if (from < 6) { const { notices: _n, ...rest } = p as Store; void _n; return { ...rest, theme: "light" } as Store; }
+        // v7: the bright Amlak look became the default appearance (the person can still choose dark).
+        const q = (from < 7 ? { ...p, theme: "light" } : p) as Store;
+        // v8: seeded agent threads put their opening message after the replies; move it back to the start of its thread.
+        if (from < 8 && q.messages) {
+          const firstAt = new Map<string, number>();
+          q.messages.forEach((m) => { if (m.chatId.startsWith("ch_ld") && !/-1$/.test(m.id)) { const t = new Date(m.at).getTime(); firstAt.set(m.chatId, Math.min(firstAt.get(m.chatId) ?? Infinity, t)); } });
+          return { ...q, messages: q.messages.map((m) => (m.chatId.startsWith("ch_ld") && /-1$/.test(m.id) && (firstAt.get(m.chatId) ?? Infinity) < new Date(m.at).getTime() ? { ...m, at: new Date((firstAt.get(m.chatId) as number) - 60000).toISOString() } : m)) };
+        }
+        return q;
       },
       storage: createJSONStorage(() => splitStorage),
       partialize: (s) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as Partial<Store>,

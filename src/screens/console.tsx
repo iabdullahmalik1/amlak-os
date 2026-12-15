@@ -8,10 +8,11 @@ import type { Approval, Business, Case } from "@/os/types";
 import { aed, ago, cn, compact, date, dateTime, greeting, num, pct, sum } from "@/lib/utils";
 import { go } from "@/lib/router";
 import { Icon } from "@/ui/icon";
-import { Avatar, Badge, Bars, Button, Card, CardHeader, Dot, Donut, Empty, KV, OrgLogo, PageHeader, Photo, Progress, Section, Segmented, Sheet, Sparkline, Stat, Table } from "@/ui/kit";
-import { BUSINESS_META, CaseCard, CaseList, PartyMark, PartyName } from "@/ui/domain";
+import { Avatar, Badge, Bars, Button, Card, CardHeader, Dot, Donut, Empty, KV, OrgLogo, PageHeader, Photo, Progress, Section, Segmented, Sparkline, Stat, Table } from "@/ui/kit";
+import { BUSINESS_META, CaseList, PartyMark, PartyName } from "@/ui/domain";
 import { OsMap } from "@/ui/osmap";
 import type { ScreenProps } from "./shared";
+import { ApprovalSheet, WorkQueue } from "@/team/queue";
 
 const last = (a: number[]) => a[a.length - 1];
 const growth = (a: number[]) => (a.length > 1 && a[a.length - 2] ? ((last(a) - a[a.length - 2]) / a[a.length - 2]) * 100 : 0);
@@ -126,37 +127,13 @@ export function ConsoleHome() {
   const shown = focus ? [bizTiles.find((t) => t.b === focus)!, ...bizTiles.filter((t) => t.b !== focus)] : bizTiles;
   return (
     <div>
-      <PageHeader eyebrow={`${me.title}`} title={greeting(me.name)} sub={focus ? `${BUSINESS_META[focus].label} today, and how it sits in the group.` : ({ compliance: "Identity checks, screening, rules and regulatory reports across every business.", sharia: "Every product structure, the approvals waiting for the committee, and the audit.", treasury: "Client money, payouts, escrow and settlement across every business." } as Record<string, string>)[role.key] ?? "The group on one screen: six businesses on one operating system."} actions={<>{canOpen(role, "o.journeys") && <Button variant="outline" icon="route" onClick={() => go("o.journeys")}>Journeys</Button>}<Button icon="inbox" onClick={() => go("o.approvals")}>Approvals{myApprovals.length ? ` (${myApprovals.length})` : ""}</Button></>} />
+      <PageHeader eyebrow={`${me.title}`} title={greeting(me.name)} sub={focus ? `${BUSINESS_META[focus].label} today, and how it sits in the group.` : ({ compliance: "Identity checks, screening, rules and regulatory reports across every business.", sharia: "Every product structure, the approvals waiting for the committee, and the audit.", treasury: "Client money, payouts, escrow and settlement across every business." } as Record<string, string>)[role.key] ?? "The group on one screen: six businesses on one operating system."} actions={<>{canOpen(role, "o.journeys") && <Button variant="outline" icon="route" onClick={() => go("o.journeys")}>Journeys</Button>}<Button variant="outline" icon="inbox" onClick={() => go("o.approvals")}>Approvals{myApprovals.length ? ` (${myApprovals.length})` : ""}</Button></>} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{KPIS[role.key] ?? groupKpis}</div>
+      <WorkQueue />
 
-      <div className="mt-5 grid gap-5 2xl:grid-cols-[1.5fr_1fr]">
-        <Card className="overflow-hidden">
-          <CardHeader icon="layers" title="Amlak OS" action={<Badge tone="success" dot>All systems normal</Badge>} />
-          <OsMap />
-        </Card>
-        <Card>
-          <CardHeader icon="activity" title="Live activity" />
-          <div className="max-h-[420px] divide-y divide-[var(--border)] overflow-y-auto scrollbar-thin">
-            {feed.slice(0, 14).map((e) => (
-              <button key={e.id} type="button" onClick={() => e.link && (window.location.hash = e.link)} className="flex w-full gap-3 px-5 py-2.5 text-start hover:bg-surface-2">
-                <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", e.tone === "success" ? "bg-success" : e.tone === "warning" ? "bg-warning" : "bg-info")} />
-                <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{e.title}</span><span className="block truncate text-[12px] text-muted">{e.detail}</span></span>
-                <span className="shrink-0 text-[12px] text-subtle">{ago(e.at)}</span>
-              </button>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      {(tasks.length > 0 || myApprovals.length > 0) && (
-        <Section title="Needs you">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {myApprovals.slice(0, 3).map((a) => <ApprovalCard key={a.id} a={a} />)}
-            {tasks.slice(0, 6).map((c) => <CaseCard key={c.id} c={c} />)}
-          </div>
-        </Section>
-      )}
+      <Section title="Today in numbers">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{KPIS[role.key] ?? groupKpis}</div>
+      </Section>
 
       <Section title="Businesses">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -173,6 +150,27 @@ export function ConsoleHome() {
               </Card>
             );
           })}
+        </div>
+      </Section>
+
+      <Section title="Platform">
+        <div className="grid gap-5 2xl:grid-cols-[1.5fr_1fr]">
+          <Card className="overflow-hidden">
+            <CardHeader icon="layers" title="Amlak OS" action={<Badge tone="success" dot>All systems normal</Badge>} />
+            <OsMap />
+          </Card>
+          <Card>
+            <CardHeader icon="activity" title="Live activity" />
+            <div className="max-h-[420px] divide-y divide-[var(--border)] overflow-y-auto scrollbar-thin">
+              {feed.slice(0, 14).map((e) => (
+                <button key={e.id} type="button" onClick={() => e.link && (window.location.hash = e.link)} className="flex w-full gap-3 px-5 py-2.5 text-start hover:bg-surface-2">
+                  <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", e.tone === "success" ? "bg-success" : e.tone === "warning" ? "bg-warning" : "bg-info")} />
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{e.title}</span><span className="block truncate text-[12px] text-muted">{e.detail}</span></span>
+                  <span className="shrink-0 text-[12px] text-subtle">{ago(e.at)}</span>
+                </button>
+              ))}
+            </div>
+          </Card>
         </div>
       </Section>
 
@@ -209,24 +207,6 @@ function ApprovalCard({ a }: { a: Approval }) {
   );
 }
 
-function ApprovalSheet({ a, open, onOpenChange }: { a: Approval; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const me = usePersona();
-  const role = useRole();
-  const decide = useOS((s) => s.decide);
-  const own = a.makerId === me.id;
-  const allowed = (role.all || a.checker.includes(role.key)) && !own && a.status === "pending";
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={a.title} sub={`${a.ref} · ${a.kind}`} footer={allowed ? <div className="grid grid-cols-2 gap-2"><Button variant="danger" onClick={() => { decide(a.id, "rejected", me.id); onOpenChange(false); toast("Declined", { description: a.title }); }}>Decline</Button><Button icon="check" onClick={() => { decide(a.id, "approved", me.id); onOpenChange(false); toast.success("Approved", { description: a.title }); }}>Approve</Button></div> : undefined}>
-      <div className="space-y-4">
-        <p className="text-[14px] leading-relaxed">{a.detail}</p>
-        <Card className="p-4"><KV rows={[["Business", BUSINESS_META[a.business].label], ["Raised by", <span key="m" className="inline-flex items-center gap-1.5"><PartyMark id={a.makerId} size={18} /><PartyName id={a.makerId} /></span>], ["Raised", dateTime(a.createdAt)], ["Second signature from", a.checker.map((k) => ROLES.find((r) => r.key === k)?.label).join(" or ")], ...(a.amount ? [["Amount", aed(a.amount)] as [string, string]] : []), ["Status", a.status === "pending" ? "Waiting" : a.status === "approved" ? `Approved ${a.decidedAt ? ago(a.decidedAt) : ""}` : "Declined"]]} /></Card>
-        {own && <div className="rounded-[14px] bg-warning-soft p-3 text-[13px] text-warning">You raised this item, so a colleague must approve it. Four eyes apply to everyone, the administrator included.</div>}
-        {!own && !allowed && a.status === "pending" && <div className="rounded-[14px] bg-surface-3 p-3 text-[13px] text-muted">Waiting for {a.checker.map((k) => ROLES.find((r) => r.key === k)?.label).join(" or ")}.</div>}
-      </div>
-    </Sheet>
-  );
-}
-
 export function Approvals() {
   const role = useRole();
   const me = usePersona();
@@ -240,7 +220,7 @@ export function Approvals() {
     <div>
       <PageHeader title="Approvals" />
       <Segmented value={tab} onChange={setTab} className="mb-4" options={[{ value: "me", label: "For me", count: mine.length }, { value: "others", label: "Waiting for others", count: approvals.filter((a) => a.status === "pending" && !mine.includes(a)).length }, { value: "raised", label: "Raised by me" }, { value: "done", label: "Done" }]} />
-      {list.length ? (
+      {tab === "me" ? <WorkQueue only="approval" title="For your signature" /> : list.length ? (
         <>
         <div className="grid gap-3 md:hidden">{list.map((a) => <ApprovalCard key={a.id} a={a} />)}</div>
         <Card className="hidden md:block">

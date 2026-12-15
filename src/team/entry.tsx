@@ -16,7 +16,8 @@ import { AccountChip, Rail, RailTopbar } from "@/shell/rail";
 import { Backdrop } from "@/ui/backdrop";
 import { Video } from "@/ui/video";
 import { SCREENS } from "@/screens";
-import { AiBrief, Copilot, useCopilotKey } from "./copilot";
+import { Copilot, useCopilotKey } from "./copilot";
+import { ShortcutHelp, useGoKeys } from "./queue";
 import { SPACE_SCREENS, readSpace, spaceFor, writeSpace } from "./spaces";
 
 /* The Amlak team console: its own address, its own sign-in, and nothing a customer or partner sees. */
@@ -101,6 +102,8 @@ function TeamShell() {
   const [collapsed, setCollapsed] = React.useState(false);
   useCommandK(() => setSearch(true));
   useCopilotKey(React.useCallback(() => setAi(true), []));
+  const [keysHelp, setKeysHelp] = React.useState(false);
+  useGoKeys(React.useCallback(() => setKeysHelp(true), []));
   const ok = !!SCREENS[route.screen] && (SPACE_SCREENS.has(route.screen) || TEAM_NAV.some((n) => n.id === route.screen));
   React.useEffect(() => { if (!ok) go("o.launch", undefined, undefined, { replace: true }); }, [ok]);
   React.useEffect(() => setMenu(false), [route.screen]);
@@ -131,7 +134,6 @@ function TeamShell() {
             <div className="mx-auto max-w-[1520px] px-4 py-6 md:px-8 md:py-7">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={`${route.screen}:${route.param ?? ""}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-                  {route.screen === "o.home" && <AiBrief onAsk={() => setAi(true)} />}
                   <React.Suspense fallback={<ScreenSkeleton />}>{Screen ? <Screen param={route.param} query={route.query} /> : null}</React.Suspense>
                 </motion.div>
               </AnimatePresence>
@@ -141,6 +143,7 @@ function TeamShell() {
       </div>
       <SearchPalette open={search} onOpenChange={setSearch} />
       <Copilot open={ai} onClose={() => setAi(false)} />
+      <ShortcutHelp open={keysHelp} onOpenChange={setKeysHelp} />
       <div id="frame-portal" />
       <LiveLayer extra={CARE_EXTRA} />
     </div>
@@ -172,6 +175,7 @@ function TeamAccount() {
                   <div className="flex items-center justify-between px-3 py-2 text-muted"><span>Session</span><span className="tabular">{Math.floor(left / 60)}h {left % 60}m left</span></div>
                   <a href={`${import.meta.env.BASE_URL}app/`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="smartphone" className="size-4" />Open the Amlak app</a>
                   <a href={`${import.meta.env.BASE_URL}demo/`} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="layout-grid" className="size-4" />Platform views</a>
+                  <a href={`${import.meta.env.BASE_URL}brand/`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="sparkle" className="size-4" />Brand kit</a>
                   <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="globe" className="size-4" />Public site</a>
                   <button type="button" onClick={() => { clearSession("team"); useOS.setState({ as: null }); resetTo("o.launch"); }} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-danger hover:bg-surface-2"><Icon name="log-out" className="size-4" />Sign out</button>
                 </div>

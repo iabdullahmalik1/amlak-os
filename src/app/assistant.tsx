@@ -53,7 +53,7 @@ export function Assistant() {
     setListening(true); r.start();
   };
   const last = msgs[msgs.length - 1];
-  const chips = last?.a?.chips ?? (msgs.length ? [] : ["2 bed in Dubai Marina under 3.5M", "What can I borrow on AED 35,000 a month?", "Which token pays the most?", "How is my portfolio doing?", "How do tokens work?", "What fees do I pay when I buy?"]);
+  const chips = last?.a?.chips ?? (msgs.length ? [] : ["2 bed in Dubai Marina under 3.5M", "What fees do I pay?", "Which token pays the most?", "How is my portfolio doing?", "How do tokens work?", "What fees do I pay when I buy?"]);
   return (
     <div className="relative flex h-full flex-col bg-background">
       <div className="absolute inset-x-0 top-0 h-[340px] overflow-hidden"><div className="ai-gradient absolute -top-40 start-1/2 size-[420px] -translate-x-1/2 rounded-full opacity-25 blur-[90px]" /></div>

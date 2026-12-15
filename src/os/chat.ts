@@ -9,7 +9,9 @@ export const CARE: Person = {
 };
 
 /** A time after a seed event, never later than now: sample history must not arrive as new messages. */
-const plus = (iso: string, mins: number) => new Date(Math.min(Date.now() - 60000, new Date(iso).getTime() + mins * 60000)).toISOString();
+/* Thread times are built unclamped, then the whole thread is shifted back if its last message would be in the future,
+   so the order and the gaps between messages stay true (clamping each message alone put the opening line last). */
+const plus = (iso: string, mins: number) => new Date(new Date(iso).getTime() + mins * 60000).toISOString();
 const ago = (mins: number) => new Date(Date.now() - mins * 60000).toISOString();
 const ORDER = ["new", "contacted", "viewing", "offer", "won"];
 const aedShort = (n: number) => (n >= 1e6 ? `AED ${(n / 1e6).toFixed(n % 1e6 ? 2 : 0)}M` : `AED ${Math.round(n / 1000)}K`);
@@ -38,6 +40,9 @@ function leadThread(l: Lead, person: Person | undefined, agent: Person | undefin
     m("s4", "system", plus(l.createdAt, 60 * 26 + 30), `Offer of AED ${offer.toLocaleString("en-US")} sent to the owner`, { kind: "system", icon: "file-signature" });
   }
   if (l.stage === "won") m("s5", "system", plus(l.createdAt, 60 * 50), "Form F signed by both parties", { kind: "system", icon: "badge-check" });
+  const latest = Math.max(...out.map((x) => new Date(x.at).getTime()));
+  const shift = Math.max(0, latest - (Date.now() - 60000));
+  if (shift) out.forEach((x) => { x.at = new Date(new Date(x.at).getTime() - shift).toISOString(); });
   return out.sort((a, b) => a.at.localeCompare(b.at));
 }
 

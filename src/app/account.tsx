@@ -55,26 +55,26 @@ export function Account() {
 
       <Group title={t("Yours", "الخاص بك")}>
         <Item icon="wallet" tint="bg-[#0c653a]" title={t("Wallet", "المحفظة")} onClick={() => go("c.wallet")} />
-        <Item icon="chart-pie" tint="bg-[#b38f00]" title={t("Portfolio", "المحفظة الاستثمارية")} border onClick={() => go("c.portfolio")} />
-        <Item icon="heart" tint="bg-[#ff375f]" title={t("Saved homes", "المنازل المحفوظة")} border onClick={() => go("c.saved")} />
-        <Item icon="key-round" tint="bg-[#0a84ff]" title={t("My home", "منزلي")} border onClick={() => go("c.rent")} />
-        <Item icon="building-2" tint="bg-[#5e5ce6]" title={t("My properties", "عقاراتي")} border onClick={() => go("c.owner")} />
-        <Item icon="landmark" tint="bg-[#64748b]" title={t("Home finance with partner banks", "التمويل عبر البنوك الشريكة")} value={t("Later", "لاحقاً")} border onClick={() => go("c.finance")} />
-        <Item icon="users" tint="bg-[#30d158]" title={t("Community", "المجتمع")} border onClick={() => go("c.community")} />
+        <Item icon="chart-pie" tint="bg-[#a88e0b]" title={t("Portfolio", "المحفظة الاستثمارية")} border onClick={() => go("c.portfolio")} />
+        <Item icon="heart" tint="bg-[#cc3333]" title={t("Saved homes", "المنازل المحفوظة")} border onClick={() => go("c.saved")} />
+        <Item icon="key-round" tint="bg-[#005a50]" title={t("My home", "منزلي")} border onClick={() => go("c.rent")} />
+        <Item icon="building-2" tint="bg-[#062d1b]" title={t("My properties", "عقاراتي")} border onClick={() => go("c.owner")} />
+        <Item icon="landmark" tint="bg-[#6f7871]" title={t("Home finance with partner banks", "التمويل عبر البنوك الشريكة")} value={t("Later", "لاحقاً")} border onClick={() => go("c.finance")} />
+        <Item icon="users" tint="bg-[#3f8d63]" title={t("Community", "المجتمع")} border onClick={() => go("c.community")} />
       </Group>
 
       <Group>
         <Item icon="briefcase" tint="bg-brand" title={t("Your deals", "صفقاتك")} value={cases.filter((c) => c.status === "active").length || undefined} onClick={() => go("c.activity")} />
-        <Item icon="message-circle" tint="bg-[#10b981]" title={t("Messages", "الرسائل")} value={unread || undefined} border onClick={() => go("c.chats")} />
-        <Item icon="file-down" tint="bg-[#0ea5e9]" title={t("Statements", "الكشوفات")} border onClick={async () => { await statementPdf(me.id, statement); toast.success(t("Statement downloaded", "تم تنزيل الكشف")); }} />
-        <Item icon="shield-check" tint="bg-[#16a34a]" title={t("Verification", "التحقق")} value={kycLabel} border onClick={() => go(kyc && kyc.status !== "approved" ? (kyc.status === "draft" ? "c.onboarding" : "c.kyc") : "c.profile")} />
-        <Item icon="folder-lock" tint="bg-[#3b82f6]" title={t("Documents", "المستندات")} onClick={() => setSheet("docs")} />
-        <Item icon="share-2" tint="bg-[#a855f7]" title={t("Data you share", "البيانات المشتركة")} value={activeShares || undefined} onClick={() => setSheet("sharing")} />
+        <Item icon="message-circle" tint="bg-[#1f774b]" title={t("Messages", "الرسائل")} value={unread || undefined} border onClick={() => go("c.chats")} />
+        <Item icon="file-down" tint="bg-[#1b8f7f]" title={t("Statements", "الكشوفات")} border onClick={async () => { await statementPdf(me.id, statement); toast.success(t("Statement downloaded", "تم تنزيل الكشف")); }} />
+        <Item icon="shield-check" tint="bg-[#3f8d63]" title={t("Verification", "التحقق")} value={kycLabel} border onClick={() => go(kyc && kyc.status !== "approved" ? (kyc.status === "draft" ? "c.onboarding" : "c.kyc") : "c.profile")} />
+        <Item icon="folder-lock" tint="bg-[#005a50]" title={t("Documents", "المستندات")} onClick={() => setSheet("docs")} />
+        <Item icon="share-2" tint="bg-[#8a7409]" title={t("Data you share", "البيانات المشتركة")} value={activeShares || undefined} onClick={() => setSheet("sharing")} />
       </Group>
 
       <Group title={t("Preferences", "التفضيلات")}>
-        <div className="flex items-center gap-3 px-4 py-2.5"><Tint icon="languages" tint="bg-[#f97316]" /><span className="flex-1 text-[16px]">{t("Language", "اللغة")}</span><Segment className="w-[148px]" value={lang} onChange={setLang} options={[["en", "English"], ["ar", "العربية"]]} /></div>
-        <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-2.5"><Tint icon="moon" tint="bg-[#475569]" /><span className="flex-1 text-[16px]">{t("Appearance", "المظهر")}</span><Segment className="w-[148px]" value={theme} onChange={setTheme} options={[["light", t("Light", "فاتح")], ["dark", t("Dark", "داكن")]]} /></div>
+        <div className="flex items-center gap-3 px-4 py-2.5"><Tint icon="languages" tint="bg-[#a8670c]" /><span className="flex-1 text-[16px]">{t("Language", "اللغة")}</span><Segment className="w-[148px]" value={lang} onChange={setLang} options={[["en", "English"], ["ar", "العربية"]]} /></div>
+        <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-2.5"><Tint icon="moon" tint="bg-[#4e5852]" /><span className="flex-1 text-[16px]">{t("Appearance", "المظهر")}</span><Segment className="w-[148px]" value={theme} onChange={setTheme} options={[["light", t("Light", "فاتح")], ["dark", t("Dark", "داكن")]]} /></div>
         <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-3"><Tint icon="scan-face" tint="bg-brand" /><span className="flex-1 text-[16px]">Face ID</span><Switch on={faceId} onChange={setFaceId} /></div>
         <Item icon="bell" tint="bg-danger" title={t("Notifications", "الإشعارات")} border onClick={() => go("c.notifications")} />
       </Group>
@@ -87,8 +87,8 @@ export function Account() {
 
       <Group>
         <Item icon="message-circle" tint="bg-brand" title={t("Help and chat", "المساعدة والدردشة")} onClick={() => toast(t("Connecting you to the Amlak team", "جارٍ توصيلك بفريق أملاك"))} />
-        <Item icon="circle-play" tint="bg-[#b8860b]" title={t("How Property Share works", "كيف تعمل حصص العقار")} border onClick={() => go("c.learn", "property-share")} />
-        <Item icon="file-text" tint="bg-[#64748b]" title={t("Terms and privacy", "الشروط والخصوصية")} border onClick={() => toast(t("Terms and privacy", "الشروط والخصوصية"))} />
+        <Item icon="circle-play" tint="bg-[#a88e0b]" title={t("How Property Share works", "كيف تعمل حصص العقار")} border onClick={() => go("c.learn", "property-share")} />
+        <Item icon="file-text" tint="bg-[#6f7871]" title={t("Terms and privacy", "الشروط والخصوصية")} border onClick={() => toast(t("Terms and privacy", "الشروط والخصوصية"))} />
       </Group>
       <div className="px-4 pt-2"><Btn variant="danger" className="w-full" onClick={() => { signOut(me.id); go("c.home"); }}>{t("Sign out", "تسجيل الخروج")}</Btn></div>
       <div className="flex flex-col items-center gap-1.5 pb-2 pt-8 text-[12px] text-subtle"><AmlakTile size={28} /><span className="font-medium">Amlak · Version 8.0</span><span>Amlak Finance PJSC, Dubai</span></div>
@@ -140,9 +140,9 @@ function DocsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
   const owned = useOS((s) => s.properties.filter((p) => p.ownerId === me.id));
   const overseas = me.residency === "overseas";
   const docs: [string, string, string, string][] = [
-    ...(overseas ? [[t("Passport", "جواز السفر"), t("Verified", "موثق"), "book-user", "bg-[#1c2541]"] as [string, string, string, string]] : [[t("Emirates ID", "الهوية الإماراتية"), t("From UAE Pass", "من الهوية الرقمية"), "id-card", "bg-brand"] as [string, string, string, string], [t("Residence visa", "تأشيرة الإقامة"), t("From UAE Pass", "من الهوية الرقمية"), "stamp", "bg-brand"] as [string, string, string, string]]),
-    ...(me.income ? [[t("Salary certificate", "شهادة الراتب"), date(new Date(Date.now() - 9 * 864e5)), "file-text", "bg-[#3b82f6]"] as [string, string, string, string]] : []),
-    ...(tenancy ? [[t("Tenancy contract", "عقد الإيجار"), `Ejari ${tenancy.ejari}`, "key-round", "bg-[#f97316]"] as [string, string, string, string]] : []),
+    ...(overseas ? [[t("Passport", "جواز السفر"), t("Verified", "موثق"), "book-user", "bg-[#062d1b]"] as [string, string, string, string]] : [[t("Emirates ID", "الهوية الإماراتية"), t("From UAE Pass", "من الهوية الرقمية"), "id-card", "bg-brand"] as [string, string, string, string], [t("Residence visa", "تأشيرة الإقامة"), t("From UAE Pass", "من الهوية الرقمية"), "stamp", "bg-brand"] as [string, string, string, string]]),
+    ...(me.income ? [[t("Salary certificate", "شهادة الراتب"), date(new Date(Date.now() - 9 * 864e5)), "file-text", "bg-[#005a50]"] as [string, string, string, string]] : []),
+    ...(tenancy ? [[t("Tenancy contract", "عقد الإيجار"), `Ejari ${tenancy.ejari}`, "key-round", "bg-[#a8670c]"] as [string, string, string, string]] : []),
     ...owned.map((p) => [`${t("Title deed", "سند الملكية")}, ${p.building}`, p.titleDeed, "landmark", "bg-gold"] as [string, string, string, string]),
   ];
   return (

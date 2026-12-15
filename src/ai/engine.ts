@@ -33,7 +33,7 @@ export function answer(question: string, personId: string): Answer {
   const first = me?.name.split(" ")[0] ?? "there";
 
   if (!q || /^(hi|hello|hey|salam|marhaba|good (morning|evening|afternoon))\b/.test(q)) {
-    return { text: `Hi ${first}. I can find homes, work out what you can borrow, explain a token or a fund, and tell you how your money is doing. What would you like to do?`, chips: ["2 bed in Dubai Marina under 3.5M", "What can I borrow on AED 35,000 a month?", "Which token pays the most?", "How is my portfolio doing?"] };
+    return { text: `Hi ${first}. I can find homes, explain Property Share and the Vaults, and tell you how your money is doing. What would you like to do?`, chips: ["2 bed in Dubai Marina under 3.5M", "How does Property Share work?", "Which token pays the most?", "How is my portfolio doing?"] };
   }
 
   // Affordability
@@ -61,7 +61,7 @@ export function answer(question: string, personId: string): Answer {
       const price = t ? t.lastPrice : f?.nav ?? 0;
       return { name: t?.symbol ?? f?.short ?? h.assetId, value: h.units * price, gain: h.units * price - h.cost, id: h.assetId, kind: t ? "token" : "fund" };
     }).sort((a, b) => b.value - a.value);
-    if (!hs.length) return { text: "You don't hold any tokens or funds yet. You can start from AED 500 in a rented Dubai home.", actions: [{ label: "See open offers", to: ["c.invest"] }] };
+    if (!hs.length) return { text: "You don't hold any tokens or funds yet. You can start from AED 500 in a rented Dubai home.", actions: [{ label: "See open offers", to: ["c.invest"] }, { label: "How it works, step by step", to: ["c.learn", "share"] }] };
     const total = hs.reduce((a, x) => a + x.value, 0), gain = hs.reduce((a, x) => a + x.gain, 0);
     const cash = st.wallets[personId] ?? 0;
     return {
@@ -123,10 +123,10 @@ export function answer(question: string, personId: string): Answer {
 
   // Fees and process
   if (has(q, "fee", "cost", "charges", "commission")) {
-    return { text: "Buying a home: 4% DLD transfer fee, a trustee fee, and the agent's 2% if one is used; with finance, a 0.25% mortgage registration fee and the bank's arrangement fee. Tokens: 2% when you subscribe to an offer, 1% when you trade on the resale market, nothing to hold them. Funds: the management fee is taken inside the NAV. Every fee is shown before you confirm.", chips: ["What can I borrow on AED 35,000 a month?", "Which token pays the most?"] };
+    return { text: "Buying a home: 4% DLD transfer fee, a trustee fee, and the agent's 2% if one is used; with finance, a 0.25% mortgage registration fee and the bank's arrangement fee. Tokens: 2% when you subscribe to an offer, 1% when you trade on the resale market, nothing to hold them. Funds: the management fee is taken inside the NAV. Every fee is shown before you confirm.", chips: ["How does Property Share work?", "Which token pays the most?"] };
   }
-  if (has(q, "tokeniz", "how does it work", "what is a token", "how do tokens")) {
-    return { text: "A token is a share of one rented property, recorded by the Dubai Land Department and issued on the XRP Ledger by Ctrl Alt, a licensed issuer. You buy from AED 500, receive your share of the rent each month, and can sell on the resale market, where a liquidity provider quotes both sides. Ownership is real: holders share the property itself, not a promise.", actions: [{ label: "See open offers", to: ["c.invest"] }] };
+  if (has(q, "tokeniz", "how does it work", "what is a token", "how do tokens", "property share", "how do shares")) {
+    return { text: "Property Share splits one rented home into shares. The title is checked with the Dubai Land Department and your shares sit on a register in your name, kept by a licensed issuer. You buy from AED 500 and receive your part of the rent each month. To sell, you can sell now at the price a licensed liquidity provider quotes, or list your shares at your own price for other owners to buy. Values can go down as well as up, and shares do not give residency or a visa.", actions: [{ label: "See open offers", to: ["c.invest"] }] };
   }
 
   // Rent
@@ -160,11 +160,11 @@ export function answer(question: string, personId: string): Answer {
       text: `${sorted.length} ${sorted.length === 1 ? "home" : "homes"} ${desc || "match"}, from ${aed(sorted[0].l.price)}${rent ? " a year" : ""}. Each has a valid permit and a checked title. Here ${sorted.length > 4 ? "are the four best priced" : sorted.length > 1 ? "they are" : "it is"}:`,
       cards: sorted.slice(0, 4).map(({ l, p }) => ({ kind: "listing", propertyId: p.id, listingId: l.id }) as Card),
       actions: [{ label: "See all in search", to: ["c.explore"] }],
-      chips: rent ? ["Can I pay rent monthly?"] : [`What can I borrow on AED 35,000 a month?`, "What fees do I pay when I buy?"],
+      chips: rent ? ["Can I pay rent monthly?"] : ["How does Property Share work?", "What fees do I pay when I buy?"],
     };
   }
 
-  return { text: "I can help with homes, finance, tokens, funds, your wallet and your verification. Try one of these, or ask in your own words.", chips: ["3 bed villa in Arabian Ranches", "What can I borrow on AED 50,000 a month?", "Tell me about MG1", "How do tokens work?"] };
+  return { text: "I can help with homes, Property Share, the Vaults, your wallet and your verification. Try one of these, or ask in your own words.", chips: ["3 bed villa in Arabian Ranches", "How does Property Share work?", "Tell me about MG1", "How do tokens work?"] };
 }
 
 /* ------------------------------------------------- Team copilot ------------------------------------------------- */

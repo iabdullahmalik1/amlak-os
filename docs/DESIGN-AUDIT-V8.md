@@ -130,13 +130,13 @@ Priority: P1 blocks a persona or breaks a guardrail; P2 hurts comprehension or t
 
 | # | Page | Finding | Questions | Priority | Fix |
 |---|---|---|---|---|---|
-| C1 | Control centre | Greeting and KPI strip ahead of the queue | P1 | P2 | Phase C: queue first, KPIs with comparison |
+| C1 | Control centre | Greeting and KPI strip ahead of the queue | P1 | P2 | Done in v9: the work queue opens the page, sorted by Amlak AI with reasons; KPIs, ventures and activity follow |
 | C2 | Investment Products | Page still says Funds | W4 | P2 | Done: Property Vaults |
 | C3 | Integrations | Directory already searches, groups, tests and manages; cards lacked last activity and degraded providers had no banner | G1 | P2 | Done: last call on every card, attention banner with Open and test |
 | C4 | CRM | Opened on charts before the pipeline; a card left the board for the contact page | G2, P2 | P1 | Done: opens on the pipeline; a card opens a side preview with stage, tasks, history, call and message |
 | C5 | Verification | Rows already open a drawer with evidence and decision | P2 | P3 | Kept |
 | C8 | Navigation | Paths such as os/integrations, portal/listings and tokenization/assets resolved to the venture overview, so many sidebar links opened the wrong page | S5 | P1 | Done: exact paths match first; every sidebar item in all eight spaces checked by a click test |
-| C6 | Every page | No bulk actions; shortcuts not shown | P3, P5 | P3 | Phase C |
+| C6 | Every page | No bulk actions; shortcuts not shown | P3, P5 | P3 | Done in v9: selection with Approve, Decline, Assign, Snooze and Undo; j, k, x, a, d, s, r, g then a letter, and a ? help sheet; key hints on buttons |
 | C7 | Sidebar | DAO Proptech credit is small and grey | B2 | P2 | Done: Built by lockup at a readable size in every footer |
 
 ### Website
@@ -144,8 +144,8 @@ Priority: P1 blocks a persona or breaks a guardrail; P2 hurts comprehension or t
 | # | Section | Finding | Priority | Fix |
 |---|---|---|---|---|
 | W1 | Footer | "Powered by" credit is small at the end of a line | P2 | Done: Built by with the full lockup, never below 24 px |
-| W2 | Ventures | Card copy is good; cards need product icons in each chip | P3 | Phase D |
-| W3 | Journey | Phone cards are drawn; the app screens behind them should match v8 | P3 | Phase D, after the app |
+| W2 | Ventures | Card copy is good; cards need product icons in each chip | P3 | Done in v9 |
+| W3 | Journey | Phone cards are drawn; the app screens behind them should match v8 | P3 | Done in v9: light app sheets with the app's own cards; Buy no longer leads with finance; Sell shows sell now or list at your price |
 
 Status of the app findings: A1 to A5 and A7 to A11 are done in v8; A6 is done for Property Share (no map button there); A12 is kept.
 
@@ -156,3 +156,17 @@ Status of the app findings: A1 to A5 and A7 to A11 are done in v8; A6 is done fo
 3. Console (done in part): CRM board with preview, integrations banner and last activity, Vaults naming, credit, navigation fix. Next: control centre queue redesign, bulk actions, shortcuts in tooltips.
 4. Website (done in part): footer credit. Next: venture chips with icons, journey screens refreshed to v8.
 5. Verification as each persona, on phone and desktop, against this list.
+
+## 6. Version 9 (December 2026)
+
+| # | Area | Change |
+|---|---|---|
+| V1 | Brand | Lighter shades of Amlak green and gold as 12-step scales, a warm canvas, deep green text and green-tinted shadows; light is the default appearance. Brand kit page at `/brand/` and rules in `docs/BRAND-KIT.md`. Off-brand blues and purples in icon tiles, charts and the inventory grid moved into the brand family. |
+| V2 | First run | Three-screen welcome for new devices only, each on a 3D visual (phone with proof cards, a tower of 100 share blocks, a verified membership phone). Skippable and shown once. |
+| V3 | Explainer | Property Share steps use the 3D tower and the deed stack; the selling step shows sell now or list at your price. |
+| V4 | Resale | Rebuilt as a simple form: Sell now at the liquidity provider's quote, or List at your price within a usual range; value of one share by quarter in place of a trading chart; the Resale tab lists homes, not an order book. The demo views follow. |
+| V5 | Amlak AI, app | Today's brief on Home (rent from shares, offers closing, saved homes under the estimate, vacant homes and renewals for owners), a price read-out on every home with questions to send the agent, a deal summary in the deal room, and a monthly rent figure while choosing an amount. Assistant copy no longer leads with borrowing. |
+| V6 | Amlak AI, console | Work queue triage with verdict, reasons and confidence; draft replies for Amlak Care; next best action on CRM deals with Add as a task. Suggestions never act on their own. |
+| V7 | Console | Control centre rebuilt around the queue; bulk actions and keyboard shortcuts; Approvals "For me" uses the same queue. |
+| V8 | Website | Product chips carry icons; journey phone screens match the v9 app. |
+| V9 | Fixes | Agent chat threads could show the opening message last; threads now keep their order (store version 8 repairs saved data). Membership card moved from black to deep green. Property page finance card now says home finance comes later through partner banks. |

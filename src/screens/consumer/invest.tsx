@@ -113,7 +113,7 @@ export function AssetDetail({ param }: ScreenProps) {
       <Card className="overflow-hidden">
         <Photo k={p.images[0]} className="h-[220px] md:h-[300px]" w={1600} overlay>
           <div className="absolute left-5 top-5 flex flex-wrap gap-1.5">
-            <Badge tone={live ? "success" : t.status === "Offer open" ? "gold" : "neutral"} className="!bg-white/92">{live ? "Trading on the resale market" : t.status}</Badge>
+            <Badge tone={live ? "success" : t.status === "Offer open" ? "gold" : "neutral"} className="!bg-white/92">{live ? "Open for resale" : t.status}</Badge>
             <span className="inline-flex h-[22px] items-center rounded-full bg-black/45 px-2 text-[12px] font-semibold text-white backdrop-blur">{t.symbol}</span>
           </div>
           <div className="absolute bottom-5 left-5 right-5 text-white">
@@ -122,7 +122,7 @@ export function AssetDetail({ param }: ScreenProps) {
           </div>
         </Photo>
         <div className="grid grid-cols-2 gap-4 p-5 md:grid-cols-5">
-          <Metric label={live ? "Last price" : "Token price"} value={`AED ${(live ? t.lastPrice : t.price).toFixed(2)}`} />
+          <Metric label={live ? "Value of one share" : "Share price"} value={`AED ${(live ? t.lastPrice : t.price).toFixed(2)}`} />
           <Metric label="Net rental yield" value={pct(t.netYield)} />
           <Metric label="Gross yield" value={pct(t.grossYield)} />
           <Metric label="Property value" value={aed(p.value, { compact: true })} />
@@ -134,11 +134,11 @@ export function AssetDetail({ param }: ScreenProps) {
         <div className="min-w-0 space-y-5">
           {live ? (
             <Card>
-              <CardHeader icon="chart-line" title="Price on the resale market" sub="Last 24 trading days" action={<span className={cn("text-[14px] font-semibold", t.lastPrice >= 100 ? "text-success" : "text-danger")}>{t.lastPrice >= 100 ? "+" : ""}{(t.lastPrice - 100).toFixed(2)}% since issue</span>} />
-              <div className="px-5 pb-5"><Sparkline data={t.history} height={140} /></div>
-              <div className="grid grid-cols-2 gap-4 border-t border-[var(--border)] p-5">
-                <div><div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.04em] text-subtle">Buyers</div>{book.bids.map((b) => <div key={b.price} className="flex justify-between py-1 text-[13px] tabular"><span className="font-semibold text-success">AED {b.price.toFixed(2)}</span><span className="text-muted">{num(b.units)}</span></div>)}</div>
-                <div><div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.04em] text-subtle">Sellers</div>{book.asks.map((b) => <div key={b.price} className="flex justify-between py-1 text-[13px] tabular"><span className="font-semibold text-danger">AED {b.price.toFixed(2)}</span><span className="text-muted">{num(b.units)}</span></div>)}</div>
+              <CardHeader icon="chart-column" title="Value of one share" sub="Valued each quarter by an RICS registered valuer" action={<span className={cn("text-[14px] font-semibold", t.lastPrice >= t.price ? "text-success" : "text-danger")}>{t.lastPrice >= t.price ? "+" : ""}{(((t.lastPrice - t.price) / t.price) * 100).toFixed(1)}% since the offer</span>} />
+              <div className="px-5 pb-5"><Bars data={[t.price, ...[0.25, 0.5, 0.75, 1].map((k) => +(t.price + (t.lastPrice - t.price) * k).toFixed(2))]} labels={["Offer", "Q1", "Q2", "Q3", "Q4"]} format={(v) => `AED ${v.toFixed(2)}`} color="var(--brand)" /></div>
+              <div className="grid gap-3 border-t border-[var(--border)] p-5 sm:grid-cols-2">
+                <div className="flex items-start gap-3 rounded-[14px] bg-surface-2 p-3 hairline"><span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-gold-soft text-gold-ink"><Icon name="zap" className="size-4" /></span><span><span className="block text-[14px] font-semibold">Sell now at AED {book.bids[0].price.toFixed(2)}</span><span className="block text-[12.5px] text-muted">Paid today by a licensed liquidity provider</span></span></div>
+                <div className="flex items-start gap-3 rounded-[14px] bg-surface-2 p-3 hairline"><span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-soft text-brand-ink"><Icon name="tag" className="size-4" /></span><span><span className="block text-[14px] font-semibold">Or list at your price</span><span className="block text-[12.5px] text-muted">Other owners can buy it; cancel any time</span></span></div>
               </div>
             </Card>
           ) : (

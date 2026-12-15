@@ -1,4 +1,5 @@
 import * as React from "react";
+import { nextBestAction } from "@/ai/insights";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useOS } from "@/os/store";
@@ -371,6 +372,7 @@ function DealPeek({ id, onClose }: { id: string | null; onClose: () => void }) {
   const tasks = React.useMemo(() => allTasks.filter((x) => x.personId === d?.personId && !x.done).slice(0, 3), [allTasks, d?.personId]);
   const acts = React.useMemo(() => allActs.filter((x) => x.personId === d?.personId).slice(0, 4), [allActs, d?.personId]);
   const move = useCrm((s) => s.moveDeal);
+  const addTask = useCrm((s) => s.addTask);
   const person = useOS((s) => s.people.find((p) => p.id === d?.personId));
   if (!d) return <Drawer open={false} onOpenChange={onClose} title=""><div /></Drawer>;
   const stage = DEAL_STAGES.find((x) => x.key === d.stage);
@@ -388,8 +390,16 @@ function DealPeek({ id, onClose }: { id: string | null; onClose: () => void }) {
         <div>
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Stage</div>
           <div className="flex flex-wrap gap-1.5">{DEAL_STAGES.map((x) => <button key={x.key} type="button" onClick={() => { if (x.key !== d.stage) { move(d.id, x.key); sound(x.key === "won" ? "coin" : "tick"); } }} className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors", x.key === d.stage ? "bg-foreground text-background" : "bg-surface-3 text-muted hover:text-foreground")}>{x.label}</button>)}</div>
-          <div className="mt-2 text-[12.5px] text-muted">{days === 0 ? "Updated today" : `Updated ${days} days ago`}{days >= 14 && d.stage !== "won" ? ", stalled" : ""} · {Math.round((stage?.p ?? 0) * 100)}% likely to close</div>
+          <div className="mt-2 text-[12.5px] text-muted">{days === 0 ? "Updated today" : days === 1 ? "Updated yesterday" : `Updated ${days} days ago`}{days >= 14 && d.stage !== "won" ? ", stalled" : ""} · {Math.round((stage?.p ?? 0) * 100)}% likely to close</div>
         </div>
+        {(() => { const nba = nextBestAction(d, acts, tasks); return (
+          <div className="relative overflow-hidden rounded-[16px] p-4 ring-1 ring-[color-mix(in_oklab,var(--brand)_22%,transparent)]" style={{ background: "linear-gradient(135deg, color-mix(in oklab, var(--brand) 7%, var(--surface)), var(--surface))" }}>
+            <div className="flex items-center gap-2 text-[12.5px] font-semibold text-muted"><span className="ai-gradient grid size-6 place-items-center rounded-full"><Icon name="sparkles" className="size-3.5 text-white" weight="fill" /></span>Amlak AI, next best action</div>
+            <div className="mt-2 text-[16px] font-semibold">{nba.title}</div>
+            <div className="mt-0.5 text-[13px] text-muted">{nba.why}</div>
+            {nba.task && <Button size="sm" variant="secondary" icon="plus" className="mt-3" onClick={() => { addTask({ personId: d.personId, dealId: d.id, title: nba.task!, kind: nba.kind, due: new Date(Date.now() + (nba.kind === "call" ? 36e5 : 864e5)).toISOString(), ownerId: d.ownerId }); toast.success("Task added", { description: nba.task }); }}>Add as a task</Button>}
+          </div>
+        ); })()}
         <div>
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Next tasks</div>
           {tasks.length ? <div className="space-y-1.5">{tasks.map((x) => <div key={x.id} className="flex items-center gap-2.5 rounded-[12px] bg-surface-2 px-3 py-2 text-[13px]"><Icon name={KIND_ICON[x.kind]} className="size-4 text-brand-ink" /><span className="flex-1">{x.title}</span><span className="text-[12px] text-muted">{new Date(x.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></div>)}</div> : <div className="text-[13px] text-muted">No open tasks.</div>}

@@ -1,3 +1,4 @@
+import * as React from "react";
 /* Shared app blocks for v8 (docs/DESIGN-AUDIT-V8.md): icon tiles, Needs you, the Property Share entry and the
    DAO Proptech Consultants credit. Each block answers one question for the person and opens one place. */
 import { motion } from "motion/react";
@@ -10,6 +11,7 @@ import { Photo } from "@/ui/kit";
 import { asset } from "@/site/kit";
 import { useActions } from "./notify";
 import { useHoldings } from "./common";
+import { homeBrief } from "@/ai/insights";
 
 /* ------------------------------------------------ Icon tile ------------------------------------------------ */
 
@@ -17,11 +19,11 @@ export type Tone = "brand" | "gold" | "blue" | "rose" | "violet" | "teal" | "neu
 const TONE: Record<Tone, string> = {
   brand: "bg-[#0c653a] text-white",
   gold: "bg-[#dfc42b] text-[#1d1700]",
-  blue: "bg-[#2f6fed] text-white",
-  rose: "bg-[#e5484d] text-white",
-  violet: "bg-[#7c5cff] text-white",
-  teal: "bg-[#12a594] text-white",
-  orange: "bg-[#f76b15] text-white",
+  blue: "bg-[#005a50] text-white",
+  rose: "bg-[#cc3333] text-white",
+  violet: "bg-[#1b8f7f] text-white",
+  teal: "bg-[#3f8d63] text-white",
+  orange: "bg-[#a8670c] text-white",
   neutral: "bg-surface-3 text-foreground",
 };
 
@@ -180,5 +182,65 @@ export function DaoCredit({ className, compact }: { className?: string; compact?
       <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">Built by</span>
       <img src={asset(dark ? "brand/dao-logo-w.png" : "brand/dao-logo.png")} alt="DAO Proptech Consultants" className={cn("w-auto", compact ? "h-7" : "h-9")} />
     </a>
+  );
+}
+
+/* ------------------------------------------------ Amlak AI card ------------------------------------------------ */
+
+/** A short Amlak AI read-out: what it noticed, what it is based on, and questions the person can ask next. */
+export function AiCard({ title = "Amlak AI", basis, lines, questions, askHint, onAsk, className }: { title?: string; basis: string; lines: { icon: string; text: string; tone?: "good" | "note" }[]; questions?: string[]; askHint?: string; onAsk?: (q: string) => void; className?: string }) {
+  if (!lines.length) return null;
+  return (
+    <div className={cn("relative overflow-hidden rounded-[18px] bg-surface p-4 edge", className)}>
+      <div className="ai-gradient pointer-events-none absolute -end-16 -top-16 size-40 rounded-full opacity-[0.12] blur-2xl" />
+      <div className="relative flex items-center gap-2">
+        <span className="ai-gradient grid size-7 place-items-center rounded-full"><Icon name="sparkles" className="size-4 text-white" weight="fill" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold leading-tight">{title}</span><span className="block text-[12px] text-muted">{basis}</span></span>
+      </div>
+      <ul className="relative mt-3 space-y-2.5">
+        {lines.map((l) => (
+          <li key={l.text} className="flex gap-2.5 text-[14px] leading-snug">
+            <span className={cn("mt-px grid size-6 shrink-0 place-items-center rounded-full", l.tone === "good" ? "bg-brand-soft text-brand-ink" : l.tone === "note" ? "bg-gold-soft text-gold-ink" : "bg-surface-3 text-muted")}><Icon name={l.icon} className="size-3.5" /></span>
+            <span>{l.text}</span>
+          </li>
+        ))}
+      </ul>
+      {questions && onAsk && askHint && <div className="relative mt-3.5 text-[12px] font-semibold text-muted">{askHint}</div>}
+      {questions && onAsk && (
+        <div className={cn("relative flex gap-1.5 overflow-x-auto scrollbar-none", askHint ? "mt-1.5" : "mt-3.5")}>
+          {questions.map((q) => <button key={q} type="button" onClick={() => onAsk(q)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3 text-[13px] font-medium active:scale-[0.97]">{q}</button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Today's brief on Home: up to three things Amlak AI noticed in the person's own holdings, offers and saved homes. */
+export function AiBrief() {
+  const me = usePersona();
+  const holdings = useOS((s) => s.holdings);
+  const tokens = useOS((s) => s.tokens);
+  const saved = useOS((s) => s.saved);
+  const listings = useOS((s) => s.listings);
+  const tenancies = useOS((s) => s.tenancies);
+  const lines = React.useMemo(() => homeBrief(me.id), [me.id, holdings, tokens, saved, listings, tenancies]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!lines.length) return null;
+  return (
+    <section className="mx-5 mt-4 overflow-hidden rounded-[20px] bg-surface edge" aria-label="Today, from Amlak AI">
+      <button type="button" onClick={() => go("c.assistant")} className="flex w-full items-center gap-2 px-4 pt-3.5 text-start">
+        <span className="ai-gradient grid size-6 place-items-center rounded-full"><Icon name="sparkles" className="size-3.5 text-white" weight="fill" /></span>
+        <span className="flex-1 text-[14px] font-semibold">Today, from Amlak AI</span>
+        <span className="text-[13px] font-semibold text-brand-ink">Ask</span>
+      </button>
+      <div className="mt-1.5 divide-y divide-[var(--border)]">
+        {lines.map((l) => (
+          <button key={l.text} type="button" onClick={() => go(l.to[0], l.to[1], l.to[2])} className="flex w-full items-center gap-3 px-4 py-3 text-start active:bg-surface-2">
+            <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", l.tone === "good" ? "bg-brand-soft text-brand-ink" : l.tone === "note" ? "bg-gold-soft text-gold-ink" : "bg-surface-3 text-muted")}><Icon name={l.icon} className="size-4" /></span>
+            <span className="min-w-0 flex-1 text-[14.5px] leading-snug">{l.text}</span>
+            <Icon name="chevron-right" className="size-4 shrink-0 text-gray-8 rtl:rotate-180" />
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

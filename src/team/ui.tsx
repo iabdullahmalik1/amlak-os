@@ -113,7 +113,7 @@ export function Pairs({ rows, className }: { rows: [React.ReactNode, React.React
 }
 
 export function StatusDot({ tone }: { tone: "green" | "gold" | "red" | "grey" | "blue" }) {
-  return <span className={cn("inline-block size-2 rounded-full", tone === "green" ? "bg-[#30d158] shadow-[0_0_6px_#30d158]" : tone === "gold" ? "bg-amlak-gold" : tone === "red" ? "bg-danger" : tone === "blue" ? "bg-[#3b82f6]" : "bg-gray-7")} />;
+  return <span className={cn("inline-block size-2 rounded-full", tone === "green" ? "bg-[#30d158] shadow-[0_0_6px_#30d158]" : tone === "gold" ? "bg-amlak-gold" : tone === "red" ? "bg-danger" : tone === "blue" ? "bg-info" : "bg-gray-7")} />;
 }
 
 export function Bar({ value, tone = "brand", className }: { value: number; tone?: "brand" | "gold" | "danger"; className?: string }) {

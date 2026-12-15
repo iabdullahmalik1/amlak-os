@@ -38,7 +38,7 @@ function planSplit(plan: string): [string, number][] {
   return [["On booking, 10%", 0.1], [`During construction, ${during - 10}%`, (during - 10) / 100], [`On handover, ${hand}%`, hand / 100]];
 }
 
-const COLOR: Record<Status, string> = { available: "bg-surface-3 hover:bg-gray-6", held: "bg-[#3b82f6]", reserved: "bg-amlak-gold", sold: "bg-brand" };
+const COLOR: Record<Status, string> = { available: "bg-surface-3 hover:bg-gray-6", held: "bg-[#1b8f7f]", reserved: "bg-amlak-gold", sold: "bg-brand" };
 
 export function Inventory({ p }: { p: Project }) {
   const me = usePersona();
@@ -107,7 +107,7 @@ export function Inventory({ p }: { p: Project }) {
                 )}
                 {u.status === "held" && (
                   <div className="mt-4 space-y-2">
-                    <div className="flex items-center gap-2 text-[13px]"><Icon name="timer" className="size-4 text-[#3b82f6]" />Held for {people.find((x) => x.id === u.buyer)?.name} until {new Date(u.holdUntil ?? Date.now()).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</div>
+                    <div className="flex items-center gap-2 text-[13px]"><Icon name="timer" className="size-4 text-[#1b8f7f]" />Held for {people.find((x) => x.id === u.buyer)?.name} until {new Date(u.holdUntil ?? Date.now()).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</div>
                     <div className="grid grid-cols-2 gap-2"><Button variant="outline" onClick={() => set(u.no, { status: "available", buyer: undefined })}>Release</Button><Button onClick={() => { set(u.no, { status: "reserved" }); createCase("offplan", `${p.name}, ${u.type}, unit ${u.no}`, { customer: u.buyer, developer: p.developerId, escrow: p.escrowBankId }, { amount: u.price }, 0); toast.success("Reservation sent"); }}>Reserve</Button></div>
                   </div>
                 )}

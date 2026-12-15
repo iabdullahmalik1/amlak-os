@@ -10,7 +10,7 @@ import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
 import { go } from "@/lib/router";
 import { cn, num } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
-import { OrgLogo, Photo, Sparkline, Donut } from "@/ui/kit";
+import { OrgLogo, Photo, Donut } from "@/ui/kit";
 import type { Fund, TokenAsset } from "@/os/types";
 import { AppSheet, Btn, Dock, Keypad, Pill, Screen, Segment, UaePassSheet, Done, HScroll, shareLink } from "./ui";
 import { Line, LineChart, useHoldings } from "./common";
@@ -30,11 +30,6 @@ export function useEligible() {
   }), [tokens, funds, overseas]);
 }
 
-const change = (t: TokenAsset) => {
-  const h = t.history;
-  const first = h[Math.max(0, h.length - 8)] ?? t.price;
-  return ((t.lastPrice - first) / first) * 100;
-};
 
 export function Invest({ query }: { query?: URLSearchParams }) {
   const t = useT();
@@ -42,6 +37,7 @@ export function Invest({ query }: { query?: URLSearchParams }) {
   const me = usePersona();
   const { tokens, funds } = useEligible();
   const properties = useOS((s) => s.properties);
+  const holdings = useHoldings(me.id);
   const cash = useOS((s) => s.wallets[me.id] ?? 0);
   const [tab, setTab] = React.useState<"offers" | "market" | "funds">((query?.get("tab") as "offers") ?? "offers");
   const open = tokens.filter((x) => x.status === "Offer open");
@@ -75,16 +71,28 @@ export function Invest({ query }: { query?: URLSearchParams }) {
         </div>
       )}
       {tab === "market" && (
-        <div className="mx-4 overflow-hidden rounded-[18px] bg-surface edge">
-          {live.map((x, i) => {
+        <div className="space-y-3 px-4">
+          <div className="flex items-start gap-3 rounded-[20px] bg-surface p-4 edge">
+            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="repeat" className="size-5" /></span>
+            <div className="min-w-0 flex-1"><div className="text-[16px] font-semibold">{t("Buy and sell between owners", "البيع والشراء بين الملاك")}</div><div className="mt-0.5 text-[13px] leading-snug text-muted">{t("Prices follow each home's latest valuation. A licensed liquidity provider buys and sells every day.", "تتبع الأسعار آخر تقييم لكل منزل. مزود سيولة مرخص يشتري ويبيع يومياً.")}</div></div>
+          </div>
+          {live.map((x) => {
             const p = properties.find((y) => y.id === x.propertyId);
-            const ch = change(x);
+            const since = ((x.lastPrice - x.price) / x.price) * 100;
+            const mine = holdings.find((h) => h.assetId === x.id);
             return (
-              <button key={x.id} type="button" onClick={() => go("c.asset", x.id)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-start active:bg-surface-2", i > 0 && "border-t border-[var(--border)]")}>
-                <Photo k={p?.images[0] ?? "c1"} className="size-11 shrink-0 rounded-[12px]" w={160} />
-                <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{x.symbol}</span><span className="block truncate text-[13px] text-muted">{p?.building}</span></span>
-                <Sparkline data={x.history.slice(-12)} className="w-16" height={28} fill={false} color={ch >= 0 ? "var(--brand)" : "var(--danger)"} />
-                <span className="w-[86px] text-end"><span className="block text-[16px] font-semibold tabular">{x.lastPrice.toFixed(2)}</span><span className={cn("inline-block rounded-[6px] px-1.5 text-[12px] font-semibold tabular", ch >= 0 ? "bg-brand-soft text-brand-ink" : "bg-danger-soft text-danger")}>{ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span></span>
+              <button key={x.id} type="button" onClick={() => go("c.asset", x.id)} className="flex w-full items-center gap-3 rounded-[20px] bg-surface p-3 text-start edge active:scale-[0.99]">
+                <Photo k={p?.images[0] ?? "c1"} className="size-[72px] shrink-0 rounded-[14px]" w={220} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-semibold">{p?.building}</span>
+                  <span className="block truncate text-[13px] text-muted">{p?.community} · {x.netYield.toFixed(1)}% {t("net yield", "صافي العائد")}</span>
+                  <span className="mt-1.5 flex items-center gap-2 text-[13px]">
+                    <span className="font-semibold tabular">{money(x.lastPrice, { decimals: true })} <span className="font-normal text-muted">{t("a share", "للحصة")}</span></span>
+                    <span className={cn("tabular", since >= 0 ? "text-brand-ink" : "text-danger")}>{since >= 0 ? "+" : ""}{since.toFixed(1)}%</span>
+                  </span>
+                  {mine && <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink"><Icon name="chart-pie" className="size-3" />{t("You own", "تملك")} {num(mine.units)}</span>}
+                </span>
+                <Icon name="chevron-right" className="size-5 text-subtle rtl:rotate-180" />
               </button>
             );
           })}
@@ -150,11 +158,9 @@ export function Asset({ param }: { param?: string }) {
   const [tab, setTab] = React.useState<"about" | "income" | "docs">("about");
   const [sheet, setSheet] = React.useState<null | "buy" | "sell">(null);
   const [notify, setNotify] = React.useState(false);
-  const monthsLabel = useMonthLabels(a?.history.length ?? 0);
   if (!a || !p) return <Screen title="" backTo="c.invest"><div /></Screen>;
   const live = a.status === "Live";
   const offer = a.status === "Offer open";
-  const ch = change(a);
   const pct = (a.sold / a.supply) * 100;
   const issuer = orgs.find((o) => o.id === a.issuerId);
   const manager = orgs.find((o) => o.id === a.managerId);
@@ -170,13 +176,7 @@ export function Asset({ param }: { param?: string }) {
       </Photo>
       <div className="px-4 pb-36">
         {live ? (
-          <div className="mt-4">
-            <div className="flex items-end justify-between">
-              <div><div className="text-[13px] text-muted">{t("Last price", "آخر سعر")}</div><div className="text-[34px] font-bold tracking-[-0.03em] tabular">{money(a.lastPrice, { decimals: true })}</div></div>
-              <span className={cn("mb-2 rounded-[8px] px-2 py-0.5 text-[14px] font-semibold tabular", ch >= 0 ? "bg-brand-soft text-brand-ink" : "bg-danger-soft text-danger")}>{ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span>
-            </div>
-            <LineChart className="mt-2" data={a.history} labels={monthsLabel} height={150} format={(n) => n.toFixed(2)} />
-          </div>
+          <LiveValue a={a} />
         ) : offer ? (
           <div className="mt-4 rounded-[20px] bg-surface p-4 edge">
             <div className="flex items-center justify-between"><div className="text-[28px] font-bold tabular">{pct.toFixed(0)}%</div><div className="text-end text-[13px] text-muted">{t("Closes", "يغلق")} {a.closesAt ? date(a.closesAt) : ""}</div></div>
@@ -283,6 +283,39 @@ function useMonthLabels(n: number) {
 
 /* ---------------------------------- Buy ----------------------------------- */
 
+/** A share already on resale: its value, how it has moved since the offer, and the two prices a person can act on today. */
+function LiveValue({ a }: { a: TokenAsset }) {
+  const t = useT();
+  const money = useMoney();
+  const book = useBook(a);
+  const since = ((a.lastPrice - a.price) / a.price) * 100;
+  const q = [a.price, ...a.history.filter((_, i) => i % 3 === 2)].slice(-5);
+  const max = Math.max(...q), min = Math.min(...q) * 0.985;
+  return (
+    <div className="mt-4 space-y-3">
+      <div className="rounded-[20px] bg-surface p-4 edge">
+        <div className="flex items-start justify-between gap-3">
+          <div><div className="text-[13px] text-muted">{t("Value of one share", "قيمة الحصة")}</div><div className="text-[32px] font-bold leading-tight tracking-[-0.03em] tabular">{money(a.lastPrice, { decimals: true })}</div></div>
+          <span className={cn("mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold tabular", since >= 0 ? "bg-brand-soft text-brand-ink" : "bg-danger-soft text-danger")}><Icon name={since >= 0 ? "arrow-up-right" : "arrow-down-right"} className="size-4" />{since >= 0 ? "+" : ""}{since.toFixed(1)}% {t("since the offer", "منذ الطرح")}</span>
+        </div>
+        <div className="mt-4 flex h-[76px] items-end gap-2" aria-label={t("Value each quarter", "القيمة كل ربع")}>
+          {q.map((v, i) => (
+            <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
+              <span className={cn("w-full rounded-[8px]", i === q.length - 1 ? "bg-brand" : "bg-brand/25")} style={{ height: `${18 + ((v - min) / Math.max(0.01, max - min)) * 52}px` }} />
+              <span className="text-[11px] text-subtle">{i === 0 ? t("Offer", "الطرح") : `Q${((i + 1) % 4) + 1}`}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center gap-1.5 text-[12px] text-muted"><Icon name="landmark" className="size-3.5" />{t("Valued each quarter by an RICS registered valuer", "تقييم ربع سنوي من مقيّم معتمد")}</div>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-[18px] bg-surface p-3.5 edge"><div className="text-[12px] text-muted">{t("Buy today at", "اشترِ اليوم بسعر")}</div><div className="mt-0.5 text-[19px] font-bold tabular">{money(book.asks[0]?.price ?? a.lastPrice, { decimals: true })}</div></div>
+        <div className="rounded-[18px] bg-surface p-3.5 edge"><div className="text-[12px] text-muted">{t("Sell today at", "بع اليوم بسعر")}</div><div className="mt-0.5 text-[19px] font-bold tabular">{money(book.bids[0]?.price ?? a.lastPrice, { decimals: true })}</div></div>
+      </div>
+    </div>
+  );
+}
+
 function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: boolean) => void; a: TokenAsset }) {
   const t = useT();
   const money = useMoney();
@@ -325,13 +358,14 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
             <div className="pt-4 text-center">
               <div className={cn("text-[46px] font-bold tracking-[-0.035em] tabular", tooSmall && "text-muted")}>{money(value)}</div>
               <div className="mt-1 text-[15px] text-muted tabular">{num(units)} {t("shares", "رمز")} · {ownPct < 0.01 ? "<0.01" : ownPct.toFixed(2)}% {t("of the home", "من العقار")}</div>
+              {units > 0 && <div className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink tabular"><Icon name="sparkles" className="size-3.5" weight="fill" />{t(`About ${money((units * price * a.netYield) / 100 / 12, { decimals: true })} a month in rent at the current ${a.netYield}% net yield`, `حوالي ${money((units * price * a.netYield) / 100 / 12, { decimals: true })} شهرياً من الإيجار بالعائد الصافي الحالي ${a.netYield}٪`)}</div>}
               <div className={cn("mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] tabular", short ? "bg-gold-soft text-gold-ink" : "bg-surface text-muted edge")}><Icon name="wallet" className="size-3.5" />{money(cash, { decimals: true })} {t("available", "متاح")}</div>
             </div>
             <div className="mt-4 flex justify-center gap-2">{(primary ? [a.minInvest, 5000, 10000, 25000] : [1000, 5000, 10000, 25000]).map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="h-8 whitespace-nowrap rounded-full bg-surface px-3 text-[13px] font-semibold tabular edge">{money(v, { compact: true })}</button>)}</div>
             {!primary && (
-              <div className="mx-auto mt-4 grid w-full grid-cols-2 gap-2 text-[13px] tabular">
-                <div className="rounded-[14px] bg-surface p-2.5 edge"><div className="mb-1 text-muted">{t("Buyers", "المشترون")}</div>{book.bids.slice(0, 3).map((b) => <div key={b.price} className="flex justify-between"><span className="text-brand-ink">{b.price.toFixed(2)}</span><span className="text-muted">{b.units}</span></div>)}</div>
-                <div className="rounded-[14px] bg-surface p-2.5 edge"><div className="mb-1 text-muted">{t("Sellers", "البائعون")}</div>{book.asks.slice(0, 3).map((b) => <div key={b.price} className="flex justify-between"><span className="text-danger">{b.price.toFixed(2)}</span><span className="text-muted">{b.units}</span></div>)}</div>
+              <div className="mx-auto mt-4 flex w-full items-center gap-3 rounded-[16px] bg-surface p-3 text-start edge">
+                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-soft text-brand-ink"><Icon name="shield-check" className="size-5" /></span>
+                <span className="min-w-0 flex-1 text-[13px] leading-snug text-muted">{t(`${money(price, { decimals: true })} a share, quoted by a licensed liquidity provider. The latest valuation is ${money(a.lastPrice, { decimals: true })}.`, `${money(price, { decimals: true })} للحصة بسعر مزود سيولة مرخص. آخر تقييم ${money(a.lastPrice, { decimals: true })}.`)}</span>
               </div>
             )}
             <div className="mt-auto pt-4"><Keypad onKey={key} /></div>
@@ -344,7 +378,7 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
               <Line k={t("Shares", "الرموز")} v={num(units)} />
               <Line k={t("Price", "السعر")} v={money(price, { decimals: true })} />
               <Line k={t("Amount", "المبلغ")} v={money(gross, { decimals: true })} />
-              <Line k={primary ? t("Platform fee, 2%", "رسوم المنصة ٢٪") : t("Trading fee, 1%", "رسوم التداول ١٪")} v={money(fee, { decimals: true })} />
+              <Line k={primary ? t("Platform fee, 2%", "رسوم المنصة ٢٪") : t("Resale fee, 1%", "رسوم إعادة البيع ١٪")} v={money(fee, { decimals: true })} />
               <Line strong k={t("Total", "الإجمالي")} v={money(total, { decimals: true })} />
             </div>
             <div className="mt-3 rounded-[18px] bg-surface px-4 py-1 edge">
@@ -355,7 +389,7 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
           </div>
         )}
         {stage === "done" && (
-          <div className="-mx-4 -mt-10 h-full"><Done title={primary ? t("You're in", "تم الاكتتاب") : t("Order filled", "تم تنفيذ الطلب")} sub={primary ? t(`${num(units)} ${a.symbol} reserved. Tokens arrive when the offer closes.`, `تم حجز ${num(units)} ${a.symbol}. تصل الرموز عند إغلاق الطرح.`) : t(`${num(units)} ${a.symbol} at ${money(price, { decimals: true })}`, `${num(units)} ${a.symbol} بسعر ${money(price, { decimals: true })}`)} onDone={() => { onOpenChange(false); go("c.portfolio"); }} doneLabel={t("View portfolio", "عرض المحفظة")} /></div>
+          <div className="-mx-4 -mt-10 h-full"><Done title={primary ? t("You're in", "تم الاكتتاب") : t("Shares bought", "تم شراء الحصص")} sub={primary ? t(`${num(units)} ${a.symbol} reserved. Tokens arrive when the offer closes.`, `تم حجز ${num(units)} ${a.symbol}. تصل الرموز عند إغلاق الطرح.`) : t(`${num(units)} ${a.symbol} at ${money(price, { decimals: true })}`, `${num(units)} ${a.symbol} بسعر ${money(price, { decimals: true })}`)} onDone={() => { onOpenChange(false); go("c.portfolio"); }} doneLabel={t("View portfolio", "عرض المحفظة")} /></div>
         )}
       </AppSheet>
       <AddMoneySheet open={add} onOpenChange={setAdd} suggested={Math.ceil(total - cash)} />
@@ -365,44 +399,78 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
 
 /* ---------------------------------- Sell ---------------------------------- */
 
+/** Selling shares, as a form rather than a trading screen: how many, then sell now at the quoted price or list at your own. */
 function SellSheet({ open, onOpenChange, a, owned }: { open: boolean; onOpenChange: (o: boolean) => void; a: TokenAsset; owned: number }) {
   const t = useT();
   const money = useMoney();
   const me = usePersona();
   const book = useBook(a);
+  const quote = book.bids[0]?.price ?? a.lastPrice;
   const [units, setUnits] = React.useState(Math.min(owned, 10));
-  const [price, setPrice] = React.useState(book.bids[0]?.price ?? a.lastPrice);
-  const [done, setDone] = React.useState(false);
-  React.useEffect(() => { if (open) { setDone(false); setPrice(book.bids[0]?.price ?? a.lastPrice); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gross = units * price;
-  const fee = Math.round(gross * 0.01);
-  const step = (d: number) => setPrice((v) => Math.round((v + d) * 100) / 100);
+  const [how, setHow] = React.useState<"now" | "list">("now");
+  const [ask, setAsk] = React.useState(a.lastPrice);
+  const [stage, setStage] = React.useState<"form" | "done">("form");
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => { if (open) { setStage("form"); setHow("now"); setAsk(Math.round(a.lastPrice * 100) / 100); setUnits(Math.min(owned, 10)); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const price = how === "now" ? quote : ask;
+  const gross = Math.round(units * price * 100) / 100;
+  const fee = Math.round(gross * FEES.secondary * 100) / 100;
+  const low = Math.round(a.lastPrice * 0.97 * 100) / 100, high = Math.round(a.lastPrice * 1.03 * 100) / 100;
+  const outside = how === "list" && (ask < low || ask > high);
+  const submit = async () => {
+    setBusy(true);
+    const r = await api.orders.place({ personId: me.id, assetId: a.id, side: "sell", units, price });
+    setBusy(false);
+    if (r.ok) setStage("done"); else toast.error(r.message);
+  };
   return (
-    <AppSheet open={open} onOpenChange={onOpenChange} full title={done ? "" : `${t("Sell", "بيع")} ${a.symbol}`} footer={done ? undefined : <Btn className="w-full" variant="danger" disabled={units < 1} onClick={async () => { const r = await api.orders.place({ personId: me.id, assetId: a.id, side: "sell", units, price }); if (r.ok) setDone(true); else toast.error(r.message); }}>{t("Place sell order", "تنفيذ أمر البيع")}</Btn>}>
-      {done ? (
-        <div className="-mx-4 -mt-10 h-full"><Done title={t("Sell order placed", "تم وضع أمر البيع")} sub={t(`${num(units)} ${a.symbol} at ${money(price, { decimals: true })}. You'll be paid into your wallet when it fills.`, `${num(units)} ${a.symbol} بسعر ${money(price, { decimals: true })}. يصل المبلغ إلى محفظتك عند التنفيذ.`)} onDone={() => onOpenChange(false)} /></div>
+    <AppSheet open={open} onOpenChange={onOpenChange} full title={stage === "done" ? "" : t("Sell shares", "بيع الحصص")}
+      footer={stage === "done" ? undefined : <Btn className="w-full" loading={busy} disabled={units < 1 || units > owned} onClick={submit}>{how === "now" ? `${t("Sell for", "بيع مقابل")} ${money(gross - fee, { decimals: true })}` : t("List my shares", "اعرض حصصي")}</Btn>}>
+      {stage === "done" ? (
+        <div className="-mx-4 -mt-10 h-full"><Done title={how === "now" ? t("Shares sold", "تم البيع") : t("Your shares are listed", "حصصك معروضة")}
+          sub={how === "now" ? t(`${money(gross - fee, { decimals: true })} is on its way to your wallet.`, `${money(gross - fee, { decimals: true })} في طريقها إلى محفظتك.`) : t(`${num(units)} shares at ${money(ask, { decimals: true })}. We will tell you when a buyer takes them. You can cancel any time.`, `${num(units)} حصة بسعر ${money(ask, { decimals: true })}. سنخبرك عند البيع. يمكنك الإلغاء في أي وقت.`)} onDone={() => onOpenChange(false)} /></div>
       ) : (
-        <div>
-          <div className="rounded-[18px] bg-surface p-4 edge">
-            <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{t("Shares", "الرموز")}</span><span className="text-[13px] text-muted tabular">{t("You own", "تملك")} {num(owned)}</span></div>
+        <div className="space-y-3">
+          <div className="rounded-[20px] bg-surface p-4 edge">
+            <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{t("How many shares", "كم حصة")}</span><span className="text-[13px] text-muted tabular">{t("You own", "تملك")} {num(owned)}</span></div>
             <div className="mt-3 flex items-center gap-3">
-              <button type="button" onClick={() => setUnits(Math.max(1, units - 10))} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="minus" className="size-5" /></button>
-              <div className="flex-1 text-center text-[34px] font-bold tabular">{num(units)}</div>
-              <button type="button" onClick={() => setUnits(Math.min(owned, units + 10))} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="plus" className="size-5" /></button>
+              <button type="button" aria-label={t("Fewer", "أقل")} onClick={() => setUnits(Math.max(1, units - 1))} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="minus" className="size-5" /></button>
+              <div className="flex-1 text-center"><div className="text-[34px] font-bold leading-none tabular">{num(units)}</div><div className="mt-1 text-[13px] text-muted">{((units / Math.max(1, owned)) * 100).toFixed(0)}% {t("of your shares", "من حصصك")}</div></div>
+              <button type="button" aria-label={t("More", "أكثر")} onClick={() => setUnits(Math.min(owned, units + 1))} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="plus" className="size-5" /></button>
             </div>
-            <div className="mt-3 flex gap-2">{[0.25, 0.5, 1].map((k) => <button key={k} type="button" onClick={() => setUnits(Math.max(1, Math.floor(owned * k)))} className="h-8 flex-1 rounded-full bg-surface-3 text-[13px] font-semibold">{k === 1 ? t("All", "الكل") : `${k * 100}%`}</button>)}</div>
+            <div className="mt-3 flex gap-2">{[0.25, 0.5, 1].map((k) => <button key={k} type="button" onClick={() => setUnits(Math.max(1, Math.floor(owned * k)))} className={cn("h-9 flex-1 rounded-full text-[13px] font-semibold", units === Math.max(1, Math.floor(owned * k)) ? "bg-foreground text-background" : "bg-surface-3")}>{k === 1 ? t("All", "الكل") : `${k * 100}%`}</button>)}</div>
           </div>
-          <div className="mt-3 rounded-[18px] bg-surface p-4 edge">
-            <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{t("Your price", "سعرك")}</span><span className="text-[13px] text-muted tabular">{t("Best buyer", "أفضل مشترٍ")} {book.bids[0]?.price.toFixed(2)}</span></div>
-            <div className="mt-3 flex items-center gap-3">
-              <button type="button" onClick={() => step(-0.1)} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="minus" className="size-5" /></button>
-              <div className="flex-1 text-center text-[34px] font-bold tabular">{price.toFixed(2)}</div>
-              <button type="button" onClick={() => step(0.1)} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="plus" className="size-5" /></button>
+
+          <div role="radiogroup" aria-label={t("How to sell", "طريقة البيع")} className="space-y-2">
+            {([["now", "zap", t("Sell now", "بع الآن"), `${money(quote, { decimals: true })} ${t("a share", "للحصة")}`, t("A licensed liquidity provider buys them today. Paid into your wallet in minutes.", "يشتريها مزود سيولة مرخص اليوم. تصل إلى محفظتك خلال دقائق.")],
+               ["list", "tag", t("List at your price", "اعرض بسعرك"), t("Other owners can buy", "يمكن للملاك الآخرين الشراء"), t("Set your price near the latest valuation. You can cancel any time.", "حدد سعرك قريباً من آخر تقييم. يمكنك الإلغاء في أي وقت.")]] as const).map(([k, ic, title, val, sub]) => (
+              <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)} className={cn("flex w-full items-start gap-3 rounded-[20px] p-4 text-start transition-colors", how === k ? "bg-brand-soft ring-2 ring-brand" : "bg-surface edge")}>
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-[12px]", how === k ? "bg-brand text-white" : "bg-surface-3 text-foreground")}><Icon name={ic} className="size-5" /></span>
+                <span className="min-w-0 flex-1"><span className="flex items-center justify-between gap-2"><span className="text-[16px] font-semibold">{title}</span><span className="text-[14px] font-semibold tabular">{val}</span></span><span className="mt-0.5 block text-[13px] leading-snug text-muted">{sub}</span></span>
+              </button>
+            ))}
+          </div>
+
+          {how === "list" && (
+            <div className="rounded-[20px] bg-surface p-4 edge">
+              <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{t("Your price a share", "سعرك للحصة")}</span><span className="text-[13px] text-muted tabular">{t("Valuation", "التقييم")} {money(a.lastPrice, { decimals: true })}</span></div>
+              <div className="mt-3 flex items-center gap-3">
+                <button type="button" aria-label={t("Lower", "أقل")} onClick={() => setAsk((v) => Math.round((v - 0.1) * 100) / 100)} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="minus" className="size-5" /></button>
+                <div className="flex-1 text-center text-[30px] font-bold tabular">{ask.toFixed(2)}</div>
+                <button type="button" aria-label={t("Higher", "أعلى")} onClick={() => setAsk((v) => Math.round((v + 0.1) * 100) / 100)} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="plus" className="size-5" /></button>
+              </div>
+              <div className="relative mt-4 h-2 rounded-full bg-surface-3">
+                <span className="absolute inset-y-0 rounded-full bg-brand/25" style={{ left: "25%", right: "25%" }} />
+                <span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-4 ring-surface" style={{ left: `${Math.min(100, Math.max(0, 50 + ((ask - a.lastPrice) / (a.lastPrice * 0.06)) * 50))}%` }} />
+              </div>
+              <div className="mt-1.5 flex justify-between text-[12px] text-muted tabular"><span>{low.toFixed(2)}</span><span>{t("Usual range", "النطاق المعتاد")}</span><span>{high.toFixed(2)}</span></div>
+              {outside && <div className="mt-2 flex items-start gap-2 text-[13px] text-warning"><Icon name="info" className="mt-0.5 size-4 shrink-0" />{t("Prices outside the usual range tend to wait longer for a buyer.", "الأسعار خارج النطاق المعتاد تنتظر وقتاً أطول.")}</div>}
             </div>
-          </div>
-          <div className="mt-3 rounded-[18px] bg-surface px-4 py-1 edge">
-            <Line k={t("Amount", "المبلغ")} v={money(gross, { decimals: true })} />
-            <Line k={t("Trading fee, 1%", "رسوم التداول ١٪")} v={`-${money(fee)}`} />
+          )}
+
+          <div className="rounded-[20px] bg-surface px-4 py-1 edge">
+            <Line k={`${num(units)} × ${money(price, { decimals: true })}`} v={money(gross, { decimals: true })} />
+            <Line k={t("Resale fee, 1%", "رسوم إعادة البيع ١٪")} v={`-${money(fee, { decimals: true })}`} />
             <Line strong k={t("You receive", "تستلم")} v={money(gross - fee, { decimals: true })} />
           </div>
         </div>
@@ -413,7 +481,7 @@ function SellSheet({ open, onOpenChange, a, owned }: { open: boolean; onOpenChan
 
 /* ---------------------------------- Funds --------------------------------- */
 
-const COLORS = ["var(--brand)", "#d4b81f", "#3b82f6", "#a855f7", "#f97316", "#64748b"];
+const COLORS = ["var(--brand)", "#d4b81f", "#1b8f7f", "#7fb89a", "#a88e0b", "#6f7871"];
 
 export function FundPage({ param }: { param?: string }) {
   const t = useT();

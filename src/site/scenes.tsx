@@ -177,9 +177,9 @@ const STEPS: { key: string; icon: string; title: string; text: string; clip: Cli
   { key: "Search", icon: "search", title: "Search verified homes.", text: "Every listing carries a valid permit, and its title is checked with the Dubai Land Department before it goes live.", clip: "p-marina" },
   { key: "Follow", icon: "route", title: "Follow every step.", text: "One deal status for you, the agent, the bank and the registry, from the first viewing to the keys.", clip: "p-viewing" },
   { key: "Rent", icon: "key-round", title: "Rent and pay in the app.", text: "Sign the tenancy with UAE Pass, register it with Ejari and pay rent monthly from your wallet.", clip: "p-living" },
-  { key: "Buy", icon: "house", title: "Buy with one account.", text: "Your identity, income and deposit are verified once. Offers, finance from partner banks and transfer run in one place.", clip: "p-handover" },
+  { key: "Buy", icon: "house", title: "Buy with one account.", text: "Your identity and deposit are verified once. The offer and the transfer run in one place, and home finance follows later through partner banks.", clip: "p-handover" },
   { key: "Own a share", icon: "chart-pie", title: "Own a share from AED 500.", text: "Buy shares in a ready, rented home. Your part of the rent arrives in your wallet every month.", clip: "p-burj" },
-  { key: "Sell", icon: "repeat", title: "Sell when you choose.", text: "List your shares on the resale market. A licensed liquidity provider quotes both sides.", clip: "p-waterfront" },
+  { key: "Sell", icon: "repeat", title: "Sell when you choose.", text: "Sell now at the price a licensed liquidity provider quotes, or list your shares at your own price for other owners to buy.", clip: "p-waterfront" },
 ];
 
 export function Journey() {
@@ -252,35 +252,64 @@ function Phone({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The app moment for each step, drawn as the app draws it. */
+/** The app moment for each step, drawn as the v9 app draws it: the photo on top and a light sheet with the app's own
+    cards, colours and buttons over it. */
 function StepCard({ k }: { k: string }) {
-  const card = "absolute inset-x-3 bottom-3 rounded-[22px] bg-[rgb(10_22_17/0.78)] p-4 ring-1 ring-white/10 backdrop-blur-xl";
-  const row = (l: string, v: string, gold?: boolean) => <div className="flex items-center justify-between py-1 text-[13px]"><span className="text-white/60">{l}</span><span className={cn("font-semibold tabular", gold && "text-[#DFC42B]")}>{v}</span></div>;
+  const sheet = "absolute inset-x-0 bottom-0 rounded-t-[24px] p-4 text-[#062d1b] shadow-[0_-18px_40px_-20px_rgb(0_0_0/0.6)]";
+  const bg = { background: "radial-gradient(120% 60% at 100% 0%, rgb(223 196 43 / 0.12), transparent 55%), #f5f7f3" };
+  const row = (l: string, v: string, strong?: boolean) => <div className="flex items-center justify-between py-1 text-[12.5px]"><span className="text-[#4e5852]">{l}</span><span className={cn("tabular", strong ? "font-bold" : "font-semibold")}>{v}</span></div>;
+  const btn = (label: string, gold?: boolean) => <div className={cn("mt-3 flex h-10 items-center justify-center rounded-[12px] text-[14px] font-semibold", gold ? "bg-[#DFC42B] text-[#1d1700]" : "bg-[#0c653a] text-white")}>{label}</div>;
+  const tile = (icon: string, gold?: boolean) => <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px]", gold ? "bg-[#fcf7da] text-[#6e5c06]" : "bg-[#e2f0e8] text-[#0c653a]")}><Icon name={icon} className="size-4" /></span>;
   if (k === "Search") return (
     <>
-      <div className="absolute inset-x-3 top-12 flex h-11 items-center gap-2 rounded-[14px] bg-white/90 px-3 text-[14px] text-[#062818]"><Icon name="search" className="size-4" />2 bed in Dubai Marina<span className="ms-auto rounded-[8px] bg-[#0c653a] px-1.5 py-0.5 text-[11px] font-semibold text-white">142</span></div>
-      <div className={card}><div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#4ade80]"><Icon name="badge-check" className="size-4" />Permit and title checked</div><div className="mt-1 text-[22px] font-bold tracking-[-0.02em]">AED 2,250,000</div><div className="text-[13px] text-white/65">Marina Gate 1 · 2 bed · 1,290 sq ft</div></div>
+      <div className="absolute inset-x-3 top-12 flex h-10 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] text-[#062d1b] shadow-lg"><Icon name="search" className="size-4 text-[#4e5852]" />2 bed in Dubai Marina<span className="ms-auto grid size-6 place-items-center rounded-full bg-[#eef3ee]"><Icon name="sliders-horizontal" className="size-3.5" /></span></div>
+      <div className="absolute start-3 top-[104px] flex gap-1.5">{["Buy", "Rent", "Shares"].map((x, i) => <span key={x} className={cn("rounded-full px-2.5 py-1 text-[11.5px] font-semibold", i === 0 ? "bg-[#062d1b] text-white" : "bg-white/90 text-[#062d1b]")}>{x}</span>)}</div>
+      <div className={sheet} style={bg}>
+        <div className="flex items-center gap-1.5"><span className="inline-flex h-6 items-center gap-1 rounded-full bg-[#e2f0e8] px-2 text-[11.5px] font-semibold text-[#0c653a]"><Icon name="badge-check" className="size-3.5" />Checked 2d ago</span><span className="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-[#fcf7da] px-2 text-[11.5px] font-semibold text-[#6e5c06]">Shares from AED 500</span></div>
+        <div className="mt-2 text-[22px] font-bold tracking-[-0.02em] tabular">AED 2,250,000</div>
+        <div className="flex items-center gap-1 text-[12.5px] text-[#4e5852]"><Icon name="map-pin" className="size-3.5" />Marina Gate 1, Dubai Marina · 2 bed</div>
+        {btn("View the home")}
+      </div>
     </>
   );
   if (k === "Follow") return (
-    <div className={card}>
-      <div className="text-[13px] font-semibold text-white/70">Park Heights 2 · Purchase</div>
-      {[["Offer accepted", 1], ["Finance approved", 1], ["NOC from developer", 1], ["Transfer at DLD", 0]].map(([l, d]) => (
-        <div key={l as string} className="mt-2 flex items-center gap-2.5 text-[14px]"><span className={cn("grid size-5 place-items-center rounded-full", d ? "bg-[#DFC42B] text-[#062818]" : "ring-1.5 ring-white/40")}>{d ? <Icon name="check" className="size-3" /> : null}</span><span className={d ? "" : "text-white/60"}>{l as string}</span></div>
+    <div className={sheet} style={bg}>
+      <div className="rounded-[16px] bg-[#0c653a] p-3 text-white"><div className="text-[11.5px] font-semibold text-white/75">Your turn</div><div className="text-[16px] font-bold">Deposit and funds</div></div>
+      {[["Offer accepted", 1], ["Budget confirmed", 1], ["Deposit and funds", 2], ["Transfer at the trustee", 0]].map(([l, d]) => (
+        <div key={l as string} className="mt-2 flex items-center gap-2.5 text-[13px]"><span className={cn("grid size-5 place-items-center rounded-full", d === 1 ? "bg-[#0c653a] text-white" : d === 2 ? "bg-[#DFC42B]" : "bg-[#eef3ee]")}>{d === 1 ? <Icon name="check" className="size-3" /> : d === 2 ? <span className="size-1.5 rounded-full bg-[#1d1700]" /> : null}</span><span className={cn(d ? "font-semibold" : "text-[#7b847e]")}>{l as string}</span></div>
       ))}
     </div>
   );
   if (k === "Rent") return (
-    <div className={card}><div className="text-[13px] text-white/65">Rent due 1 January</div><div className="mt-0.5 text-[26px] font-bold tracking-[-0.02em]">AED 17,500</div>{row("Ejari", "Registered")}{row("Paid from", "Amlak wallet")}<div className="mt-3 flex h-10 items-center justify-center rounded-[12px] bg-[#DFC42B] text-[14px] font-semibold text-[#062818]">Pay rent</div></div>
+    <div className={sheet} style={bg}>
+      <div className="flex items-center gap-2.5">{tile("key-round")}<span><span className="block text-[12px] text-[#4e5852]">Rent due 1 January</span><span className="block text-[20px] font-bold tracking-[-0.02em] tabular">AED 17,500</span></span></div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#eef3ee]"><span className="block h-full w-[58%] rounded-full bg-[#0c653a]" /></div>
+      <div className="mt-1.5 text-[11.5px] text-[#4e5852]">7 of 12 payments made · Ejari registered</div>
+      {btn("Pay rent")}
+    </div>
   );
   if (k === "Buy") return (
-    <div className={card}><div className="text-[13px] text-white/65">You can buy up to</div><div className="mt-0.5 text-[26px] font-bold tracking-[-0.02em]">AED 1,878,000</div>{row("Identity", "UAE Pass")}{row("Income", "Verified")}{row("Partner bank offers", "3")}</div>
+    <div className={sheet} style={bg}>
+      <div className="rounded-[16px] p-3 text-white" style={{ background: "linear-gradient(160deg,#0b4a33,#052a20 62%,#03170f)" }}><div className="text-[11.5px] font-semibold text-white/70">Amlak membership</div><div className="text-[15px] font-bold">Verified once, used everywhere</div></div>
+      <div className="mt-2.5 space-y-1.5">{[["scan-face", "Identity, UAE Pass"], ["wallet", "Deposit ready in your wallet"], ["file-check", "Offer and transfer in the app"]].map(([i, l]) => <div key={l} className="flex items-center gap-2.5 rounded-[12px] bg-white px-2.5 py-2 text-[12.5px] font-semibold shadow-sm">{tile(i)}{l}<Icon name="check" className="ms-auto size-4 text-[#0c653a]" /></div>)}</div>
+    </div>
   );
   if (k === "Own a share") return (
-    <div className={card}><div className="flex items-center justify-between"><span className="text-[15px] font-semibold">Sobha Creek Vistas</span><span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold">SCV</span></div>{row("Net yield", "5.1%", true)}{row("From", "AED 500")}<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[74%] rounded-full bg-[linear-gradient(90deg,#0c653a,#DFC42B)]" /></div><div className="mt-1.5 text-[12px] text-white/60">74% funded · 188 investors</div></div>
+    <div className={sheet} style={bg}>
+      <div className="flex items-center justify-between"><span className="text-[15px] font-bold">Sobha Creek Vistas</span><span className="rounded-full bg-[#eef3ee] px-2 py-0.5 text-[11px] font-semibold">SCV</span></div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#eef3ee]"><span className="block h-full w-[74%] rounded-full bg-[#c7a90f]" /></div>
+      <div className="mt-1 flex justify-between text-[11.5px] text-[#4e5852]"><span>74% taken</span><span>Closes 23 Dec</span></div>
+      {row("Net yield", "5.1%", true)}{row("Rent on AED 1,000", "About AED 4.25 a month")}
+      {btn("Invest from AED 500", true)}
+    </div>
   );
   return (
-    <div className={card}><div className="text-[15px] font-semibold">Sell 40 SCV shares</div>{row("Best bid", "AED 10.42", true)}{row("Best ask", "AED 10.48")}{row("Settles", "In seconds")}<div className="mt-3 flex h-10 items-center justify-center rounded-[12px] bg-white text-[14px] font-semibold text-[#062818]">Place sell order</div></div>
+    <div className={sheet} style={bg}>
+      <div className="text-[15px] font-bold">Sell 40 shares</div>
+      <div className="mt-2 flex items-center gap-2.5 rounded-[14px] bg-white p-2.5 ring-2 ring-[#DFC42B]">{tile("zap", true)}<span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold">Sell now</span><span className="block text-[11.5px] text-[#4e5852]">Licensed liquidity provider</span></span><span className="text-[12px] font-semibold tabular">AED 104.32</span></div>
+      <div className="mt-1.5 flex items-center gap-2.5 rounded-[14px] bg-white p-2.5 ring-1 ring-black/5">{tile("tag")}<span className="min-w-0 flex-1"><span className="block text-[13px] font-semibold">List at your price</span><span className="block text-[11.5px] text-[#4e5852]">Other owners can buy it</span></span></div>
+      {btn("Sell for AED 4,131.07")}
+    </div>
   );
 }
 
@@ -359,6 +388,9 @@ export function Checked() {
 
 /* ----------------------------------------------- Ventures ----------------------------------------------- */
 
+/** An icon for every customer product chip, so the chips scan as quickly as the venture titles. */
+const PRODUCT_ICON: Record<string, string> = { Buy: "home", Rent: "key-round", "Off-plan": "hard-hat", "Property Share": "pie-chart", Reels: "clapperboard", "Property Share issuance": "coins", "Rent payouts": "wallet", Resale: "repeat", "Property Vaults": "vault", Membership: "badge-check", Wallet: "wallet", "Amlak Care": "headphones", "Amlak AI": "sparkles", "Home finance": "landmark", "Anchor stakes": "building-2", "Two-way quotes": "arrow-left-right" };
+
 /* The six ventures as Amlak's Board pack sets them out. Customer products sit inside the venture that runs them. */
 const VENTURES: { name: string; icon: string; line: string; products: string[]; clip: ClipKey; href: string; cta: string; later?: string; span?: string }[] = [
   { name: "Property Portal", icon: "house", line: "The marketplace for Dubai homes: verified listings, price data, reels from agents and developers, and every deal from offer to keys.", products: ["Buy", "Rent", "Off-plan", "Property Share", "Reels"], clip: "p-viewing", href: "app/#/discover", cta: "Search homes", span: "lg:col-span-2 lg:row-span-2" },
@@ -366,7 +398,7 @@ const VENTURES: { name: string; icon: string; line: string; products: string[]; 
   { name: "Investment Products", icon: "layers", line: "Property Vaults: one vault holds shares in many homes, grouped by place, type or income.", products: ["Property Vaults"], clip: "p-apartment", href: "app/#/invest?tab=funds", cta: "Compare vaults" },
   { name: "Amlak OS", icon: "blocks", line: "The shared base every venture runs on: verified identity, the property record, consent, payments and partner links.", products: ["Membership", "Wallet", "Amlak Care", "Amlak AI"], clip: "p-handover", href: "team/", cta: "Open the console" },
   { name: "Financing Marketplace", icon: "landmark", line: "One request reaches partner banks, who compete with Sharia-compliant offers.", products: ["Home finance"], clip: "p-family", href: "app/#/finance", cta: "How it will work", later: "Later, through partner banks" },
-  { name: "Strategic Capital", icon: "candlestick-chart", line: "Anchor investor in new offers and a steady buyer and seller, so holders can sell when they choose.", products: ["Anchor stakes", "Two-way quotes"], clip: "p-waterfront", href: "team/#/strategic-capital", cta: "Open the desk" },
+  { name: "Strategic Capital", icon: "trending-up", line: "Anchor investor in new offers and a steady buyer and seller, so holders can sell when they choose.", products: ["Anchor stakes", "Two-way quotes"], clip: "p-waterfront", href: "team/#/strategic-capital", cta: "Open the desk" },
 ];
 
 export function Ventures() {
@@ -404,7 +436,7 @@ function VentureCard({ v, k }: { v: (typeof VENTURES)[number]; k: number }) {
       <div className="relative mt-auto pt-10">
         <h3 className={cn("font-bold tracking-[-0.03em]", big ? "text-[clamp(30px,3.4vw,44px)]" : "text-[24px]")}>{v.name}</h3>
         <p className={cn("mt-2 leading-relaxed text-white/70", big ? "max-w-[480px] text-[17px]" : "text-[15px]")}>{v.line}</p>
-        <div className="mt-4 flex flex-wrap gap-1.5">{v.products.map((p) => <span key={p} className="rounded-full bg-white/[0.08] px-2.5 py-1 text-[12px] font-medium text-white/85 ring-1 ring-white/10 backdrop-blur">{p}</span>)}</div>
+        <div className="mt-4 flex flex-wrap gap-1.5">{v.products.map((p) => <span key={p} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] py-1 pe-2.5 ps-1.5 text-[12px] font-medium text-white/85 ring-1 ring-white/10 backdrop-blur"><span className="grid size-5 place-items-center rounded-full bg-[#DFC42B]/90 text-[#1d1700]"><Icon name={PRODUCT_ICON[p] ?? "circle-dot"} className="size-3" /></span>{p}</span>)}</div>
         <span className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold" style={{ color: GOLD }}>{v.cta}<Icon name="arrow-right" className="size-4 transition-transform group-hover:translate-x-1" /></span>
       </div>
     </motion.a>

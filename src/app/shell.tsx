@@ -27,7 +27,7 @@ export function MobileApp({ screen, mobile, chrome = true }: { screen: React.Rea
   const key = chrome ? `${route.screen}:${route.param ?? ""}` : "signin";
   const dir = lang === "ar" ? -1 : 1;
   return (
-    <div className={cn("relative h-full overflow-hidden bg-background text-foreground", lang === "ar" && "font-ar")} dir={lang === "ar" ? "rtl" : "ltr"} style={{ ["--status-h" as string]: statusH }}>
+    <div className={cn("app-canvas relative h-full overflow-hidden text-foreground", lang === "ar" && "font-ar")} dir={lang === "ar" ? "rtl" : "ltr"} style={{ ["--status-h" as string]: statusH }}>
       <AnimatePresence initial={false} mode="popLayout">
         <motion.div
           key={key}

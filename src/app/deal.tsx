@@ -10,6 +10,8 @@ import { Avatar, OrgLogo, Photo } from "@/ui/kit";
 import { AppSheet, Btn, Screen, UaePassSheet } from "./ui";
 import { JOURNEY_NAME, Line, useMilestones } from "./common";
 import type { Case } from "@/os/types";
+import { dealSummary } from "@/ai/insights";
+import { AiCard } from "./blocks";
 
 /** A deal as the customer sees it: where it stands, what they do next, who is involved, the papers. */
 export function DealRoom({ param }: { param?: string }) {
@@ -53,6 +55,10 @@ export function DealRoom({ param }: { param?: string }) {
           {mine && active && <ActionFor c={c} step={active.key} />}
           {!mine && c.status !== "done" && <div className="mt-1 text-[14px] text-muted">{t("We'll notify you as soon as it moves.", "سنبلغك فور حدوث أي تقدم.")}</div>}
         </div>
+
+        {c.status !== "done" && (() => { const ai = dealSummary(c, me.id); return (
+          <AiCard className="mt-3" title={t("Where this deal stands", "أين وصلت الصفقة")} basis={t("Amlak AI, from the steps recorded on this deal", "أملاك AI، من الخطوات المسجلة")} lines={[{ icon: "list-checks", text: ai.summary }, { icon: ai.mine ? "arrow-right" : "hourglass", text: ai.next }]} questions={[t("What fees do I pay?", "ما الرسوم التي أدفعها؟")]} onAsk={(q) => go("c.assistant", undefined, { q })} />
+        ); })()}
 
         <h2 className="mt-7 px-1 text-[20px] font-bold tracking-[-0.02em]">{t("Progress", "التقدم")}</h2>
         <div className="mt-3 rounded-[20px] bg-surface px-4 py-2 edge">
