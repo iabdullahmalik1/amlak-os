@@ -162,6 +162,7 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
                 className={cn("flex items-end gap-2", mine ? "justify-end" : "justify-start", firstOfRun && "pt-1.5", m.reactions && Object.keys(m.reactions).length > 0 && !lastOfRun && "pb-3.5")}>
                 {!mine && !compact && <span className="w-7 shrink-0">{lastOfRun && <Avatar person={sender} size={28} />}</span>}
                 <div className={cn("relative max-w-[78%]", mine ? "items-end" : "items-start")}>
+                  <div className="relative">
                   <div role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setPicker(picker === m.id ? null : m.id); }} onDoubleClick={(e) => { e.stopPropagation(); doReact(m.id, "❤️"); }}
                     className={cn("block text-start", m.kind === "file" || m.kind === "image" ? "" : cn("rounded-[20px] px-3.5 py-2 text-[15px] leading-[1.38]", mine ? "bg-brand text-brand-fg" : "bg-surface-3 text-foreground", lastOfRun && (mine ? "rounded-ee-[6px]" : "rounded-es-[6px]")))}>
                     {quoted && <span className={cn("mb-1.5 block border-s-2 ps-2 text-[12.5px] leading-snug", mine ? "border-current/50 opacity-80" : "border-brand opacity-90")}><span className="block font-semibold">{quoted.from === me ? "You" : people.find((p) => p.id === quoted.from)?.name.split(" ")[0]}</span><span className="line-clamp-2">{quoted.kind === "voice" ? "Voice message" : quoted.kind === "image" ? "Photo" : quoted.text}</span></span>}
@@ -182,6 +183,7 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
                       {Object.entries(m.reactions).map(([e, who]) => <button key={e} type="button" onClick={() => doReact(m.id, e)} className={cn("flex items-center gap-0.5", who.includes(me) && "font-semibold")}>{e}{who.length > 1 && <span className="text-[10px] tabular">{who.length}</span>}</button>)}
                     </span>
                   )}
+                  </div>
                   <AnimatePresence>
                     {picker === m.id && (
                       <motion.div initial={{ opacity: 0, scale: 0.85, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: "spring", stiffness: 520, damping: 30 }}

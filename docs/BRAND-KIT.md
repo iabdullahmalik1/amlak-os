@@ -110,4 +110,6 @@ Used on the site, store pages and social posts. Product screens stay flat.
 - **Pointer and buttons.** The native pointer, no custom cursor. Buttons lift slightly on hover (scale 1.03) with a soft light that follows the pointer, and press in (0.96) on a spring, in the manner of Apple's own pages.
 - **Section labels.** A small metal-gold tile with the section's icon, the label in capitals with wide tracking, and a hairline that fades out.
 - **Prices.** Name first, then the label and the figure: "Asking price AED 1.75M", "From AED 980K" (off-plan), "Annual rent AED 210,000/year", "Home finance from AED 7,770/mo", "Property Share from AED 500".
+- **Sound.** One sound at a time: a video or voice message that starts with sound pauses any other. Presses are silent; sound marks a message sent or received, a payment or success, an error and a call. Media pauses when the screen or the browser tab is left.
+- **Screen transitions.** A pushed screen slides in from the trailing edge over the current one (0.36 s, iOS curve); Back slides the current screen away and the one beneath moves in from a short offset; tabs cross-fade in 0.16 s.
 

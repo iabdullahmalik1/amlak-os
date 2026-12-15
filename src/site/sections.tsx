@@ -364,7 +364,7 @@ function BrandRing({ items, speed, offset = 0 }: { items: PartnerT[]; speed: num
   const n = Math.max(items.length, 8);
   const R = Math.round((W / 2 + 10) / Math.tan(Math.PI / n));
   return (
-    <div ref={ref} className="relative select-none overflow-hidden [perspective:1600px] touch-pan-y" style={{ height: H + 70 }}
+    <div ref={ref} className="relative select-none overflow-hidden touch-pan-y" style={{ height: H + 70, perspective: vw < 640 ? 720 : 1600 }}
       onPointerDown={(e) => { drag.current = { x: e.clientX }; vel.current = 0; try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ended */ } }}
       onPointerMove={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; spin.set(spin.get() + dx * 0.22); vel.current = dx * 0.22; drag.current.x = e.clientX; }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>

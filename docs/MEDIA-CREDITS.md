@@ -78,6 +78,8 @@ The home-screen icons on the site (UAE PASS, DubaiNow, Dubai REST, RTA, DEWA, IC
 |---|---|---|---|
 | Dubai Marina by day (`public/3d/view/marina-day.webp`) | Still frame of Pexels video 30481176 | Nelemson G | Pexels licence |
 | The Dubai skyline at sunset (`public/3d/view/skyline-sunset.webp`) | Still frame of Pexels video 9740288 | Atif Dar | Pexels licence |
+| Dubai Marina at night (`public/3d/view/marina-night.webp`) | Pexels photo 13398528 | Leon Macapagal | Pexels licence |
+| Downtown Dubai at night (`public/3d/view/downtown-night.webp`) | Pexels photo 13256066 | Nihongraphy | Pexels licence |
 
-Both have soft transparent edges added so they meet the sky. The tour says in its floor plan note that the view shows the city and not the home's own outlook.
+All four have soft transparent edges added so they meet the sky, and the night photos are cropped to 16:9. Homes near the water (the Marina, JLT, the Palm) see the Marina at night; the others see Downtown. The tour says in its floor plan note that the view shows the city and not the home's own outlook.
 
