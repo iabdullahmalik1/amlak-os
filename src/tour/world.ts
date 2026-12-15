@@ -121,59 +121,180 @@ export function palms(seed: number, z: number, n: number, spread = 520) {
   return g;
 }
 
-export interface Tower { root: THREE.Group; height: number; floors: number; unitY: number; front: number; size: [number, number]; highlight: THREE.Mesh; unitAnchor: THREE.Vector3; facade: THREE.Group }
+export interface Tower { root: THREE.Group; height: number; floors: number; unitY: number; front: number; size: [number, number]; highlight: THREE.Mesh; unitAnchor: THREE.Vector3; facade: THREE.Group; glass?: THREE.MeshPhysicalMaterial; style?: string }
 
-/** A residential tower with a podium, glass curtain wall, slab bands, vertical fins and a crown. The listing's floor
-    glows gold so it can be found from the street. */
-export function makeTower(opts: { seed: number; floor: number; width: number; depth: number; unitWidth: number; unitX: number }): Tower {
+/* ------------------------------------------------ towers ------------------------------------------------ */
+
+export type TowerStyle = "crown" | "twist" | "spire" | "twin" | "slab" | "oval" | "fins" | "cluster";
+/** Each listed building gets the form closest to the real one, so a tour of Cayan Tower turns and Act One Act Two is
+    a pair. Any other building is given a form from its name, so the same building always looks the same. */
+const STYLE_BY_NAME: [RegExp, TowerStyle][] = [
+  [/cayan/i, "twist"], [/princess|al majara|boulevard point|burj royale/i, "spire"], [/act one|harbour gate/i, "twin"],
+  [/executive towers/i, "cluster"], [/sobha|creek rise|oceana|peninsula|skyrise|hartland/i, "oval"],
+  [/paramount|lake shore|mercer|one central/i, "fins"], [/marina gate/i, "crown"],
+  [/bloom|belgravia|binghatti gems|safi|azizi|collective|golf suites|park heights|city walk|saadiyat|shoreline|golf promenade/i, "slab"],
+];
+export function towerStyle(name: string, seed: number): TowerStyle {
+  for (const [re, st] of STYLE_BY_NAME) if (re.test(name)) return st;
+  const all: TowerStyle[] = ["crown", "spire", "oval", "fins", "slab", "twist"];
+  return all[seed % all.length];
+}
+const GLASS = ["#93acab", "#7f9db2", "#8eaa9c", "#a6977f", "#9aa9b0", "#5d7181"];
+const FRAME = ["#e9e5dc", "#d8c9a6", "#c7b894", "#3b3f42", "#f3f1ec"];
+
+function roundedShape(w: number, d: number, rad: number) {
+  const s = new THREE.Shape(); const x = -w / 2, y = -d / 2; rad = Math.min(rad, w / 2 - 0.01, d / 2 - 0.01);
+  s.moveTo(x + rad, y); s.lineTo(x + w - rad, y); s.absarc(x + w - rad, y + rad, rad, -Math.PI / 2, 0, false); s.lineTo(x + w, y + d - rad); s.absarc(x + w - rad, y + d - rad, rad, 0, Math.PI / 2, false); s.lineTo(x + rad, y + d); s.absarc(x + rad, y + d - rad, rad, Math.PI / 2, Math.PI, false); s.lineTo(x, y + rad); s.absarc(x + rad, y + rad, rad, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+function ovalShape(w: number, d: number) { const s = new THREE.Shape(); s.absellipse(0, 0, w / 2, d / 2, 0, Math.PI * 2, false, 0); return s; }
+function extrude(s: THREE.Shape, h: number, seg = 10) { const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: seg }); g.rotateX(-Math.PI / 2); return g; }
+
+/** A residential tower in one of eight forms, with a podium, lobby and pool deck. The listing's floor glows gold so it
+    can be found from the street. Facades carry lit windows that show at night. */
+export function makeTower(opts: { seed: number; floor: number; width: number; depth: number; unitWidth: number; unitX: number; name?: string }): Tower {
   const r = rng(opts.seed);
-  const floors = Math.max(opts.floor + 6 + Math.floor(r() * 18), 22);
-  const W = opts.width, D = opts.depth, podium = 4;
+  const style = towerStyle(opts.name ?? "", opts.seed);
+  const tall = style === "spire" || style === "twist" || style === "fins" ? 1.5 : style === "slab" ? 0.55 : 1;
+  const floors = Math.max(opts.floor + 4 + Math.floor(r() * (style === "slab" ? 5 : 18 * tall)), style === "slab" ? 10 : 24);
+  let W = opts.width, D = opts.depth;
+  if (style === "twin") W = opts.width * 0.9;
+  const podium = style === "slab" ? 1 : 4;
   const height = floors * STOREY;
   const root = new THREE.Group(); root.name = "tower";
   const facade = new THREE.Group(); root.add(facade);
-  const glass = new THREE.MeshPhysicalMaterial({ color: "#93acab", metalness: 0.55, roughness: 0.06, envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const slabMat = new THREE.MeshStandardMaterial({ color: "#e9e5dc", roughness: 0.55 });
+  const tint = GLASS[Math.floor(r() * GLASS.length)], frameC = FRAME[Math.floor(r() * FRAME.length)];
+  const lit = facadeTextures(opts.seed + 5, false).night;
+  lit.repeat.set(2, Math.max(1, floors / 32));
+  const glass = new THREE.MeshPhysicalMaterial({ color: tint, metalness: 0.55, roughness: 0.06, envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.05, emissive: new THREE.Color("#ffffff"), emissiveMap: lit, emissiveIntensity: 0 });
+  const slabMat = new THREE.MeshStandardMaterial({ color: frameC, roughness: 0.55, metalness: frameC === "#3b3f42" ? 0.4 : 0.05 });
   const finMat = new THREE.MeshStandardMaterial({ color: "#c7b894", metalness: 0.6, roughness: 0.35 });
   const stone = new THREE.MeshStandardMaterial({ color: "#d9cfbd", roughness: 0.8 });
-  // Rounded plan.
-  const shape = (w: number, d: number, rad: number) => { const s = new THREE.Shape(); const x = -w / 2, y = -d / 2; s.moveTo(x + rad, y); s.lineTo(x + w - rad, y); s.absarc(x + w - rad, y + rad, rad, -Math.PI / 2, 0, false); s.lineTo(x + w, y + d - rad); s.absarc(x + w - rad, y + d - rad, rad, 0, Math.PI / 2, false); s.lineTo(x + rad, y + d); s.absarc(x + rad, y + d - rad, rad, Math.PI / 2, Math.PI, false); s.lineTo(x, y + rad); s.absarc(x + rad, y + rad, rad, Math.PI, Math.PI * 1.5, false); return s; };
-  const ext = (s: THREE.Shape, h: number) => { const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 10 }); g.rotateX(-Math.PI / 2); return g; };
-  // Podium with a glass lobby and a pool deck.
-  const pod = new THREE.Mesh(ext(shape(W + 18, D + 16, 6), podium * STOREY), stone); pod.castShadow = pod.receiveShadow = true; root.add(pod);
-  const lobby = new THREE.Mesh(ext(shape(W + 18.4, D + 16.4, 6), STOREY * 1.2), glass); root.add(lobby);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.55, 6), new THREE.MeshStandardMaterial({ color: "#59c0d0", roughness: 0.05, metalness: 0.1 }));
-  pool.rotation.x = -Math.PI / 2; pool.position.set(0, podium * STOREY + 0.05, -D / 2 - 5); root.add(pool);
-  // Tower body.
-  const body = new THREE.Mesh(ext(shape(W, D, 5), height - podium * STOREY), glass);
-  body.position.y = podium * STOREY; body.castShadow = true; facade.add(body);
-  const slab = ext(shape(W + 0.5, D + 0.5, 5.2), 0.32);
-  const slabs = new THREE.InstancedMesh(slab, slabMat, floors - podium);
+  const gold = new THREE.MeshStandardMaterial({ color: "#dfc42b", emissive: new THREE.Color("#dfc42b"), emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.3 });
   const m4 = new THREE.Matrix4();
-  for (let f = podium; f < floors; f++) { m4.makeTranslation(0, f * STOREY, 0); slabs.setMatrixAt(f - podium, m4); }
-  slabs.castShadow = true; facade.add(slabs);
-  // Fins on the long faces.
-  const fin = new THREE.BoxGeometry(0.22, height - podium * STOREY, 0.7);
-  const nf = Math.floor(W / 2.4);
-  const fins = new THREE.InstancedMesh(fin, finMat, nf * 2);
-  for (let i = 0; i < nf; i++) for (const s of [-1, 1]) { m4.makeTranslation(-W / 2 + 3 + i * ((W - 6) / (nf - 1)), podium * STOREY + (height - podium * STOREY) / 2, s * (D / 2 + 0.2)); fins.setMatrixAt(i * 2 + (s > 0 ? 1 : 0), m4); }
-  facade.add(fins);
-  // Crown.
-  const crown = new THREE.Mesh(ext(shape(W * 0.72, D * 0.6, 4), STOREY * 3), finMat); crown.position.y = height; root.add(crown);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.min(W, D) * 0.32, 0.35, 8, 48), new THREE.MeshStandardMaterial({ color: "#dfc42b", emissive: new THREE.Color("#dfc42b"), emissiveIntensity: 0.4, metalness: 0.8, roughness: 0.3 }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = height + STOREY * 3 + 0.4; root.add(ring);
-  // The listing's home: a gold band on its floor and a glowing pane where the unit sits on the facade.
+  const P = podium * STOREY;
+  // Podium with a glass lobby and a pool deck.
+  const pod = new THREE.Mesh(extrude(roundedShape(W + 18, D + 16, 6), P), stone); pod.castShadow = pod.receiveShadow = true; root.add(pod);
+  const lobby = new THREE.Mesh(extrude(roundedShape(W + 18.4, D + 16.4, 6), STOREY * 1.2), glass); root.add(lobby);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.55, 6), new THREE.MeshStandardMaterial({ color: "#59c0d0", roughness: 0.05, metalness: 0.1 }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(W * 0.12, P + 0.05, -D / 2 - 5); root.add(pool);
+  /** A stack of floor slabs following a plan, as one instanced draw. */
+  const slabs = (shape: THREE.Shape, from: number, to: number, x = 0, z = 0, rot?: (f: number) => number) => {
+    const g = extrude(shape, 0.32);
+    const n = Math.max(1, to - from);
+    const im = new THREE.InstancedMesh(g, slabMat, n);
+    for (let f = from; f < to; f++) { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot ? rot(f) : 0); m4.compose(new THREE.Vector3(x, f * STOREY, z), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(f - from, m4); }
+    im.castShadow = true; facade.add(im); return im;
+  };
+  const body = (shape: THREE.Shape, from: number, to: number, x = 0, z = 0) => {
+    const b = new THREE.Mesh(extrude(shape, (to - from) * STOREY), glass); b.position.set(x, from * STOREY, z); b.castShadow = true; facade.add(b); return b;
+  };
+  // The home's floor: a gold band round the building, and a glowing pane where the unit sits on the front.
+  let unitCx = opts.unitX + opts.unitWidth / 2 - W / 2, frontZ = -D / 2;
   const unitY = opts.floor * STOREY;
-  const highlight = new THREE.Mesh(new THREE.BoxGeometry(opts.unitWidth, STOREY - 0.4, 0.3), new THREE.MeshStandardMaterial({ color: "#f2e188", emissive: new THREE.Color("#dfc42b"), emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }));
-  highlight.position.set(opts.unitX + opts.unitWidth / 2 - W / 2 + 0, unitY + STOREY / 2, -D / 2 - 0.25);
+  const bandAt = (shape: THREE.Shape, x = 0, z = 0, rotY = 0) => { const b = new THREE.Mesh(extrude(shape, 0.12), gold); b.position.set(x, unitY + 0.05, z); b.rotation.y = rotY; root.add(b); };
+
+  if (style === "crown") {
+    const sh = roundedShape(W, D, 5);
+    body(sh, podium, floors); slabs(roundedShape(W + 0.5, D + 0.5, 5.2), podium, floors);
+    const fin = new THREE.BoxGeometry(0.22, height - P, 0.7); const nf = Math.floor(W / 2.4);
+    const fins = new THREE.InstancedMesh(fin, finMat, nf * 2);
+    for (let i = 0; i < nf; i++) for (const sd of [-1, 1]) { m4.makeTranslation(-W / 2 + 3 + i * ((W - 6) / (nf - 1)), P + (height - P) / 2, sd * (D / 2 + 0.2)); fins.setMatrixAt(i * 2 + (sd > 0 ? 1 : 0), m4); }
+    facade.add(fins);
+    const crown = new THREE.Mesh(extrude(roundedShape(W * 0.72, D * 0.6, 4), STOREY * 3), finMat); crown.position.y = height; root.add(crown);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.min(W, D) * 0.32, 0.35, 8, 48), gold); ring.rotation.x = Math.PI / 2; ring.position.y = height + STOREY * 3 + 0.4; root.add(ring);
+    bandAt(roundedShape(W + 0.7, D + 0.7, 5.3));
+  } else if (style === "twist") {
+    // Every floor turns a little, 90 degrees over the height, as Cayan Tower does.
+    const sh = roundedShape(W * 0.9, W * 0.9, 4); D = W * 0.9; frontZ = -D / 2;
+    const turn = (f: number) => ((f - podium) / (floors - podium)) * (Math.PI / 2);
+    const plate = extrude(sh, STOREY - 0.3);
+    const glassF = new THREE.InstancedMesh(plate, glass, floors - podium);
+    for (let f = podium; f < floors; f++) { m4.compose(new THREE.Vector3(0, f * STOREY + 0.3, 0), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn(f)), new THREE.Vector3(1, 1, 1)); glassF.setMatrixAt(f - podium, m4); }
+    glassF.castShadow = true; facade.add(glassF);
+    slabs(roundedShape(W * 0.9 + 1.2, W * 0.9 + 1.2, 4.4), podium, floors, 0, 0, turn);
+    bandAt(roundedShape(W * 0.9 + 1.4, W * 0.9 + 1.4, 4.5), 0, 0, turn(opts.floor));
+    const cap = new THREE.Mesh(extrude(roundedShape(W * 0.9, W * 0.9, 4), 2), slabMat); cap.position.y = height; cap.rotation.y = turn(floors); root.add(cap);
+  } else if (style === "spire") {
+    // Three tiers stepping in, then a spire, as Princess Tower and the Downtown towers do.
+    const t1 = Math.round(floors * 0.62), t2 = Math.round(floors * 0.86);
+    body(roundedShape(W, D, 3), podium, t1); slabs(roundedShape(W + 0.5, D + 0.5, 3.2), podium, t1);
+    body(roundedShape(W * 0.78, D * 0.8, 3), t1, t2); slabs(roundedShape(W * 0.78 + 0.5, D * 0.8 + 0.5, 3.2), t1, t2);
+    body(roundedShape(W * 0.5, D * 0.55, 3), t2, floors);
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 2.2, height * 0.22, 10), new THREE.MeshStandardMaterial({ color: "#cfd6d8", metalness: 0.85, roughness: 0.2 })); spire.position.y = height + height * 0.11; root.add(spire);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 8), gold); beacon.position.y = height + height * 0.22; root.add(beacon);
+    bandAt(roundedShape(W + 0.7, D + 0.7, 3.3));
+  } else if (style === "twin") {
+    // Two towers on one podium, joined by a sky bridge; the home is in the left tower.
+    const w = W * 0.42, gap = W - 2 * w, other = Math.round(floors * (0.82 + r() * 0.12));
+    const lx = -(gap / 2 + w / 2), rx = gap / 2 + w / 2;
+    body(roundedShape(w, D, 4), podium, floors, lx); slabs(roundedShape(w + 0.5, D + 0.5, 4.2), podium, floors, lx);
+    body(roundedShape(w, D, 4), podium, other, rx); slabs(roundedShape(w + 0.5, D + 0.5, 4.2), podium, other, rx);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(gap + 2, STOREY * 2.2, D * 0.5), glass); bridge.position.set(0, Math.min(floors, other) * STOREY - STOREY * 4, 0); facade.add(bridge);
+    for (const [x, f] of [[lx, floors], [rx, other]] as const) { const c = new THREE.Mesh(extrude(roundedShape(w * 0.8, D * 0.7, 3), STOREY * 2), slabMat); c.position.set(x, f * STOREY, 0); root.add(c); }
+    unitCx = lx; bandAt(roundedShape(w + 0.7, D + 0.7, 4.3), lx);
+  } else if (style === "slab") {
+    // A mid-rise block with deep balconies and a white frame, as in Jumeirah Village Circle and Dubai Hills.
+    body(roundedShape(W, D, 0.6), podium, floors);
+    const bal = new THREE.BoxGeometry(W + 0.2, 0.28, 2.2);
+    const bals = new THREE.InstancedMesh(bal, slabMat, (floors - podium) * 2);
+    const rail = new THREE.BoxGeometry(W + 0.2, 1.05, 0.06);
+    const rails = new THREE.InstancedMesh(rail, new THREE.MeshPhysicalMaterial({ color: "#cfe3e6", transparent: true, opacity: 0.35, roughness: 0.05 }), (floors - podium) * 2);
+    let k = 0;
+    for (let f = podium; f < floors; f++) for (const sd of [-1, 1]) { m4.makeTranslation(0, f * STOREY, sd * (D / 2 + 1.1)); bals.setMatrixAt(k, m4); m4.makeTranslation(0, f * STOREY + 0.65, sd * (D / 2 + 2.15)); rails.setMatrixAt(k++, m4); }
+    facade.add(bals, rails);
+    const cols = new THREE.BoxGeometry(0.5, height - P, 2.4); const nc = Math.max(3, Math.round(W / 6.5));
+    const cs = new THREE.InstancedMesh(cols, slabMat, nc * 2);
+    for (let i = 0; i < nc; i++) for (const sd of [-1, 1]) { m4.makeTranslation(-W / 2 + (i * W) / (nc - 1), P + (height - P) / 2, sd * (D / 2 + 1.1)); cs.setMatrixAt(i * 2 + (sd > 0 ? 1 : 0), m4); }
+    facade.add(cs);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, 1.2, D + 4.6), slabMat); roof.position.y = height + 0.6; root.add(roof);
+    const plant = new THREE.Mesh(new THREE.BoxGeometry(W * 0.3, 2.4, D * 0.4), stone); plant.position.set(W * 0.2, height + 2.2, 0); root.add(plant);
+    frontZ = -D / 2 - 2.2;
+    bandAt(roundedShape(W + 0.8, D + 4.6, 0.6));
+  } else if (style === "oval") {
+    // An oval tower wrapped in white balcony bands, as Sobha and Creek Harbour towers are.
+    const sh = ovalShape(W, D);
+    body(ovalShape(W - 2, D - 2), podium, floors);
+    const g = extrude(ovalShape(W + 1.6, D + 1.6), 0.36, 32);
+    const im = new THREE.InstancedMesh(g, slabMat, floors - podium);
+    for (let f = podium; f < floors; f++) { m4.makeTranslation(0, f * STOREY, 0); im.setMatrixAt(f - podium, m4); }
+    im.castShadow = true; facade.add(im);
+    const crown = new THREE.Mesh(extrude(ovalShape(W * 0.6, D * 0.6), STOREY * 2.5, 32), glass); crown.position.y = height; root.add(crown);
+    frontZ = -D / 2 - 0.8; void sh;
+    bandAt(ovalShape(W + 2, D + 2));
+  } else if (style === "fins") {
+    // A square tower in stone and glass with tight vertical fins and a lit crown, as in Business Bay and JLT.
+    body(roundedShape(W, D, 1), podium, floors);
+    const fin = new THREE.BoxGeometry(0.35, height - P, 1.1);
+    const per = Math.floor(W / 1.6), perD = Math.floor(D / 1.6);
+    const fins = new THREE.InstancedMesh(fin, slabMat, (per + perD) * 2);
+    let k = 0;
+    for (let i = 0; i <= per - 1; i++) for (const sd of [-1, 1]) { m4.makeTranslation(-W / 2 + 0.5 + i * ((W - 1) / (per - 1)), P + (height - P) / 2, sd * (D / 2 + 0.4)); fins.setMatrixAt(k++, m4); }
+    for (let i = 0; i <= perD - 1; i++) for (const sd of [-1, 1]) { m4.compose(new THREE.Vector3(sd * (W / 2 + 0.4), P + (height - P) / 2, -D / 2 + 0.5 + i * ((D - 1) / (perD - 1))), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), new THREE.Vector3(1, 1, 1)); fins.setMatrixAt(k++, m4); }
+    fins.count = k; facade.add(fins);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(W + 1, STOREY * 3, D + 1), new THREE.MeshStandardMaterial({ color: "#f3e9c6", emissive: new THREE.Color("#ffd98a"), emissiveIntensity: 0.25, transparent: true, opacity: 0.9 }));
+    crown.position.y = height + STOREY * 1.5; root.add(crown);
+    frontZ = -D / 2 - 0.9;
+    bandAt(roundedShape(W + 1.2, D + 1.2, 1));
+  } else {
+    // Several towers of different heights on one podium; the home is in the front one.
+    const w = W * 0.5, d = D * 0.62;
+    const spots: [number, number, number][] = [[-W * 0.22, -D * 0.2, floors], [W * 0.3, D * 0.18, Math.round(floors * 1.25)], [-W * 0.3, D * 0.45, Math.round(floors * 0.8)]];
+    spots.forEach(([x, z, f], i) => { body(roundedShape(w, d, 2), podium, f, x, z); slabs(roundedShape(w + 0.5, d + 0.5, 2.2), podium, f, x, z); if (i === 1) { const c = new THREE.Mesh(new THREE.BoxGeometry(w * 0.7, STOREY * 2, d * 0.7), slabMat); c.position.set(x, f * STOREY + STOREY, z); root.add(c); } });
+    unitCx = spots[0][0]; frontZ = spots[0][1] - d / 2;
+    bandAt(roundedShape(w + 0.7, d + 0.7, 2.3), spots[0][0], spots[0][1]);
+  }
+  const highlight = new THREE.Mesh(new THREE.BoxGeometry(Math.min(opts.unitWidth, W * 0.9), STOREY - 0.4, 0.3), new THREE.MeshStandardMaterial({ color: "#f2e188", emissive: new THREE.Color("#dfc42b"), emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }));
+  highlight.position.set(style === "twin" || style === "cluster" ? unitCx : Math.max(-W / 2 + opts.unitWidth / 2, Math.min(W / 2 - opts.unitWidth / 2, unitCx)), unitY + STOREY / 2, frontZ - 0.25);
+  if (style === "twist") { const a = ((opts.floor - podium) / (floors - podium)) * (Math.PI / 2); highlight.position.set(Math.sin(a) * -D / 2, unitY + STOREY / 2, -Math.cos(a) * D / 2 - 0.25); highlight.rotation.y = a; }
   root.add(highlight);
-  const band = new THREE.Mesh(ext(shape(W + 0.7, D + 0.7, 5.3), 0.12), new THREE.MeshStandardMaterial({ color: "#dfc42b", emissive: new THREE.Color("#dfc42b"), emissiveIntensity: 0.6 }));
-  band.position.y = unitY + 0.05; root.add(band);
-  return { root, height, floors, unitY, front: -D / 2, size: [W, D], highlight, unitAnchor: new THREE.Vector3(highlight.position.x, unitY + STOREY, -D / 2), facade };
+  const tops = height + (style === "spire" ? height * 0.22 : STOREY * 3);
+  return { root, height: tops, floors, unitY, front: frontZ, size: [W, D], highlight, unitAnchor: new THREE.Vector3(highlight.position.x, unitY + STOREY, highlight.position.z), facade, glass, style };
 }
 
 /** A two-storey modern villa with a pool and garden, for villas and townhouses. */
-export function makeVilla(seed: number): Tower {
+export function makeVilla(seed: number, townhouse = false): Tower {
+  if (townhouse) return makeTownhouses(seed);
   const r = rng(seed);
   const root = new THREE.Group(); root.name = "villa";
   const facade = new THREE.Group(); root.add(facade);
@@ -195,3 +316,32 @@ export function makeVilla(seed: number): Tower {
   const highlight = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), new THREE.MeshBasicMaterial());
   return { root, height: 8, floors: 2, unitY: 0, front: -D / 2, size: [W, D], highlight, unitAnchor: new THREE.Vector3(0, 8.5, -D / 2), facade };
 }
+
+/** A row of three townhouses with roof terraces; the middle one is the home and carries a gold outline. */
+function makeTownhouses(seed: number): Tower {
+  const r = rng(seed);
+  const root = new THREE.Group(); root.name = "townhouses";
+  const facade = new THREE.Group(); root.add(facade);
+  const render = new THREE.MeshStandardMaterial({ color: ["#efe7da", "#e8ddcb", "#f2efe8"][Math.floor(r() * 3)], roughness: 0.85 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: "#8fa7a6", metalness: 0.4, roughness: 0.05, envMapIntensity: 1.5 });
+  const timber = new THREE.MeshStandardMaterial({ color: "#a2744b", roughness: 0.6 });
+  const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; facade.add(b); return b; };
+  const U = 8.5, D = 13;
+  for (let i = -1; i <= 1; i++) {
+    const x = i * (U + 0.3);
+    box(U, 3.4, D, render, x, 1.7, 0);
+    box(U * 0.86, 2.6, 0.08, glass, x, 1.6, -D / 2 - 0.02);
+    box(U, 3.2, D * 0.78, render, x, 5.0, D * 0.11);
+    box(U * 0.7, 2.2, 0.08, glass, x, 5.0, -D / 2 + D * 0.22 - 0.02);
+    box(U + 0.2, 0.3, D + 0.4, render, x, 3.5, 0);
+    for (let k = 0; k < 7; k++) box(0.1, 2.6, 0.1, timber, x - U * 0.42 + k * (U * 0.84 / 6), 5.0, -D / 2 + D * 0.22 - 0.25);
+  }
+  const garden = new THREE.Mesh(new THREE.PlaneGeometry(3 * U + 12, 12), new THREE.MeshStandardMaterial({ color: "#7d9a5c", roughness: 1 }));
+  garden.rotation.x = -Math.PI / 2; garden.position.set(0, 0.03, -D / 2 - 6); garden.receiveShadow = true; root.add(garden);
+  root.add(palms(seed, -D / 2 - 11, 5, 3 * U));
+  const outline = new THREE.Mesh(new THREE.BoxGeometry(U + 0.4, 6.9, D + 0.4), new THREE.MeshStandardMaterial({ color: "#dfc42b", emissive: new THREE.Color("#dfc42b"), emissiveIntensity: 0.5, wireframe: true }));
+  outline.position.set(0, 3.45, 0); root.add(outline);
+  const highlight = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), new THREE.MeshBasicMaterial());
+  return { root, height: 7, floors: 2, unitY: 0, front: -D / 2, size: [3 * U, D], highlight, unitAnchor: new THREE.Vector3(0, 7.4, -D / 2), facade, style: "townhouse" };
+}
+

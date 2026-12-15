@@ -22,7 +22,7 @@ export function ModuleHeader({ icon, title, kpis, actions, sub }: { icon: string
           {kpis.map(([k, v, s2], i) => (
             <div key={k} className={cn("min-w-0 p-4 md:p-5", i % 2 === 1 && "border-s border-[var(--border)]", i >= 2 && "border-t border-[var(--border)] md:border-t-0", i > 0 && "md:border-s")}>
               <div className="flex items-center gap-1.5 truncate text-[12.5px] font-medium text-muted">{i === 0 && <Icon name={icon} className="size-4 text-brand-ink" />}{k}</div>
-              <div className="mt-1.5 truncate text-[22px] font-semibold leading-7 tracking-[-0.03em] tabular md:text-[26px] md:leading-8">{v}</div>
+              <div className={cn("mt-1.5 truncate font-semibold tracking-[-0.03em] tabular", kpis.length >= 6 ? "text-[20px] leading-7 xl:text-[clamp(18px,1.55vw,26px)] xl:leading-8" : "text-[22px] leading-7 md:text-[26px] md:leading-8")} title={typeof v === "string" || typeof v === "number" ? String(v) : undefined}>{v}</div>
               {s2 && <div className="mt-0.5 truncate text-[12px] text-subtle">{s2}</div>}
             </div>
           ))}

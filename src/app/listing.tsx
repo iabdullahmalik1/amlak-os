@@ -9,7 +9,7 @@ import { callPerson } from "@/chat/contact";
 import { scheduleReply } from "@/chat/thread";
 import { cn, num } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
-import { Avatar, OrgLogo } from "@/ui/kit";
+import { Avatar, OrgLogo, Photo } from "@/ui/kit";
 import { AppSheet, BarButton, Btn, Chip, Dock, Screen, Segment, Slider, Steps, UaePassSheet } from "./ui";
 import { DubaiMap, Gallery, Line, LineChart, estimateFor, monthly } from "./common";
 import type { Listing, Property } from "@/os/types";
@@ -32,6 +32,7 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
   const toggle = useOS((s) => s.toggleSave);
   const [sheet, setSheet] = React.useState<null | "viewing" | "offer" | "rent">(null);
   const [y, setY] = React.useState(0);
+  const [tab, setTab] = React.useState<"features" | "prices" | "area">("features");
   const properties = useOS((s) => s.properties);
   const listings = useOS((s) => s.listings);
   const action = query?.get("action");
@@ -52,10 +53,10 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
     <div className="relative h-full">
       <Screen bleed large={false} title={p.building} backTo="c.explore" onScroll={setY} tabbar={false}
         right={<><BarButton icon="share" label={t("Share", "مشاركة")} tone={y < 240 ? "light" : undefined} onClick={() => toast(t("Link copied", "تم نسخ الرابط"))} /><BarButton icon="heart" label={t("Save", "حفظ")} tone={y < 240 ? "light" : undefined} onClick={() => l && toggle(me.id, l.id)} /></>}>
-        <Gallery images={p.images.length > 2 ? p.images : [...p.images, ...p.images]} height={360}>
+        <Gallery images={p.images.length > 2 ? p.images : [...p.images, ...p.images]} height={360} overlap={20}>
           {p.type !== "Office" && (
-            <button type="button" onClick={() => go("c.tour", p.id)} className="absolute bottom-3 start-3 inline-flex h-9 items-center gap-2 rounded-full bg-white/92 pe-3.5 ps-1.5 text-[13px] font-semibold text-[#062d1b] shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] backdrop-blur-md active:scale-[0.97]">
-              <span className="grid size-6 place-items-center rounded-full bg-[#0c653a] text-white"><Icon name="rotate-3d" className="size-3.5" /></span>{t("3D tour", "جولة ثلاثية الأبعاد")}<span className="text-[#4e5852]">· AR · VR</span>
+            <button type="button" onClick={() => go("c.tour", p.id)} className="absolute start-3 inline-flex h-9 items-center gap-2 rounded-full bg-white/92 pe-3.5 ps-1.5 text-[13px] font-semibold text-[#062d1b] shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] backdrop-blur-md active:scale-[0.97]" style={{ bottom: 32 }}>
+              <span className="grid size-6 place-items-center rounded-full bg-[#0c653a] text-white"><Icon name="rotate-3d" className="size-3.5" /></span>{t("3D tour", "جولة ثلاثية الأبعاد")}
             </button>
           )}
         </Gallery>
@@ -91,14 +92,7 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
             </div>
           )}
 
-          {p.type !== "Office" && (
-            <button type="button" onClick={() => go("c.tour", p.id)} className="metal metal-deep metal-sheen mt-3 flex w-full items-center gap-3 overflow-hidden rounded-[18px] p-4 text-start text-white">
-              <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-white/10 ring-1 ring-white/15"><Icon name="box" className="size-6 text-[#f2e188]" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{t("Walk through it in 3D", "تجول فيه بالأبعاد الثلاثية")}</span><span className="block text-[13px] text-white/70">{t("The building, every room, day or night. In AR on your table, or in VR.", "المبنى وكل غرفة، نهاراً أو ليلاً. بالواقع المعزز أو الافتراضي.")}</span></span>
-              <Icon name="chevron-right" className="size-5 text-white/60 rtl:rotate-180" />
-              <span aria-hidden className="grain pointer-events-none absolute inset-0" />
-            </button>
-          )}
+          {p.type !== "Office" && <TourCard id={p.id} image={p.images[1] ?? p.images[0]} beds={p.beds} />}
 
           <AiCard className="mt-3" basis={t("Worked out from live listings and checks on Amlak", "محسوب من الإعلانات والفحوصات على أملاك")} lines={ai.lines} questions={l ? ai.questions : undefined} askHint={t("Tap a question to send it to the agent", "اضغط على سؤال لإرساله إلى الوكيل")} onAsk={(q) => l && messageAgent(me.id, l, p.building, q)} />
 
@@ -110,15 +104,28 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
             </button>
           )}
 
-          <h2 className="mt-7 text-[20px] font-bold tracking-[-0.02em]">{t("Features", "المزايا")}</h2>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="sticky top-[calc(var(--status-h)+52px)] z-10 -mx-5 mt-7 bg-background/92 px-5 py-2 backdrop-blur-xl">
+            <div role="tablist" className="grid grid-cols-3 rounded-[12px] bg-surface-3 p-1">
+              {([["features", t("Features", "المزايا")], ["prices", t("Prices", "الأسعار")], ["area", t("Location", "الموقع")]] as const).map(([k, l]) => (
+                <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("relative h-9 rounded-[9px] text-[14px] font-semibold transition-colors", tab === k ? "text-foreground" : "text-muted")}>
+                  {tab === k && <motion.span layoutId="prop-tab" className="absolute inset-0 rounded-[9px] bg-surface shadow-1" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+                  <span className="relative">{l}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }} className="min-h-[260px]">
+              {tab === "features" && (<>
+          <div className="mt-2 grid grid-cols-2 gap-2">
             {[...(p.view ? [p.view] : []), ...p.amenities].slice(0, 8).map((a) => (
               <div key={a} className="flex items-center gap-2.5 rounded-[14px] bg-surface px-3 py-2.5 text-[14px] edge"><Icon name={AMENITY_ICON[a] ?? (a === p.view ? "eye" : "check")} className="size-[18px] text-muted" /><span className="truncate">{a}</span></div>
             ))}
           </div>
 
-          <h2 className="mt-7 text-[20px] font-bold tracking-[-0.02em]">{t("Prices in this building", "الأسعار في هذا المبنى")}</h2>
-          <div className="mt-3 rounded-[18px] bg-surface p-4 edge"><LineChart data={hist} labels={years} height={120} format={(n) => `${money(n)}/${t("sq ft", "قدم²")}`} /></div>
+</>)}
+              {tab === "prices" && (<>
+          <div className="mt-2 rounded-[18px] bg-surface p-4 edge"><LineChart data={hist} labels={years} height={120} format={(n) => `${money(n)}/${t("sq ft", "قدم²")}`} /></div>
           <div className="mt-3 overflow-hidden rounded-[18px] bg-surface edge">
             {tx.map(([d, beds, v]) => (
               <div key={d} className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 last:border-0">
@@ -129,11 +136,16 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
             ))}
           </div>
 
-          <h2 className="mt-7 text-[20px] font-bold tracking-[-0.02em]">{t("Location", "الموقع")}</h2>
-          <DubaiMap className="mt-3 h-[180px] rounded-[18px]" pins={[{ id: p.id, x: p.x, y: p.y, label: p.building }]} active={p.id} focus={{ x: p.x, y: p.y }} />
+</>)}
+              {tab === "area" && (<>
+          <DubaiMap className="mt-2 h-[200px] rounded-[18px]" pins={[{ id: p.id, x: p.x, y: p.y, label: p.building }]} active={p.id} focus={{ x: p.x, y: p.y }} />
           <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-none">
             {[["train-front", t("Metro 6 min", "المترو ٦ د")], ["graduation-cap", t("School 4 min", "مدرسة ٤ د")], ["shopping-bag", t("Mall 9 min", "مول ٩ د")], ["plane", t("Airport 24 min", "المطار ٢٤ د")]].map(([i, l]) => <span key={l} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] edge"><Icon name={i} className="size-4 text-muted" />{l}</span>)}
           </div>
+
+</>)}
+            </motion.div>
+          </AnimatePresence>
 
           {agent && (
             <div className="mt-7 rounded-[18px] bg-surface p-4 edge">
@@ -165,6 +177,39 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
       {l && <ViewingSheet open={sheet === "viewing"} onOpenChange={(o) => !o && setSheet(null)} l={l} p={p} />}
       {l && sale && <OfferSheet open={sheet === "offer"} onOpenChange={(o) => !o && setSheet(null)} l={l} p={p} />}
       {l && !sale && <RentSheet open={sheet === "rent"} onOpenChange={(o) => !o && setSheet(null)} l={l} p={p} />}
+    </div>
+  );
+}
+
+/* --------------------------------- Tour card --------------------------------- */
+
+/** The way into the 3D tour: a picture of the home with the three ways to see it, each opening the tour where it
+    should start (the building, a walk inside, or the headset view). */
+function TourCard({ id, image, beds }: { id: string; image?: string; beds: number }) {
+  const t = useT();
+  const ways = [
+    { icon: "rotate-3d", label: t("3D tour", "جولة ثلاثية"), q: undefined },
+    { icon: "footprints", label: t("Walk inside", "تجول بالداخل"), q: { view: "walk" } },
+    { icon: "scan-line", label: t("AR", "الواقع المعزز"), q: { ar: "1" } },
+  ] as const;
+  return (
+    <div className="mt-3 overflow-hidden rounded-[20px] bg-[#071811] text-white edge">
+      <button type="button" onClick={() => go("c.tour", id)} className="relative block h-[132px] w-full text-start">
+        {image && <Photo k={image} w={700} className="!absolute inset-0 size-full opacity-60" />}
+        <span className="absolute inset-0 bg-[linear-gradient(90deg,#071811_8%,rgb(7_24_17/0.55)_60%,rgb(7_24_17/0.2))]" />
+        <span className="relative flex h-full flex-col justify-center px-4">
+          <span className="inline-flex w-max items-center gap-1.5 rounded-full bg-[#dfc42b] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#1d1700]"><Icon name="box" className="size-3" />{t("3D", "ثلاثي الأبعاد")}</span>
+          <span className="mt-2 text-[18px] font-semibold leading-tight">{t("See every room before you visit", "شاهد كل غرفة قبل الزيارة")}</span>
+          <span className="mt-0.5 text-[13px] text-white/65">{beds ? t(`${beds} bed layout, day to night`, `${beds} غرف، نهاراً وليلاً`) : t("Studio layout, day to night", "استوديو، نهاراً وليلاً")}</span>
+        </span>
+      </button>
+      <div className="grid grid-cols-3 border-t border-white/10">
+        {ways.map((w) => (
+          <button key={w.label} type="button" onClick={() => go("c.tour", id, w.q as Record<string, string> | undefined)} className="flex h-12 items-center justify-center gap-1.5 text-[13px] font-semibold text-white/90 transition-colors hover:bg-white/[0.06] [&:not(:first-child)]:border-s [&:not(:first-child)]:border-white/10">
+            <Icon name={w.icon} className="size-4 text-[#ead567]" />{w.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

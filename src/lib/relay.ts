@@ -15,7 +15,7 @@ declare global {
 
 type Ev =
   | { t: "msg"; m: Message; chat?: Chat }
-  | { t: "react"; id: string; emoji: string; by: string }
+  | { t: "react"; id: string; emoji: string; by: string; on?: boolean }
   | { t: "read"; chatId: string; by: string };
 
 const CLIENT = (() => { try { const k = "amlak-client"; const v = sessionStorage.getItem(k) ?? Math.random().toString(36).slice(2, 10); sessionStorage.setItem(k, v); return v; } catch { return Math.random().toString(36).slice(2, 10); } })();
@@ -24,7 +24,7 @@ function hash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++
 
 export function relayConfig() {
   const url = window.AMLAK_RELAY_URL === undefined ? "https://ntfy.sh" : window.AMLAK_RELAY_URL;
-  const topic = window.AMLAK_RELAY_TOPIC || `amlakos-${hash(location.host + import.meta.env.BASE_URL)}-v5`;
+  const topic = window.AMLAK_RELAY_TOPIC || `amlakos-${hash(location.host + import.meta.env.BASE_URL)}-v12`;
   const key = window.AMLAK_RELAY_KEY || "amlak-os-prototype-relay";
   return { url: url.replace(/\/$/, ""), topic, key, on: !!url };
 }
@@ -74,8 +74,10 @@ export function startRelay() {
   const c = relayConfig();
   if (started || !c.on || typeof EventSource === "undefined" || typeof crypto?.subtle === "undefined") return;
   started = true;
-  let since = "12h";
-  try { since = localStorage.getItem(SEEN) ?? "12h"; } catch { /* storage off */ }
+  // A first visit takes only the last few minutes, enough for two devices opened together. Taking hours of a shared
+  // demo topic filled new visitors' inboxes with other people's test messages.
+  let since = "5m";
+  try { since = localStorage.getItem(SEEN) ?? "5m"; } catch { /* storage off */ }
   source = new EventSource(`${c.url}/${c.topic}/sse?since=${encodeURIComponent(since)}`);
   source.onmessage = async (e) => {
     try {
@@ -98,7 +100,9 @@ export function startRelay() {
         }
       } else if (ev.t === "react") {
         const m = st.messages.find((x) => x.id === ev.id);
-        if (m && !(m.reactions?.[ev.emoji] ?? []).includes(ev.by)) st.react(ev.id, ev.emoji, ev.by);
+        const has = (m?.reactions?.[ev.emoji] ?? []).includes(ev.by);
+        const want = ev.on ?? true;
+        if (m && has !== want) st.react(ev.id, ev.emoji, ev.by);
       } else if (ev.t === "read") {
         st.ingestRead(ev.chatId, ev.by);
       }

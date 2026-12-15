@@ -97,12 +97,11 @@ function Streams({ space }: { space: Space }) {
     <Panel title="Revenue streams" action={<span className="text-[12px] text-muted">Sample figures for the demo · Base scenario</span>} pad={false}>
       <div className="divide-y divide-[var(--border)]">
         {space.streams.map((s) => (
-          <div key={s.name} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 md:grid-cols-[1.3fr_1.2fr_auto_auto_auto]">
-            <div className="min-w-0"><div className="truncate text-[14px] font-semibold">{s.name}</div>{s.note && <div className="truncate text-[12px] text-muted">{s.note}</div>}</div>
-            <div className="hidden text-[13px] text-muted md:block">{s.basis}</div>
+          <div key={s.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+            <div className="min-w-0"><div className="text-[14px] font-semibold leading-snug">{s.name}</div><div className="text-[12.5px] leading-snug text-muted">{s.basis}{s.note && <span className="text-subtle"> · {s.note}</span>}</div></div>
             <span className={cn("justify-self-end rounded-full px-2.5 py-1 text-[11.5px] font-semibold", STATUS[s.status][1])}>{STATUS[s.status][0]}</span>
-            <div className="hidden w-[110px] text-end text-[13px] tabular md:block">{s.mtd ? aedK(s.mtd) : "None"}<div className="text-[11px] text-subtle">this month</div></div>
-            <div className="hidden w-[110px] text-end text-[13px] font-semibold tabular md:block">{s.year ? aedK(s.year) : "None"}<div className="text-[11px] font-normal text-subtle">year, Base</div></div>
+            <div className="hidden w-[92px] text-end text-[13px] tabular md:block">{s.mtd ? aedK(s.mtd) : "None"}<div className="text-[11px] text-subtle">this month</div></div>
+            <div className="hidden w-[92px] text-end text-[13px] font-semibold tabular md:block">{s.year ? aedK(s.year) : "None"}<div className="text-[11px] font-normal text-subtle">year, Base</div></div>
           </div>
         ))}
       </div>

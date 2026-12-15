@@ -611,10 +611,10 @@ export function Ledger() {
         <Table head={["Reference", "Movement", "From", "To", "Rail", "Amount", "Status"]}>
           {rows.map((l) => (
             <tr key={l.id}>
-              <td className="font-mono text-[12px]">{l.ref}<div className="font-sans text-[12px] text-muted">{dateTime(l.at)}</div></td>
-              <td className="max-w-[260px] truncate font-medium">{l.memo}</td>
-              <td className="max-w-[180px] truncate text-muted">{l.from}</td>
-              <td className="max-w-[180px] truncate text-muted">{l.to}</td>
+              <td className="whitespace-nowrap font-mono text-[12px]">{l.ref}<div className="font-sans text-[12px] text-muted">{dateTime(l.at)}</div></td>
+              <td className="max-w-[230px] truncate font-medium" title={l.memo}>{l.memo}</td>
+              <td className="max-w-[150px] truncate text-muted" title={l.from}>{l.from}</td>
+              <td className="max-w-[150px] truncate text-muted" title={l.to}>{l.to}</td>
               <td><Badge tone="neutral">{l.rail}</Badge></td>
               <td className="whitespace-nowrap font-semibold tabular">{aed(l.amount, { decimals: l.amount < 10000 })}</td>
               <td><Badge tone={l.status === "settled" ? "success" : "warning"}>{l.status === "settled" ? "Settled" : "Pending"}</Badge></td>

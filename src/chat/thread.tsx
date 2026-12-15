@@ -1,4 +1,9 @@
 import * as React from "react";
+import { useMedia } from "@/lib/media";
+import { photo } from "@/os/media";
+
+/** A message's picture: a photo the person sent (a data URL or a link), or a photo of a home by its key. */
+const mediaSrc = (m: string, w: number) => (/^(data:|https?:|blob:|\/)/.test(m) ? m : photo(m, w));
 import { create } from "zustand";
 import { AnimatePresence, motion } from "motion/react";
 import { CARE_ID } from "@/os/chat";
@@ -118,9 +123,17 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
     const unread = useOS.getState().messages.some((m) => m.chatId === chatId && !m.readBy.includes(me));
     if (unread) { markRead(chatId, me); void publish({ t: "read", chatId, by: me }); }
   }, [messages.length, chatId, me, markRead]);
-  React.useEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [messages.length, typing.length]);
+  // Opening a conversation lands on the latest message at once; later messages glide into view.
+  const opened = React.useRef(false);
+  React.useLayoutEffect(() => { end.current?.scrollIntoView({ block: "end", behavior: opened.current ? "smooth" : "auto" }); opened.current = true; }, [messages.length, typing.length]);
+  React.useEffect(() => { opened.current = false; }, [chatId]);
   const other = chat?.members.find((m) => m !== me);
-  const doReact = (id: string, e: string) => { react(id, e, me); sound("like"); void publish({ t: "react", id, emoji: e, by: me }); };
+  const doReact = (id: string, e: string) => {
+    react(id, e, me);
+    const on = (useOS.getState().messages.find((x) => x.id === id)?.reactions?.[e] ?? []).includes(me);
+    if (on) { sound("like"); try { navigator.vibrate?.(8); } catch { /* not supported */ } }
+    void publish({ t: "react", id, emoji: e, by: me, on });
+  };
   let last = "";
   return (
     <div className={cn("space-y-1", className)} onClick={() => setPicker(null)}>
@@ -146,7 +159,7 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
             ) : (
               <motion.div initial={m.at > new Date(Date.now() - 8000).toISOString() ? { opacity: 0, y: 8, scale: 0.97 } : false} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 34 }}
                 drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 50) { setReply(chatId, m.id); sound("tick"); } }}
-                className={cn("flex items-end gap-2", mine ? "justify-end" : "justify-start", firstOfRun && "pt-1.5")}>
+                className={cn("flex items-end gap-2", mine ? "justify-end" : "justify-start", firstOfRun && "pt-1.5", m.reactions && Object.keys(m.reactions).length > 0 && !lastOfRun && "pb-3.5")}>
                 {!mine && !compact && <span className="w-7 shrink-0">{lastOfRun && <Avatar person={sender} size={28} />}</span>}
                 <div className={cn("relative max-w-[78%]", mine ? "items-end" : "items-start")}>
                   <div role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setPicker(picker === m.id ? null : m.id); }} onDoubleClick={(e) => { e.stopPropagation(); doReact(m.id, "❤️"); }}
@@ -159,7 +172,7 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
                         <Icon name="download" className="size-4 opacity-70" />
                       </span>
                     ) : m.kind === "image" ? (
-                      <span className="block overflow-hidden rounded-[18px] edge" onClick={(e) => { e.stopPropagation(); setZoom(m.media ?? null); }}>{m.media ? <img src={m.media} alt="" className="block max-h-[320px] w-[240px] object-cover" /> : <span className="grid h-40 w-[240px] place-items-center bg-surface-3 text-[13px] text-muted">Photo</span>}{m.text && m.text !== "Photo" && <span className="block bg-surface px-3 py-2 text-[14px]">{m.text}</span>}</span>
+                      <span className="block overflow-hidden rounded-[18px] edge" onClick={(e) => { e.stopPropagation(); setZoom(m.media ? mediaSrc(m.media, 1200) : null); }}>{m.media ? <img src={mediaSrc(m.media, 600)} alt="" loading="lazy" className="block max-h-[320px] w-[240px] object-cover" /> : <span className="grid h-40 w-[240px] place-items-center bg-surface-3 text-[13px] text-muted">Photo</span>}{m.text && m.text !== "Photo" && <span className="block bg-surface px-3 py-2 text-[14px]">{m.text}</span>}</span>
                     ) : m.kind === "voice" ? (
                       <VoiceBubble m={m} mine={mine} />
                     ) : <span className="whitespace-pre-wrap break-words">{m.text}</span>}
@@ -172,7 +185,7 @@ export function Thread({ chatId, me, compact, className }: { chatId: string; me:
                   <AnimatePresence>
                     {picker === m.id && (
                       <motion.div initial={{ opacity: 0, scale: 0.85, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: "spring", stiffness: 520, damping: 30 }}
-                        className={cn("absolute -top-12 z-20 flex items-center gap-1 rounded-full bg-surface p-1.5 shadow-3 edge", mine ? "end-0" : "start-0")}>
+                        className={cn("absolute z-20 flex items-center gap-1 rounded-full bg-surface p-1.5 shadow-3 edge", i < 2 ? "top-full mt-2" : "-top-12", mine ? "end-0" : "start-0")}>
                         {QUICK_REACTIONS.map((e) => <button key={e} type="button" onClick={(ev) => { ev.stopPropagation(); doReact(m.id, e); setPicker(null); }} className="grid size-8 place-items-center rounded-full text-[20px] transition-transform hover:scale-125">{e}</button>)}
                         <span className="mx-0.5 h-5 w-px bg-[var(--border)]" />
                         <button type="button" onClick={(ev) => { ev.stopPropagation(); setReply(chatId, m.id); setPicker(null); }} className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-3 hover:text-foreground" aria-label="Reply"><Icon name="reply" className="size-4" /></button>
@@ -221,6 +234,7 @@ function VoiceBubble({ m, mine }: { m: Message; mine: boolean }) {
   const [t, setT] = React.useState(0);
   const dur = m.duration ?? 1;
   const wave = m.wave ?? fakeWave(dur);
+  useMedia(a);
   const toggle = (e: React.MouseEvent) => { e.stopPropagation(); const el = a.current; if (!el) return; if (el.paused) void el.play(); else el.pause(); };
   return (
     <span className="flex w-[206px] items-center gap-2">

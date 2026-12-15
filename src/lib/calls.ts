@@ -3,6 +3,7 @@ import type { DataConnection, MediaConnection, Peer as PeerT } from "peerjs";
 import { currentPersonId, useOS } from "@/os/store";
 import { CARE_ID } from "@/os/chat";
 import { ring, sound } from "./sound";
+import { silenceAll } from "./media";
 import { publish } from "./relay";
 import { answer } from "@/ai/engine";
 
@@ -31,6 +32,14 @@ export interface CallState {
   startedAt?: number;
   reason?: string;
   transcript: { who: "me" | "them"; text: string }[];
+  /** Voice assistant: the microphone is open and listening. */
+  listening?: boolean;
+  /** Voice assistant: it is speaking. */
+  speaking?: boolean;
+  /** Voice assistant: words heard so far, before the sentence ends. */
+  heard?: string;
+  /** Voice assistant: why it cannot listen, shown above the type box. */
+  voiceNote?: string;
 }
 
 export const useCall = create<CallState>(() => ({ status: "idle", video: false, muted: false, camOff: false, transcript: [] }));
@@ -114,6 +123,8 @@ async function getMedia(video: boolean) {
 /** Start a call to a person from a conversation. */
 export async function startCall(personId: string, chatId: string | undefined, video: boolean) {
   if (useCall.getState().status !== "idle") return;
+  primeSpeech();
+  silenceAll();
   reset();
   setC({ status: "outgoing", video, peerId: personId, chatId, muted: false, camOff: false, ai: false, transcript: [], reason: undefined, startedAt: undefined });
   stopRing = ring("outgoing");
@@ -219,7 +230,7 @@ export function toggleMute() {
   const s = useCall.getState();
   s.local?.getAudioTracks().forEach((t) => (t.enabled = s.muted));
   setC({ muted: !s.muted });
-  if (s.ai) { if (!s.muted) stopListening(); else listen(); }
+  if (s.ai) { if (!s.muted) stopListening(); else { blocked = false; listen(); } }
 }
 export async function toggleCam() {
   const s = useCall.getState();
@@ -277,40 +288,81 @@ export const fakeWave = (secs: number) => Array.from({ length: 32 }, (_, i) => 0
 
 /* ------------------------- Amlak Care voice assistant ------------------------- */
 
-type Rec = { start: () => void; stop: () => void; abort: () => void; lang: string; continuous: boolean; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+type RecErr = { error?: string };
+type Rec = { start: () => void; stop: () => void; abort: () => void; lang: string; continuous: boolean; interimResults: boolean; maxAlternatives: number;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onstart: (() => void) | null; onend: (() => void) | null; onerror: ((e: RecErr) => void) | null };
 let recog: Rec | null = null;
 let speaking = false;
 let voiceOn = false;
+/** Set when the browser refuses the microphone: listening then waits for a press of the Talk button. */
+let blocked = false;
+const Recognition = () => { const W = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }; return W.SpeechRecognition ?? W.webkitSpeechRecognition; };
+
+/** iOS and Safari only speak after a press; saying nothing during the press that starts the call unlocks speech. */
+function primeSpeech() {
+  try { const synth = window.speechSynthesis; if (synth && !synth.speaking) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); } } catch { /* no speech */ }
+}
 
 function speak(text: string, after?: () => void) {
   const synth = window.speechSynthesis;
   if (!synth) { after?.(); return; }
   stopListening();
   speaking = true;
+  setC({ speaking: true, heard: undefined });
   const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ""));
   const voices = synth.getVoices();
   u.voice = voices.find((v) => /en-(GB|AU)/.test(v.lang) && /female|samantha|karen|serena|libby|sonia|hazel/i.test(v.name)) ?? voices.find((v) => v.lang.startsWith("en")) ?? null;
   u.rate = 1.02; u.pitch = 1.02;
-  u.onend = () => { speaking = false; after?.(); };
-  u.onerror = () => { speaking = false; after?.(); };
+  let done = false;
+  const end = () => { if (done) return; done = true; speaking = false; setC({ speaking: false }); after?.(); };
+  u.onend = end; u.onerror = end;
+  // Some browsers never fire onend when speech was blocked; move on after the time the sentence would take.
+  setTimeout(end, 1200 + text.length * 75);
+  synth.cancel();
   synth.speak(u);
 }
 
 function listen() {
-  const W = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
-  const R = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-  if (!R || !voiceOn || speaking || useCall.getState().muted) return;
+  const R = Recognition();
+  const s = useCall.getState();
+  if (!voiceOn || speaking || s.muted || blocked || recog) return;
+  if (!R) { setC({ voiceNote: "This browser cannot listen. Type your question below." }); return; }
   try {
-    recog = new R();
-    recog.lang = "en-GB"; recog.continuous = false; recog.interimResults = false;
-    recog.onresult = (e) => { const t = e.results[0]?.[0]?.transcript?.trim(); if (t) void hear(t); };
-    recog.onend = () => { recog = null; if (voiceOn && !speaking) setTimeout(listen, 300); };
-    recog.onerror = () => { recog = null; };
-    recog.start();
-  } catch { recog = null; }
+    const r = new R();
+    recog = r;
+    r.lang = navigator.language?.startsWith("ar") ? "ar-AE" : "en-GB"; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1;
+    r.onstart = () => setC({ listening: true, voiceNote: undefined });
+    r.onresult = (e) => {
+      let interim = "", final = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; const t = res[0]?.transcript ?? ""; if (res.isFinal) final += t; else interim += t; }
+      if (final.trim()) { setC({ heard: undefined }); void hear(final.trim()); }
+      else setC({ heard: interim.trim() || undefined });
+    };
+    r.onerror = (e) => {
+      const err = e?.error ?? "";
+      if (err === "not-allowed" || err === "service-not-allowed") { blocked = true; setC({ voiceNote: "Allow the microphone for this page, then press Talk. You can also type below." }); }
+      else if (err === "audio-capture") { blocked = true; setC({ voiceNote: "No microphone was found. Type your question below." }); }
+      else if (err === "network") { blocked = true; setC({ voiceNote: "Listening needs an internet connection. Type your question below." }); }
+    };
+    r.onend = () => { if (recog === r) recog = null; setC({ listening: false }); if (voiceOn && !speaking && !blocked) setTimeout(listen, 250); };
+    r.start();
+  } catch { recog = null; setC({ listening: false }); }
 }
-function stopListening() { try { recog?.abort(); } catch { /* idle */ } recog = null; }
-function stopVoice() { voiceOn = false; stopListening(); try { window.speechSynthesis?.cancel(); } catch { /* none */ } }
+function stopListening() { const r = recog; recog = null; try { r?.abort(); } catch { /* idle */ } setC({ listening: false }); }
+function stopVoice() { voiceOn = false; blocked = false; stopListening(); try { window.speechSynthesis?.cancel(); } catch { /* none */ } setC({ speaking: false, heard: undefined, voiceNote: undefined }); }
+
+/** The Talk button: stop the assistant mid-sentence if it is speaking and listen now. A press also lets browsers that
+    blocked the microphone ask for it again. */
+export function talk() {
+  const s = useCall.getState();
+  if (!s.ai || s.status !== "active") return;
+  if (s.listening) { stopListening(); return; }
+  blocked = false;
+  if (speaking) { try { window.speechSynthesis?.cancel(); } catch { /* none */ } speaking = false; setC({ speaking: false }); }
+  if (s.muted) setC({ muted: false });
+  listen();
+}
 
 export async function hear(text: string) {
   const s = useCall.getState();
@@ -328,6 +380,11 @@ function startVoiceAgent(personId: string = CARE_ID) {
   const them = st.people.find((p) => p.id === personId);
   const first = me?.name.split(" ")[0] ?? "there";
   voiceOn = true;
+  blocked = false;
+  // The browser's speech recogniser needs the microphone to itself on phones, so the call's own stream is released.
+  useCall.getState().local?.getAudioTracks().forEach((t) => t.stop());
+  setC({ local: undefined });
+  silenceAll();
   const hello = personId === CARE_ID || !them
     ? `Hello ${first}, this is Amlak Care. Our team is helping other customers, so I'm Amlak's assistant. You can ask me about your account, payments, rent or investments. How can I help?`
     : `Hello ${first}, you've reached ${them.name}. ${them.name.split(" ")[0]} is with a client right now, so I'm answering on Amlak for them. I can book a viewing, answer questions about the home or arrange a call back. How can I help?`;

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { useMedia, usePageVisible } from "@/lib/media";
 import { AnimatePresence, motion, useMotionValue, useTransform, animate, type AnimationPlaybackControls } from "motion/react";
 import { toast } from "sonner";
 import { useOS, usePersona } from "@/os/store";
@@ -8,7 +9,7 @@ import { REELS, STORIES, type Post, type Reel, type StoryGroup } from "@/os/soci
 import { CLIPS, type ClipKey } from "@/os/videos";
 import { asset, logo, avatar } from "@/os/media";
 import { useAgo, useT } from "@/lib/i18n";
-import { go } from "@/lib/router";
+import { go, useRoute } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { sound } from "@/lib/sound";
 import { publish } from "@/lib/relay";
@@ -37,11 +38,15 @@ function dm(me: string, to: string, text: string) {
 
 function ClipVideo({ clip, playing, muted, className, onTime, onEnded, loop = true }: { clip: ClipKey; playing: boolean; muted: boolean; className?: string; onTime?: (t: number, d: number) => void; onEnded?: () => void; loop?: boolean }) {
   const v = React.useRef<HTMLVideoElement>(null);
-  React.useEffect(() => { const el = v.current; if (!el) return; if (playing) el.play().catch(() => undefined); else el.pause(); }, [playing, clip]);
+  const visible = usePageVisible();
+  // Plays only while this reel is the one on screen and the page itself is visible; one sound at a time (lib/media).
+  useMedia(v);
+  const run = playing && visible;
+  React.useEffect(() => { const el = v.current; if (!el) return; if (run) el.play().catch(() => undefined); else el.pause(); }, [run, clip]);
   // React does not keep the muted property in step after mount, so set it directly; creators' reels carry their own sound.
   React.useEffect(() => { if (v.current) v.current.muted = muted; }, [muted]);
   return (
-    <video ref={v} key={clip} poster={clipPoster(clip)} muted={muted} loop={loop} playsInline autoPlay={playing} preload="auto"
+    <video ref={v} key={clip} poster={clipPoster(clip)} muted={muted} loop={loop} playsInline preload={playing ? "auto" : "metadata"}
       onTimeUpdate={(e) => onTime?.(e.currentTarget.currentTime, e.currentTarget.duration || 8)} onEnded={onEnded}
       className={cn("bg-cover bg-center object-cover", className)} style={{ backgroundImage: `url(${clipPoster(clip)})` }}>
       <source src={clipUrl(clip)} type="video/mp4" />
@@ -212,6 +217,8 @@ function StoryViewer({ groups, start, onClose, onSeen }: { groups: StoryGroup[];
 /* ------------------------------------------------------------------ Reels ----------------------------------------------------------------- */
 
 export function Reels() {
+  const route = useRoute();
+  const onReels = route.screen === "c.reels";
   const me = usePersona();
   const follows = useOS((s) => s.follows[me.id]);
   const [tab, setTab] = React.useState<"for" | "following">("for");
@@ -234,7 +241,7 @@ export function Reels() {
   return (
     <div className="absolute inset-x-0 top-0 bg-black text-white" style={{ bottom: "var(--tabbar-h, 82px)" }}>
       <div ref={list} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain scrollbar-none [-webkit-overflow-scrolling:touch]">
-        {reels.map((r, i) => <ReelCard key={r.id} r={r} i={i} active={i === active} near={Math.abs(i - active) <= 1} muted={muted} onUnmute={() => setMuted(false)} />)}
+        {reels.map((r, i) => <ReelCard key={r.id} r={r} i={i} active={onReels && i === active} near={Math.abs(i - active) <= 1} muted={muted} onUnmute={() => setMuted(false)} />)}
         {!reels.length && <div className="grid h-full place-items-center px-10 text-center"><div><Icon name="users" className="mx-auto size-10 text-white/50" /><div className="mt-3 text-[17px] font-semibold">No reels from people you follow</div><div className="mt-1 text-[14px] text-white/60">Follow agents and developers from any reel to see theirs here.</div><button type="button" onClick={() => switchTab("for")} className="mt-5 h-10 rounded-full bg-white px-4 text-[14px] font-semibold text-black">See reels for you</button></div></div>}
       </div>
       <header className="pointer-events-none absolute inset-x-0 top-0 grid grid-cols-[44px_1fr_88px] items-center px-2 pb-8" style={{ paddingTop: "calc(var(--status-h) + 4px)", background: "linear-gradient(180deg,rgb(0 0 0/.42),transparent)" }}>

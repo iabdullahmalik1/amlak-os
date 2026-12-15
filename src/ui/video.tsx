@@ -1,6 +1,7 @@
 import * as React from "react";
 import { CLIPS, type ClipKey } from "@/os/videos";
 import { cn } from "@/lib/utils";
+import { registerMedia } from "@/lib/media";
 
 /**
  * A looping background clip of original footage. Its still frame shows until the clip can play.
@@ -20,7 +21,10 @@ export const Video = React.forwardRef<HTMLVideoElement, { clip: ClipKey; classNa
         else if (!v.paused) v.pause();
       }, { rootMargin: "200px" });
       io.observe(v);
-      return () => io.disconnect();
+      const off = registerMedia(v);
+      const vis = () => { if (!document.hidden && autoPlay && v.getBoundingClientRect().width) v.play().catch(() => {}); };
+      document.addEventListener("visibilitychange", vis);
+      return () => { io.disconnect(); off(); document.removeEventListener("visibilitychange", vis); };
     }, [autoPlay]);
     return (
       <video ref={ref} key={clip} poster={c.poster} muted={muted} loop={loop} playsInline autoPlay={autoPlay && near} preload={near ? "auto" : "none"} onClick={onClick} controls={controls}

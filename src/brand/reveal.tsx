@@ -4,6 +4,7 @@
    page will use. The page then takes over the same icon: on a phone home screen, in a browser tab, and in the lockup
    with radar rings and the name. If WebGL is not available the icon simply scales in. Skippable, once per session. */
 import * as React from "react";
+import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Icon } from "@/ui/icon";
 import { PoweredByDao } from "./brand";
@@ -21,7 +22,7 @@ type Variant = "full" | "short";
 /** Length of the 3D act, then each later scene's start after it (ms), and the end. */
 const PLAN: Record<Variant, { three: number; scenes: number[]; at: number[]; end: number }> = {
   full: { three: 4.8, scenes: [2, 3, 4], at: [0, 1700, 3300], end: 5600 },
-  short: { three: 3.4, scenes: [4], at: [0], end: 1700 },
+  short: { three: 3.4, scenes: [2, 4], at: [0, 1500], end: 3200 },
 };
 
 /** Types text one character at a time with a caret. */
@@ -101,7 +102,10 @@ export function BrandReveal({ variant = "full", title = "Amlak", tagline = "Prop
   const cb = React.useRef(onDone);
   cb.current = onDone;
   const finish = React.useCallback(() => { if (!done.current) { done.current = true; cb.current(); } }, []);
-  const fit = React.useCallback(() => Math.min(1, (window.innerWidth - 24) / STAGE.w, (window.innerHeight - 120) / STAGE.h), []);
+  // Phones get a narrower stage, so the icon, the home screen and the lockup stay large; the browser scene is drawn
+  // narrower to match.
+  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+  const fit = React.useCallback(() => Math.min(1, (window.innerWidth - 24) / (window.innerWidth < 640 ? 440 : STAGE.w), (window.innerHeight - 120) / STAGE.h), []);
 
   React.useEffect(() => {
     const f = () => setScale(fit());
@@ -181,7 +185,7 @@ export function BrandReveal({ variant = "full", title = "Amlak", tagline = "Prop
           {/* Scene 2: a phone home screen, seen at its top corner. */}
           <AnimatePresence>
             {scene === 2 && (
-              <motion.div key="phone" className="absolute" style={{ left: -340, top: -235, width: 780, height: 560, maskImage: "radial-gradient(130% 120% at 0% 0%, #000 52%, transparent 86%)", WebkitMaskImage: "radial-gradient(130% 120% at 0% 0%, #000 52%, transparent 86%)" }} initial={{ opacity: 0, x: 90, y: 70 }} animate={{ opacity: 1, x: 0, y: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.75, ease: DECEL }}>
+              <motion.div key="phone" className="absolute" style={{ left: narrow ? -200 : -340, top: narrow ? -250 : -235, width: narrow ? 420 : 780, height: 560, maskImage: "radial-gradient(130% 120% at 0% 0%, #000 52%, transparent 86%)", WebkitMaskImage: "radial-gradient(130% 120% at 0% 0%, #000 52%, transparent 86%)" }} initial={{ opacity: 0, x: 90, y: 70 }} animate={{ opacity: 1, x: 0, y: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.75, ease: DECEL }}>
                 <div className="absolute left-0 top-0 h-[1500px] w-[740px] rounded-[104px] p-[10px]" style={{ background: "linear-gradient(150deg, #34383b 0%, #9da2a6 7%, #e4e7ea 11%, #565a5e 22%, #8b9094 40%, #2b2e30 60%)", boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.18)" }}>
                   <div className="relative size-full overflow-hidden rounded-[95px] bg-black p-[8px]">
                     <div className="relative size-full overflow-hidden rounded-[88px]" style={{ background: "radial-gradient(70% 40% at 25% 12%, #17563b 0%, #0a2419 45%, #030a07 100%)" }}>
@@ -201,11 +205,11 @@ export function BrandReveal({ variant = "full", title = "Amlak", tagline = "Prop
           {/* Scene 3: a browser tab and address bar. */}
           <AnimatePresence>
             {scene === 3 && (
-              <motion.div key="browser" className="absolute" style={{ left: -300, top: -160 }} initial={{ opacity: 0, y: 26, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.65, ease: DECEL }}>
-                <div className="w-[600px] overflow-hidden rounded-[18px] bg-[#1d2322] ring-1 ring-white/[0.14]" style={{ boxShadow: "0 40px 90px -30px rgb(0 0 0 / 0.9), 0 0 120px -30px rgb(31 164 99 / 0.35)" }}>
+              <motion.div key="browser" className="absolute" style={{ left: narrow ? -205 : -300, top: narrow ? -140 : -160 }} initial={{ opacity: 0, y: 26, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.65, ease: DECEL }}>
+                <div className={cn("overflow-hidden rounded-[18px] bg-[#1d2322] ring-1 ring-white/[0.14]", narrow ? "w-[410px]" : "w-[600px]")} style={{ boxShadow: "0 40px 90px -30px rgb(0 0 0 / 0.9), 0 0 120px -30px rgb(31 164 99 / 0.35)" }}>
                   <div className="flex h-[54px] items-end gap-2 bg-[#121716] px-3">
                     <div className="mb-[10px] flex gap-1.5 pe-2">{["#ff5f57", "#febc2e", "#28c840"].map((c) => <span key={c} className="size-3 rounded-full" style={{ background: c }} />)}</div>
-                    <div className="relative flex h-[40px] w-[230px] items-center gap-2.5 rounded-t-[12px] bg-[#1d2322] px-3 text-[14px] font-medium text-white/90">
+                    <div className={cn("relative flex h-[40px] items-center gap-2.5 rounded-t-[12px] bg-[#1d2322] px-3 text-[14px] font-medium text-white/90", narrow ? "w-[180px]" : "w-[230px]")}>
                       <span data-slot="3" className="block size-[18px] shrink-0" />
                       <Typed text={title} delay={350} speed={75} />
                       <Icon name="x" className="ms-auto size-3.5 text-white/40" />

@@ -78,11 +78,12 @@ export const SPACES: Space[] = [
   },
   {
     id: "finance", name: "Financing Marketplace", short: "Financing", icon: "landmark", tint: ["#3d6b5a", "#16302a"], group: "Ventures",
-    blurb: "Two-sided finance: one request reaches partner banks and investors, on Ijarah and Musharakah. Opens at Gate 4.",
+    blurb: "Two-sided finance: one request reaches partner banks and investors, on Ijarah and Musharakah. Live through partner banks; investor funding opens at Gate 4.",
     nav: [ALL, n("s.finance", "Overview", "layout-dashboard"), n("o.financing", "Requests and funders", "landmark"), n("o.rules", "Affordability rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
     streams: [
-      { name: "Origination fee", basis: "Paid by the funder per funded request", status: "later", mtd: 0, year: 0, note: "Gate 4; arranging finance is a licensed activity" },
-      { name: "Investor funding fee", basis: "On finance funded by retail investors", status: "later", mtd: 0, year: 0 },
+      { name: "Partner bank referral fee", basis: "Paid by the partner bank per funded home finance", status: "live", mtd: 41_500, year: 640_000, note: "Arranged under the partner banks' licences" },
+      { name: "Pre-approval and comparison", basis: "Per completed application, paid by the bank", status: "live", mtd: 9_800, year: 150_000 },
+      { name: "Investor funding fee", basis: "On finance funded by retail investors", status: "later", mtd: 0, year: 0, note: "Gate 4" },
     ],
     packs: ["finance"],
   },

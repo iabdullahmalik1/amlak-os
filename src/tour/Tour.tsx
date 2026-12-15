@@ -45,6 +45,17 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
   const [ar, setAr] = React.useState<null | (() => void)>(null);
   const [actions, setActions] = React.useState(false);
   const [note, setNote] = React.useState(false);
+  const [tools, setTools] = React.useState(false);
+  const [stick, setStick] = React.useState<{ ox: number; oy: number; x: number; y: number } | null>(null);
+  const touch = React.useMemo(() => typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches, []);
+  const [coach, setCoach] = React.useState(false);
+  React.useEffect(() => {
+    if (mode !== "walk" || !touch || !ready) return;
+    try { if (localStorage.getItem("amlak-tour.stick")) return; localStorage.setItem("amlak-tour.stick", "1"); } catch { /* private */ }
+    setCoach(true);
+    const t = setTimeout(() => setCoach(false), 5200);
+    return () => clearTimeout(t);
+  }, [mode, touch, ready]);
 
   const sale = listings.find((l) => l.purpose === "sale");
   const rent = listings.find((l) => l.purpose === "rent");
@@ -55,8 +66,8 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
 
   React.useEffect(() => {
     if (!p || !hostRef.current) return;
-    const e = new TourEngine(hostRef.current, { id: p.id, type: p.type, beds: p.beds, baths: p.baths, area: p.area, floor: p.floor, building: p.building }, {
-      mode: setMode, room: setRoom, light: setLight,
+    const e = new TourEngine(hostRef.current, { id: p.id, type: p.type, beds: p.beds, baths: p.baths, area: p.area, floor: p.floor, building: p.building, community: p.community }, {
+      mode: setMode, room: setRoom, light: setLight, stick: setStick,
       progress: (label, d, t) => setProgress({ label, k: t ? d / t : 1 }),
       ready: () => setReady(true),
     }, { labels, get pin() { return pinRef.current; }, get fade() { return fadeRef.current; }, get cone() { return coneRef.current; } });
@@ -124,7 +135,7 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
           <button type="button" onClick={() => e?.goRoom(r.id)} aria-label={`Walk to the ${r.name.toLowerCase()}`} className="group pointer-events-auto flex flex-col items-center">
             <span className="flex items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#071811]/80 py-1.5 pe-3 ps-1.5 shadow-[0_10px_24px_-10px_rgb(0_0_0/0.7)] ring-1 ring-white/15 backdrop-blur-xl transition-colors group-hover:bg-[#0c2a1c]/90">
               <span className="grid size-6 place-items-center rounded-[8px] bg-white/10 text-[#dfc42b]"><Icon name={ROOM_ICON[r.kind] ?? "square"} className="size-3.5" /></span>
-              <span className="text-start leading-tight"><span className="block text-[12.5px] font-semibold">{r.name}</span><span className="block text-[11px] tabular text-white/55">{r.w.toFixed(1)} m × {r.d.toFixed(1)} m</span></span>
+              <span className="text-start leading-tight"><span className="block text-[12.5px] font-semibold">{r.name}</span><span className="hidden text-[11px] tabular text-white/55 sm:block">{r.w.toFixed(1)} m × {r.d.toFixed(1)} m</span></span>
             </span>
             <span className="h-3 w-px bg-white/60" />
             <span className="size-2 rounded-full bg-[#dfc42b] ring-2 ring-white/80" />
@@ -139,6 +150,7 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
           <div className="truncate text-[17px] font-semibold leading-tight">{p.building}</div>
           <div className="truncate text-[13px] text-white/70">{p.beds ? `${p.beds} bed` : "Studio"} · {p.area.toLocaleString("en-US")} sq ft · {p.community}</div>
         </div>
+        <button type="button" onClick={() => setTools(!tools)} aria-expanded={tools} aria-label="Tour settings" className={cn("grid size-11 shrink-0 place-items-center rounded-full ring-1 backdrop-blur-xl sm:hidden", tools ? "bg-white text-[#062d1b] ring-white" : "bg-black/45 ring-white/15")}><Icon name="sliders-horizontal" className="size-5" /></button>
         <div className="hidden rounded-full bg-black/45 p-1 ring-1 ring-white/15 backdrop-blur-xl sm:flex">
           <ModeBtn cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="building" icon="building-2" label="Building" /><ModeBtn cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="dollhouse" icon="box" label="Dollhouse" /><ModeBtn cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="walk" icon="footprints" label="Walk" />
         </div>
@@ -148,13 +160,64 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
       </div>
 
       {/* Right rail. */}
-      <div className="absolute end-3 top-1/2 flex -translate-y-1/2 flex-col gap-2 sm:end-5">
+      <div className="absolute end-5 top-1/2 hidden -translate-y-1/2 flex-col gap-2 sm:flex">
         <Rail icon={light === "day" ? "sun" : light === "sunset" ? "sunset" : "moon"} label={`Light: ${light}. Change`} onClick={() => void e?.applyLight(light === "day" ? "sunset" : light === "sunset" ? "night" : "day")} />
         <Rail icon="sofa" label={furnished ? "Hide furniture" : "Show furniture"} on={furnished} onClick={() => { setFurnished(!furnished); e?.setFurnished(!furnished); }} />
         <Rail icon="map" label={plan ? "Hide floor plan" : "Show floor plan"} on={plan} onClick={() => setPlan(!plan)} />
         <Rail icon="scan-line" label="View in AR" onClick={() => void startAR()} />
         <Rail icon="glasses" label="View in VR" onClick={() => void startVR()} />
       </div>
+
+      {/* Phone: the same controls in a small panel under the settings button, so nothing sits over the view. */}
+      <AnimatePresence>
+        {tools && (
+          <>
+            <motion.div key="tb" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[5] sm:hidden" onClick={() => setTools(false)} />
+            <motion.div key="tp" initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ type: "spring", stiffness: 520, damping: 36 }}
+              className="absolute end-3 top-[calc(max(12px,env(safe-area-inset-top))+52px)] z-[6] w-[232px] origin-top-right rounded-[20px] bg-[#071811]/92 p-2 ring-1 ring-white/12 backdrop-blur-2xl sm:hidden">
+              <div className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">Light</div>
+              <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-white/[0.06] p-1">
+                {(["day", "sunset", "night"] as const).map((l) => <button key={l} type="button" onClick={() => void e?.applyLight(l)} aria-pressed={light === l} className={cn("flex h-9 items-center justify-center gap-1 rounded-[10px] text-[12px] font-semibold capitalize", light === l ? "bg-white text-[#062d1b]" : "text-white/75")}><Icon name={l === "day" ? "sun" : l === "sunset" ? "sunset" : "moon"} className="size-3.5" />{l}</button>)}
+              </div>
+              {([["sofa", "Furniture", furnished, () => { setFurnished(!furnished); e?.setFurnished(!furnished); }], ["map", "Floor plan", plan, () => setPlan(!plan)]] as const).map(([ic, l, on, f]) => (
+                <button key={l} type="button" onClick={f} className="mt-1 flex h-11 w-full items-center gap-3 rounded-[12px] px-2.5 text-[14px] font-semibold hover:bg-white/[0.06]">
+                  <Icon name={ic} className="size-[18px] text-white/70" /><span className="flex-1 text-start">{l}</span>
+                  <span className={cn("relative h-6 w-10 rounded-full transition-colors", on ? "bg-[#30d158]" : "bg-white/20")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]", on ? "left-[18px]" : "left-0.5")} /></span>
+                </button>
+              ))}
+              <div className="my-1 h-px bg-white/10" />
+              <div className="grid grid-cols-2 gap-1">
+                <button type="button" onClick={() => { setTools(false); void startAR(); }} className="flex h-11 items-center justify-center gap-2 rounded-[12px] bg-white/[0.06] text-[13px] font-semibold"><Icon name="scan-line" className="size-4" />View in AR</button>
+                <button type="button" onClick={() => { setTools(false); void startVR(); }} className="flex h-11 items-center justify-center gap-2 rounded-[12px] bg-white/[0.06] text-[13px] font-semibold"><Icon name="glasses" className="size-4" />View in VR</button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* The walking stick, drawn where the thumb is. */}
+      {stick && (
+        <div aria-hidden className="pointer-events-none absolute z-[4]" style={{ left: stick.ox - 64, top: stick.oy - 64 }}>
+          <div className="relative size-32 rounded-full bg-white/10 ring-1 ring-white/30 backdrop-blur-md">
+            <div className="absolute inset-[22%] rounded-full border border-dashed border-white/25" />
+            <div className="absolute left-1/2 top-1/2 size-14 rounded-full bg-white/85 shadow-[0_8px_24px_-6px_rgb(0_0_0/0.6)] ring-4 ring-white/20" style={{ transform: `translate(calc(-50% + ${stick.x * 56}px), calc(-50% + ${stick.y * 56}px))` }}>
+              <Icon name="footprints" className="absolute left-1/2 top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 text-[#062d1b]" />
+            </div>
+          </div>
+        </div>
+      )}
+      <AnimatePresence>
+        {coach && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="pointer-events-none absolute inset-x-0 top-1/2 z-[3] flex -translate-y-1/2 justify-between px-6">
+            {([["footprints", "Hold and move", "to walk"], ["rotate-3d", "Drag", "to look around"]] as const).map(([ic, a, b], i) => (
+              <div key={a} className="flex w-[44%] flex-col items-center gap-2 text-center">
+                <motion.span animate={i === 0 ? { y: [0, -10, 0] } : { x: [0, 14, -14, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }} className="grid size-16 place-items-center rounded-full bg-black/45 ring-1 ring-white/25 backdrop-blur"><Icon name={ic} className="size-7" /></motion.span>
+                <span className="rounded-full bg-black/45 px-3 py-1.5 text-[12.5px] font-semibold backdrop-blur">{a} <span className="font-normal text-white/70">{b}</span></span>
+              </div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Floor plan with where you stand. */}
       <AnimatePresence>
@@ -242,7 +305,7 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
           <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="absolute start-1/2 top-1/2 w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-[22px] bg-[#071811]/90 p-5 text-center ring-1 ring-white/15 backdrop-blur-xl">
             <div className="mx-auto grid size-12 place-items-center rounded-full bg-white/10"><Icon name="rotate-3d" className="size-6" /></div>
             <div className="mt-3 text-[17px] font-semibold">Look around this home</div>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-white/70">Drag to turn. Tap a ring on the floor, or a room, to move there. The rail on the right changes the light, the furniture, AR and VR.</p>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-white/70">{touch ? "Inside, hold the left side of the screen and move your thumb to walk, and drag on the right to look around. Tap a room or a ring on the floor to go straight there. Light, furniture, AR and VR are under the settings button." : "Drag to look around, and use W, A, S, D or the arrow keys to walk. Click a room or a ring on the floor to go straight there. The rail on the right changes the light, the furniture, AR and VR."}</p>
             <button type="button" onClick={closeHint} className="mt-4 h-11 w-full rounded-[14px] bg-white text-[15px] font-semibold text-[#062d1b]">Start the tour</button>
           </motion.div>
         )}

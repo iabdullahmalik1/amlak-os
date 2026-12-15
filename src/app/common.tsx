@@ -292,7 +292,7 @@ export function LineChart({ data, labels, height = 160, color = "var(--brand)", 
 }
 
 /** A swipeable photo pager with a counter. */
-export function Gallery({ images, className, height = 330, children }: { images: string[]; className?: string; height?: number; children?: React.ReactNode }) {
+export function Gallery({ images, className, height = 330, children, overlap = 0 }: { images: string[]; className?: string; height?: number; children?: React.ReactNode; overlap?: number }) {
   const [i, setI] = React.useState(0);
   const ref = React.useRef<HTMLDivElement>(null);
   return (
@@ -301,7 +301,7 @@ export function Gallery({ images, className, height = 330, children }: { images:
         {images.map((k, n) => <Photo key={k + n} k={k} className="h-full w-full shrink-0 snap-center" w={900} />)}
       </div>
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.45),transparent_28%,transparent_70%,rgb(0_0_0/0.35))]" />
-      <span className="absolute bottom-3 end-3 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md tabular" style={{ direction: "ltr" }}>{i + 1} / {images.length}</span>
+      <span className="absolute end-3 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-semibold text-white backdrop-blur-md tabular" style={{ direction: "ltr", bottom: 12 + overlap }}>{i + 1} / {images.length}</span>
       {children}
     </div>
   );

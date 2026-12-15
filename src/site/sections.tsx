@@ -9,7 +9,7 @@
    Screens are captured from the working app (public/site/shots). Partner marks are the institutions' own app icons or
    site icons (public/site/partners). Connections in the prototype are illustrative. */
 import * as React from "react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, useAnimationFrame, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { Icon } from "@/ui/icon";
 import { cn } from "@/lib/utils";
 import { AmlakTile } from "@/brand/brand";
@@ -56,7 +56,7 @@ export function OneAccount() {
     <section id="journey" ref={ref} className="relative" style={{ height: `${STEPS.length * 80 + 60}vh` }}>
       <div className="sticky top-0 flex h-screen items-center overflow-hidden pt-16">
         <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_72%_52%,rgb(12_101_58/0.42),transparent_70%),radial-gradient(40%_40%_at_80%_90%,rgb(223_196_43/0.12),transparent_70%)]" />
-        <div className="relative mx-auto grid w-full max-w-[1240px] items-center gap-6 px-5 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
+        <div className="relative mx-auto hidden w-full max-w-[1240px] items-center gap-6 px-5 md:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
           <div className="max-w-[540px]">
             <Kicker icon="layers">One account</Kicker>
             <h2 className="mt-5 text-[clamp(32px,4.4vw,58px)] font-bold leading-[1.02] tracking-[-0.04em]">Every step of owning a home, in one app.</h2>
@@ -102,12 +102,56 @@ export function OneAccount() {
             <div className="absolute -end-2 top-1/2 h-[56%] w-[3px] -translate-y-1/2 overflow-hidden rounded-full bg-white/10"><motion.div style={{ scaleY: bar }} className="h-full w-full origin-top bg-[linear-gradient(#f2e188,#c7a90f)]" /></div>
           </div>
         </div>
-        {/* Phones: the screen under the steps. */}
-        <div className="absolute inset-x-0 bottom-0 flex justify-center lg:hidden">
-          <div className="relative mb-[-120px] overflow-hidden" style={{ borderRadius: 220 * 0.155 }}><PushScreens shot={s.shot} k={s.key} dir={dir} width={220} /></div>
-        </div>
+        {/* Phones and tablets: title, a row of steps, the step's words, then the phone, each in its own band so nothing overlaps. */}
+        <MobileJourney step={step} dir={dir} jump={jump} />
       </div>
     </section>
+  );
+}
+
+function MobileJourney({ step, dir, jump }: { step: number; dir: number; jump: (k: number) => void }) {
+  const s = STEPS[step];
+  const row = React.useRef<HTMLDivElement>(null);
+  const [h, setH] = React.useState(() => (typeof window === "undefined" ? 800 : window.innerHeight));
+  React.useEffect(() => { const f = () => setH(window.innerHeight); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
+  // Keep the active step in view by scrolling the row itself; scrollIntoView would also scroll the page sideways.
+  React.useEffect(() => { const r = row.current, el = r?.children[step] as HTMLElement | undefined; if (r && el) r.scrollTo({ left: el.offsetLeft - r.clientWidth / 2 + el.offsetWidth / 2, behavior: "smooth" }); }, [step]);
+  // The phone takes the height that is left after the words, between 150 and 240 points wide.
+  const width = Math.round(Math.max(150, Math.min(240, (h - 64 - 250) / 2.1667)));
+  return (
+    <div className="relative flex h-full w-full flex-col px-5 pb-4 pt-4 lg:hidden">
+      <Kicker icon="layers">One account</Kicker>
+      <h2 className="mt-3 text-[clamp(26px,7vw,40px)] font-bold leading-[1.04] tracking-[-0.035em]">Every step of owning a home, in one app.</h2>
+      <div ref={row} className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none" role="tablist" aria-label="Steps">
+        {STEPS.map((x, k) => (
+          <button key={x.key} type="button" role="tab" aria-selected={k === step} onClick={() => jump(k)} className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors", k === step ? "metal-gold text-[#2b2200]" : "bg-white/[0.07] text-white/65 ring-1 ring-white/10")}>
+            <Icon name={x.icon} className="size-4" />{x.key}
+          </button>
+        ))}
+      </div>
+      <div className="relative mt-3 h-[66px]">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={s.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25, ease: EASE }} className="absolute inset-0">
+            <div className="text-[16px] font-semibold leading-snug text-white">{s.title}</div>
+            <div className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-white/60">{s.text}</div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <div className="relative mt-2 flex flex-1 items-center justify-center">
+        <div className="relative">
+          <div className="relative overflow-hidden shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)]" style={{ borderRadius: width * 0.155 }}><PushScreens shot={s.shot} k={s.key} dir={dir} width={width} /></div>
+          <AnimatePresence mode="popLayout">
+            <motion.div key={s.key} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.45, ease: DECEL }}
+              className="absolute bottom-[9%] left-1/2 w-[min(64vw,232px)] -translate-x-1/2 rounded-[16px] bg-white/90 p-2.5 text-[#062d1b] shadow-[0_24px_48px_-20px_rgb(0_0_0/0.7)] ring-1 ring-white/70 backdrop-blur-xl">
+              <div className="flex items-center gap-2.5">
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px]", s.card.tone === "gold" ? "metal-gold text-[#2b2200]" : s.card.tone === "green" ? "bg-[#0c653a] text-white" : "bg-[#062d1b] text-white")}><Icon name={s.card.icon} className="size-4" /></span>
+                <span className="min-w-0"><span className="block truncate text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#062d1b]/55">{s.card.k}</span><span className="block truncate text-[14px] font-bold tracking-[-0.02em] tabular">{s.card.v}</span></span>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -295,13 +339,65 @@ export function PartnerMark({ k, size = 40 }: { k: string; size?: number }) {
   );
 }
 
+type PartnerT = (typeof PARTNERS)[number];
+/** A ring of partner cards in 3D, each in the institution's own colours with its mark. It turns slowly on its own,
+    follows the scroll, and can be dragged with momentum; it rests while off screen. */
+function BrandRing({ items, speed, offset = 0 }: { items: PartnerT[]; speed: number; offset?: number }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [vw, setVw] = React.useState(() => (typeof window === "undefined" ? 1200 : window.innerWidth));
+  React.useEffect(() => { const f = () => setVw(window.innerWidth); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const spin = useMotionValue(offset);
+  const vel = React.useRef(0);
+  const drag = React.useRef<{ x: number } | null>(null);
+  const seen = React.useRef(false);
+  React.useEffect(() => { const el = ref.current; if (!el) return; const io = new IntersectionObserver(([e]) => { seen.current = e.isIntersecting; }); io.observe(el); return () => io.disconnect(); }, []);
+  const still = reduced();
+  useAnimationFrame((_, dt) => {
+    if (!seen.current || drag.current) return;
+    const step = Math.min(dt, 50) / 16.7;
+    spin.set(spin.get() + (still ? 0 : speed * step) + vel.current * step);
+    vel.current *= 0.94;
+  });
+  const rot = useTransform([scrollYProgress, spin] as MotionValue<number>[], (v: number[]) => -v[0] * 90 * Math.sign(speed || 1) + v[1]);
+  const W = vw < 640 ? 168 : 214, H = Math.round(W * 1.3);
+  const n = Math.max(items.length, 8);
+  const R = Math.round((W / 2 + 10) / Math.tan(Math.PI / n));
+  return (
+    <div ref={ref} className="relative select-none overflow-hidden [perspective:1600px] touch-pan-y" style={{ height: H + 70 }}
+      onPointerDown={(e) => { drag.current = { x: e.clientX }; vel.current = 0; try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* ended */ } }}
+      onPointerMove={(e) => { if (!drag.current) return; const dx = e.clientX - drag.current.x; spin.set(spin.get() + dx * 0.22); vel.current = dx * 0.22; drag.current.x = e.clientX; }}
+      onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+      <motion.div style={{ rotateY: rot, z: -R, width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }} className="absolute left-1/2 top-1/2 [transform-style:preserve-3d]">
+        {items.map((p, i) => (
+          <a key={p.k} href={`${BASE}team/#/os/integrations`} draggable={false} onClick={(e) => { if (Math.abs(vel.current) > 0.5) e.preventDefault(); }}
+            className="absolute inset-0 flex flex-col overflow-hidden rounded-[24px] p-4 text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.9)] ring-1 ring-white/15 [backface-visibility:hidden]"
+            style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${R}px)`, background: `radial-gradient(120% 90% at 100% 0%, ${p.color}d9, transparent 62%), linear-gradient(165deg, ${p.color} 0%, color-mix(in oklab, ${p.color} 52%, #020d0a) 100%)` }}>
+            <span aria-hidden className="grain pointer-events-none absolute inset-0" />
+            <span aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgb(255_255_255/0.16)_45%,transparent_60%)]" />
+            <div className="relative flex items-start justify-between">
+              <PartnerMark k={p.k} size={vw < 640 ? 44 : 52} />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 text-[10.5px] font-semibold text-white/85"><span className="size-1.5 rounded-full bg-[#5be39a]" />Connected</span>
+            </div>
+            <div className="relative mt-auto">
+              <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/60">{p.group}</div>
+              <div className="mt-0.5 text-[16px] font-semibold leading-tight tracking-[-0.01em] md:text-[18px]">{p.name}</div>
+              <div className="mt-1 line-clamp-3 text-[12.5px] leading-snug text-white/75">{p.what}</div>
+            </div>
+          </a>
+        ))}
+      </motion.div>
+    </div>
+  );
+}
+
 export function Connected() {
   const groups = Array.from(new Set(PARTNERS.map((p) => p.group)));
   const [g, setG] = React.useState<string>("All");
   const list = g === "All" ? PARTNERS : PARTNERS.filter((p) => p.group === g);
   return (
-    <section id="partners" className="relative px-3 py-24 md:px-5 md:py-32">
-      <div className="mx-auto max-w-[1240px]">
+    <section id="partners" className="relative py-24 md:py-32">
+      <div className="mx-auto max-w-[1240px] px-3 md:px-5">
         <div className="px-2">
           <Kicker icon="cable">Connected</Kicker>
           <SplitText text="The institutions behind every transaction." className="mt-4 max-w-[900px] text-[clamp(34px,5vw,68px)] font-bold leading-[1] tracking-[-0.045em]" />
@@ -315,26 +411,17 @@ export function Connected() {
             </button>
           ))}
         </div>
-        <motion.div layout className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
-          <AnimatePresence mode="popLayout">
-            {list.map((p, i) => (
-              <motion.a key={p.k} layout href={`${BASE}team/#/integrations`} initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.45, delay: Math.min(i, 12) * 0.025, ease: DECEL }}
-                whileHover={{ y: -4 }} className="metal-sheen group relative flex min-h-[176px] flex-col overflow-hidden rounded-[24px] p-4 ring-1 ring-white/12 md:p-5"
-                style={{ background: `radial-gradient(120% 90% at 100% 0%, ${p.color}cc, transparent 60%), linear-gradient(160deg, ${p.color} 0%, color-mix(in oklab, ${p.color} 55%, #020d0a) 100%)` }}>
-                <span aria-hidden className="grain pointer-events-none absolute inset-0" />
-                <div className="relative flex items-start justify-between">
-                  <PartnerMark k={p.k} size={48} />
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2 py-1 text-[11px] font-semibold text-white/85 backdrop-blur"><span className="size-1.5 rounded-full bg-[#5be39a]" />Connected</span>
-                </div>
-                <div className="relative mt-auto pt-6">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-white/60">{p.group}</div>
-                  <div className="mt-0.5 text-[17px] font-semibold leading-tight tracking-[-0.01em]">{p.name}</div>
-                  <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-white/75">{p.what}</div>
-                </div>
-              </motion.a>
-            ))}
-          </AnimatePresence>
-        </motion.div>
+      </div>
+      <div className="relative mt-4">
+        {g === "All" ? (
+          <>
+            <BrandRing key="a1" items={PARTNERS.slice(0, Math.ceil(PARTNERS.length / 2))} speed={0.06} />
+            <BrandRing key="a2" items={PARTNERS.slice(Math.ceil(PARTNERS.length / 2))} speed={-0.05} offset={14} />
+          </>
+        ) : <BrandRing key={g} items={list} speed={0.08} />}
+      </div>
+      <div className="mx-auto max-w-[1240px]">
+        <div className="mt-2 text-center text-[13px] font-medium text-white/45">Drag a ring to turn it. Each card is the institution in its own colours.</div>
         <div className="mt-6 flex items-center justify-center gap-2 px-5 text-center text-[12px] text-white/40"><AmlakTile size={14} />Names and marks belong to their owners and show the institutions the platform is designed to connect to. Connections in this prototype are illustrative.</div>
       </div>
     </section>

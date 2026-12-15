@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { currentPersonId, useOS } from "@/os/store";
 import { CARE, CARE_ID } from "@/os/chat";
-import { acceptCall, cancelUnavailable, startCall, declineCall, hangUp, hear, recordVoiceMessage, registerPerson, stopVoiceMessage, toggleCam, toggleMute, unregisterPerson, useCall } from "@/lib/calls";
+import { acceptCall, cancelUnavailable, startCall, declineCall, hangUp, hear, recordVoiceMessage, registerPerson, stopVoiceMessage, talk, toggleCam, toggleMute, unregisterPerson, useCall } from "@/lib/calls";
 import { startRelay } from "@/lib/relay";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
@@ -88,20 +88,22 @@ function CallScreen({ contained }: { contained: boolean }) {
         <div className="relative flex flex-1 flex-col items-center justify-center px-6 text-center">
           <div className="relative">
             {(s.status === "outgoing" || s.status === "incoming") && [0, 1, 2].map((i) => <motion.span key={i} className="absolute inset-0 rounded-full border border-[#DFC42B]/50" initial={{ scale: 1, opacity: 0.6 }} animate={{ scale: 2.1, opacity: 0 }} transition={{ duration: 2.2, repeat: Infinity, delay: i * 0.7, ease: "easeOut" }} />)}
-            {s.ai ? <AiOrb level={lvl} /> : (
+            {s.ai ? <AiOrb level={s.speaking ? 0.75 : s.listening ? 0.35 : 0.05} /> : (
               <motion.div animate={{ scale: s.status === "active" ? 1 + lvl * 0.08 : 1 }} className="relative rounded-full ring-4 ring-white/10" style={{ boxShadow: s.status === "active" ? `0 0 ${20 + lvl * 60}px rgb(223 196 43 / ${0.25 + lvl * 0.4})` : undefined }}>
                 {s.peerId === CARE_ID ? <span className="grid size-[120px] place-items-center rounded-full bg-[#DFC42B] text-[#062818]"><Icon name="headphones" className="size-12" /></span> : <Avatar person={other} size={120} />}
               </motion.div>
             )}
           </div>
           <div className="mt-6 text-[28px] font-semibold tracking-[-0.02em]">{s.ai ? "Amlak Care" : other?.name ?? "Amlak"}</div>
-          <div className="mt-1 text-[15px] text-white/65">{s.ai ? `Assistant · ${mmss(secs)}` : label}</div>
+          <div className="mt-1 text-[15px] text-white/65">{s.ai ? `${s.speaking ? "Speaking" : s.listening ? "Listening" : "Assistant"} · ${mmss(secs)}` : label}</div>
           {s.reason && s.status === "incoming" && <div className="mt-2 rounded-full bg-[#DFC42B]/15 px-3 py-1 text-[12px] font-semibold text-[#ead567]">{s.reason}</div>}
           {s.ai && (
             <div className="mt-6 w-full max-w-[420px] space-y-2 text-start">
               {s.transcript.slice(-4).map((t, i) => (
                 <motion.div key={`${i}-${t.text.slice(0, 12)}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn("max-w-[88%] rounded-[16px] px-3.5 py-2 text-[14px] leading-snug", t.who === "me" ? "ms-auto bg-[#DFC42B] text-[#062818]" : "bg-white/10 backdrop-blur")}>{t.text}</motion.div>
               ))}
+              {s.heard && <div className="ms-auto max-w-[88%] rounded-[16px] border border-dashed border-[#DFC42B]/60 px-3.5 py-2 text-[14px] leading-snug text-white/80">{s.heard}…</div>}
+              {s.voiceNote && <div className="flex items-start gap-2 rounded-[14px] bg-[#DFC42B]/12 px-3 py-2 text-[13px] leading-snug text-[#ead567]"><Icon name="mic-off" className="mt-0.5 size-4 shrink-0" />{s.voiceNote}</div>}
               <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { void hear(typed.trim()); setTyped(""); } }} className="flex items-center gap-2 rounded-full bg-white/10 p-1 ps-4 backdrop-blur">
                 <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Speak, or type your question" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-white/45" />
                 <button type="submit" className="grid size-9 place-items-center rounded-full bg-white text-[#062818]" aria-label="Ask"><Icon name="arrow-up" className="size-4" /></button>
@@ -126,7 +128,8 @@ function CallScreen({ contained }: { contained: boolean }) {
         )}
         {(s.status === "outgoing" || s.status === "connecting" || s.status === "active") && (
           <div className="mx-auto flex max-w-[420px] items-center justify-center gap-5">
-            <Round icon={s.muted ? "mic-off" : "mic"} label={s.muted ? "Unmute" : "Mute"} on={s.muted} onClick={toggleMute} />
+            {s.ai ? <Round icon={s.listening ? "audio-lines" : "mic"} label={s.listening ? "Listening" : s.speaking ? "Interrupt" : "Talk"} on={s.listening} pulse={s.listening} onClick={talk} />
+              : <Round icon={s.muted ? "mic-off" : "mic"} label={s.muted ? "Unmute" : "Mute"} on={s.muted} onClick={toggleMute} />}
             {!s.ai && <Round icon={s.video && !s.camOff ? "video" : "video-off"} label={s.video ? (s.camOff ? "Camera on" : "Camera off") : "Video"} on={s.video && s.camOff} onClick={() => void toggleCam()} />}
             {s.ai && <Round icon="message-circle" label="Chat" onClick={() => { hangUp(); go("c.chats"); }} />}
             <Round icon="phone-off" label="End" tone="danger" onClick={() => hangUp()} />
@@ -157,7 +160,7 @@ function Round({ icon, label, onClick, tone, on, pulse }: { icon: string; label:
     <div className="flex flex-col items-center gap-1.5">
       <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={onClick} aria-label={label}
         className={cn("relative grid size-16 place-items-center rounded-full backdrop-blur-xl transition-colors", tone === "danger" ? "bg-[#ff453a] text-white" : tone === "accept" ? "bg-[#30d158] text-white" : on ? "bg-white text-[#062818]" : "bg-white/15 text-white hover:bg-white/25")}>
-        {pulse && <span className="absolute inset-0 animate-ping rounded-full bg-[#30d158]/40" />}
+        {pulse && <span className={cn("absolute inset-0 animate-ping rounded-full", tone === "accept" ? "bg-[#30d158]/40" : "bg-[#DFC42B]/35")} />}
         <Icon name={icon} className="relative size-7" />
       </motion.button>
       <span className="text-[12px] font-medium text-white/75">{label}</span>

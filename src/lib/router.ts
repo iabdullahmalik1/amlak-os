@@ -94,6 +94,11 @@ const FLOW = new Set(["c.onboarding", "c.kyc", "c.preapprove"]);
 
 let expected: string | null = null;
 let afterPop: (() => void) | null = null;
+/** How the last change of screen happened, so the shell can slide a pushed screen in from the trailing edge and a
+    popped one away to it, as iOS does. */
+export type NavDir = "push" | "pop" | "replace";
+let lastDir: NavDir = "replace";
+export const navDirection = () => lastDir;
 
 if (typeof window !== "undefined") {
   // One spelling for the root, so "/app/" and "/app/#/" are the same history entry.
@@ -102,9 +107,9 @@ if (typeof window !== "undefined") {
   if (!stack.length || stack[stack.length - 1] !== here) { stack = stack.includes(here) ? stack.slice(0, stack.lastIndexOf(here) + 1) : [here]; saveStack(); }
   window.addEventListener("hashchange", () => {
     const h = window.location.hash || "#/";
-    if (expected === h) { expected = null; }
-    else if (stack.length > 1 && stack[stack.length - 2] === h) { stack.pop(); }
-    else if (stack[stack.length - 1] !== h) { stack.push(h); }
+    if (expected === h) { expected = null; lastDir = "pop"; }
+    else if (stack.length > 1 && stack[stack.length - 2] === h) { stack.pop(); lastDir = "pop"; }
+    else if (stack[stack.length - 1] !== h) { stack.push(h); lastDir = "push"; }
     saveStack();
     current = parse();
     emit();
@@ -117,8 +122,8 @@ export function useRoute(): Route {
 }
 
 function set(h: string, mode: "push" | "replace") {
-  if (mode === "push") { if (stack[stack.length - 1] === h) return; stack.push(h); history.pushState(null, "", h); }
-  else { stack[stack.length - 1] = h; history.replaceState(null, "", h); }
+  if (mode === "push") { if (stack[stack.length - 1] === h) return; stack.push(h); history.pushState(null, "", h); lastDir = "push"; }
+  else { stack[stack.length - 1] = h; history.replaceState(null, "", h); lastDir = "replace"; }
   saveStack();
   current = parse(h);
   emit();

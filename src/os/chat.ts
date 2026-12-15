@@ -23,18 +23,25 @@ function leadThread(l: Lead, person: Person | undefined, agent: Person | undefin
   const out: Omit<Message, "chatId">[] = [];
   const m = (id: string, from: string, at: string, text: string, extra: Partial<Message> = {}) => out.push({ id: `${l.id}-${id}`, from, at, text, readBy: [from], ...extra });
   const who = l.personId, ag_ = l.agentId;
+  const pic = (i: number) => p?.images[i % Math.max(1, p?.images.length ?? 1)];
   m("1", who, l.createdAt, l.source === "Referral" ? `Hi ${ag}, a friend gave me your number. Is the ${bed} in ${p?.building} still available? 🙂` : `Hello, is the ${bed} in ${p?.building} still available? I'd like to see it this week.`);
   if (l.budgetProof) m("s1", "system", plus(l.createdAt, 1), `Budget proof shared: ${aedShort(Math.round((price * 1.08) / 50000) * 50000)} to ${aedShort(Math.round((price * 1.22) / 50000) * 50000)}`, { kind: "system", icon: "shield-check" });
+  if (l.respondedMins === undefined) m("s0", "system", plus(l.createdAt, 2), `${ag || "The agent"} usually replies within 10 minutes`, { kind: "system", icon: "clock" });
   if (l.respondedMins !== undefined) {
     m("2", ag_, plus(l.createdAt, l.respondedMins), `Hi ${first}, yes it is 👋 I can show it tomorrow at 4:30pm or Thursday at 6pm. Which works better for you?`);
-    m("3", who, plus(l.createdAt, l.respondedMins + 22), ORDER.indexOf(l.stage) >= 2 ? "Thursday at 6 is perfect 👍" : "Let me check with my family and come back to you.");
+    if (pic(1)) m("p1", ag_, plus(l.createdAt, l.respondedMins + 1), p?.view ? `${p.view}, from the living room` : "The living room this morning", { kind: "image", media: pic(1) });
+    m("3", who, plus(l.createdAt, l.respondedMins + 22), ORDER.indexOf(l.stage) >= 2 ? "Thursday at 6 is perfect 👍" : "Let me check with my family and come back to you.", ORDER.indexOf(l.stage) >= 2 ? {} : { reactions: { "👍": [ag_] } });
   }
   if (ORDER.indexOf(l.stage) >= 2) {
     m("4", ag_, plus(l.createdAt, (l.respondedMins ?? 5) + 26), "Booked. I've sent the location and parking details to your app.", { reactions: { "🙏": [who] } });
+    m("s2", "system", plus(l.createdAt, (l.respondedMins ?? 5) + 26.5), "Viewing booked for Thursday, 6:00 pm", { kind: "system", icon: "calendar-check" });
     m("f1", ag_, plus(l.createdAt, (l.respondedMins ?? 5) + 27), "Floor plan", { kind: "file", file: { name: `${p?.building ?? "Unit"} floor plan.pdf`, size: "1.2 MB" } });
+    m("3b", who, plus(l.createdAt, (l.respondedMins ?? 5) + 31), "Thank you. Is parking included, and how much is the service charge?");
+    m("4b", ag_, plus(l.createdAt, (l.respondedMins ?? 5) + 36), `One covered space is included. The service charge is about AED ${p?.serviceCharge ?? 18} per sq ft a year, and the building has a gym, pool and 24-hour security.`, { reactions: { "👍": [who] } });
   }
   if (ORDER.indexOf(l.stage) >= 3) {
     const offer = Math.round((price * 0.96) / 5000) * 5000;
+    if (pic(2)) m("p2", who, plus(l.createdAt, 60 * 25), "The kitchen is lovely", { kind: "image", media: pic(2), reactions: { "😍": [ag_] } });
     m("5", who, plus(l.createdAt, 60 * 26), `We loved it 😍 Would the owner consider AED ${offer.toLocaleString("en-US")}?`);
     m("6", ag_, plus(l.createdAt, 60 * 26 + 18), "I'll put it to the owner today and call you this evening.");
     m("s4", "system", plus(l.createdAt, 60 * 26 + 30), `Offer of AED ${offer.toLocaleString("en-US")} sent to the owner`, { kind: "system", icon: "file-signature" });
@@ -59,10 +66,10 @@ export function seedChats(leads: Lead[], people: Person[], listings: Listing[], 
     leadThread(l, person, agent, p, listing?.price ?? 0).forEach((m, i, arr) => messages.push({ ...m, chatId: id, readBy: i < arr.length - 1 ? [l.personId, l.agentId] : m.readBy }));
   });
   const care: [string, [string, string, number, string?][]][] = [
-    ["p_grace", [["p_grace", "Hi, can I move my rent date to the 5th of each month? My salary comes on the 3rd.", 190], [CARE_ID, "Hi Grace 👋 Yes. I've moved your monthly payment to the 5th from January. You'll see it in My home.", 182], ["p_grace", "Perfect, thank you!", 180, "❤️"]]],
+    ["p_grace", [["p_grace", "Hi, can I move my rent date to the 5th of each month? My salary comes on the 3rd.", 190], [CARE_ID, "Hi Grace 👋 Yes. I've moved your monthly payment to the 5th from January. You'll see it in My home.", 182], ["p_grace", "Perfect, thank you!", 180, "❤️"], ["p_grace", "And does the landlord get notified automatically?", 178], [CARE_ID, "Yes, he has already been told, and the new date is on your Ejari record too.", 176, "🙏"]]],
     ["p_james", [["p_james", "Hello, how long does a GBP transfer take to reach my wallet?", 60 * 30], [CARE_ID, "Hi James, usually one business day. Your wallet has its own IBAN, so use the reference shown under Add money.", 60 * 29]]],
     ["p_omars", [["p_omars", "When is the next MG1 payout?", 60 * 50], [CARE_ID, "On the 5th, for holders on the register on the 28th. You're on it 👍", 60 * 49]]],
-    ["p_aisha", [["p_aisha", "Do I need to pay the DLD fee before the transfer day?", 60 * 6], [CARE_ID, "No. It's paid at the trustee office on the day, from your deposit and funds. I've added a checklist to your deal.", 60 * 5, "🙏"]]],
+    ["p_aisha", [["p_aisha", "Hi, I've been pre-approved by Emirates Islamic. Can I use it for Park Heights 2?", 60 * 30], [CARE_ID, "Hi Aisha 👋 Yes, the pre-approval covers homes up to AED 2.6M, so Park Heights 2 fits. I've linked it to your deal.", 60 * 29, "🙏"], ["p_aisha", "Do I need to pay the DLD fee before the transfer day?", 60 * 6], [CARE_ID, "No. It's paid at the trustee office on the day, from your deposit and funds. I've added a checklist to your deal.", 60 * 5, "🙏"], ["p_aisha", "Great, thank you Mariam", 60 * 5 - 2]]],
     ["p_ahmed", [["p_ahmed", "Can I tokenize only 30% of Lake Shore Tower?", 60 * 72], [CARE_ID, "Yes, from 10% to 100%. You'll keep the rest and receive your share of the rent as usual.", 60 * 71]]],
   ];
   care.forEach(([pid, rows]) => {

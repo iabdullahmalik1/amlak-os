@@ -2,7 +2,7 @@ import * as React from "react";
 import { useActions } from "./notify";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useOS, usePersona, useRole } from "@/os/store";
-import { back, go, useRoute } from "@/lib/router";
+import { back, go, navDirection, useRoute, type NavDir } from "@/lib/router";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
@@ -26,16 +26,30 @@ export function MobileApp({ screen, mobile, chrome = true }: { screen: React.Rea
   const statusH = mobile ? "env(safe-area-inset-top, 0px)" : `${STATUS_H.ios}px`;
   const key = chrome ? `${route.screen}:${route.param ?? ""}` : "signin";
   const dir = lang === "ar" ? -1 : 1;
+  // A pushed screen slides in over the current one; Back slides the current one away and reveals the one beneath,
+  // which moves in from a short parallax offset. Tabs and replacements cross-fade quickly.
+  const nav: NavDir = isTab || !chrome ? "replace" : navDirection();
+  const variants = React.useMemo(() => {
+    const ease = [0.32, 0.72, 0, 1] as const;
+    const slide = { duration: 0.36, ease };
+    const fade = { duration: 0.16, ease: [0.2, 0, 0, 1] as const };
+    return {
+      enter: (d: NavDir) => (reduce || d === "replace" ? { opacity: 0, x: 0, zIndex: 1 } : d === "push" ? { x: `${dir * 100}%`, opacity: 1, zIndex: 2, transition: slide } : { x: `${dir * -28}%`, opacity: 1, zIndex: 1, transition: slide }),
+      center: (d: NavDir) => ({ x: 0, opacity: 1, transition: reduce || d === "replace" ? fade : slide, transitionEnd: { zIndex: 0 } }),
+      exit: (d: NavDir) => (reduce || d === "replace" ? { opacity: 0, zIndex: 0, transition: fade } : d === "push" ? { x: `${dir * -28}%`, zIndex: 0, transition: slide } : { x: `${dir * 100}%`, zIndex: 3, boxShadow: "-12px 0 32px rgb(0 0 0 / 0.12)", transition: slide }),
+    };
+  }, [dir, reduce]);
   return (
     <div className={cn("app-canvas relative h-full overflow-hidden text-foreground", lang === "ar" && "font-ar")} dir={lang === "ar" ? "rtl" : "ltr"} style={{ ["--status-h" as string]: statusH }}>
-      <AnimatePresence initial={false} mode="popLayout">
+      <AnimatePresence initial={false} mode="popLayout" custom={nav}>
         <motion.div
           key={key}
-          className="absolute inset-0"
-          initial={reduce ? { opacity: 0 } : isTab ? { opacity: 0 } : { x: `${dir * 100}%`, opacity: 1 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={reduce ? { opacity: 0 } : isTab ? { opacity: 0 } : { x: `${dir * -24}%`, opacity: 0.6 }}
-          transition={{ duration: isTab ? 0.18 : 0.38, ease: [0.2, 0, 0, 1] }}
+          custom={nav}
+          className="app-canvas absolute inset-0"
+          variants={variants}
+          initial="enter"
+          animate="center"
+          exit="exit"
         >
           {screen}
         </motion.div>
