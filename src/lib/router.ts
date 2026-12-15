@@ -12,8 +12,13 @@ function parse(): Route {
 
 const listeners = new Set<() => void>();
 let current = typeof window !== "undefined" ? parse() : { screen: "", query: new URLSearchParams() };
+/** How many screens this session has pushed. Back only walks history inside the app, never out of it. */
+let depth = 0;
+let pushing = false;
 if (typeof window !== "undefined") {
   window.addEventListener("hashchange", () => {
+    if (pushing) pushing = false;
+    else depth = Math.max(0, depth - 1);
     const next = parse();
     if (next.screen === current.screen && next.param === current.param && next.query.toString() === current.query.toString()) return;
     current = next;
@@ -29,6 +34,8 @@ export function go(screen: string, param?: string, query?: Record<string, string
   const q = query ? `?${new URLSearchParams(query).toString()}` : "";
   const next = `#/${screen}${param ? `/${encodeURIComponent(param)}` : ""}${q}`;
   if (window.location.hash === next) return;
+  pushing = true;
+  depth++;
   window.location.hash = next;
   // Update subscribers in the same tick, so a role switch and its screen land together.
   current = parse();
@@ -36,6 +43,15 @@ export function go(screen: string, param?: string, query?: Record<string, string
 }
 
 export function back(fallback: string) {
-  if (window.history.length > 1) window.history.back();
-  else go(fallback);
+  if (depth > 0) { window.history.back(); return; }
+  // Opened straight on this screen: replace it with the fallback so the next back leaves cleanly.
+  const nextHash = `#/${fallback}`;
+  window.history.replaceState(null, "", nextHash);
+  current = parse();
+  listeners.forEach((l) => l());
+}
+
+/** True when there is an in-app screen to go back to. */
+export function canGoBack() {
+  return depth > 0;
 }

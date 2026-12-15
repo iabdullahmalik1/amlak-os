@@ -31,7 +31,7 @@ export function TelcoHome() {
       ]} actions={<Badge tone="success" dot>Connected since May 2026</Badge>} />
       <div className="grid gap-4 xl:grid-cols-2">
         {[
-          ["smartphone", "Amlak inside the e& app", "Search homes, pay rent and invest from AED 2,000 without leaving the e& app. Sign-in uses the e& account and UAE Pass.", "t.miniapp"],
+          ["smartphone", "Amlak inside the e& app", "Search homes, pay rent and invest from AED 500 without leaving the e& app. Sign-in uses the e& account and UAE Pass.", "t.miniapp"],
           ["wallet", "Rent with e& money", "Tenants pay rent monthly from e& money; Amlak pays the landlord on the due date. Every dirham earns Smiles points.", "t.rent"],
           ["shield-check", "Network checks", "Number Verification, SIM Swap and KYC Match on every sign-up, payout and change of phone number, billed per check.", "t.checks"],
           ["wifi", "Home internet at move-in", "When an Ejari is registered, the resident is offered e& home internet and a mobile plan, booked in one step.", "x.tasks"],

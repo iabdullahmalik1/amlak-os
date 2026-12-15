@@ -182,7 +182,7 @@ export function Asset({ param }: { param?: string }) {
         ) : (
           <div className="mt-4 flex items-center gap-3 rounded-[20px] bg-surface p-4 edge">
             <span className="grid size-11 place-items-center rounded-full bg-gold-soft text-gold-ink"><Icon name="calendar-clock" className="size-5" /></span>
-            <div className="min-w-0 flex-1"><div className="text-[16px] font-semibold">{t("Opens", "يفتح")} {a.opensAt ? date(a.opensAt) : ""}</div><div className="text-[13px] text-muted">{money(a.supply * a.price, { compact: true })} · {num(a.supply)} {t("tokens", "رمز")}</div></div>
+            <div className="min-w-0 flex-1"><div className="text-[16px] font-semibold">{t("Opens", "يفتح")} {a.opensAt ? date(a.opensAt) : ""}</div><div className="text-[13px] text-muted">{money(a.supply * a.price, { compact: true })} · {num(a.supply)} {t("shares", "رمز")}</div></div>
           </div>
         )}
 
@@ -211,11 +211,11 @@ export function Asset({ param }: { param?: string }) {
           <div className="mt-3 space-y-3">
             <div className="rounded-[18px] bg-surface px-4 py-1 edge">
               <Line k={t("Property value", "قيمة العقار")} v={money(p.value)} />
-              <Line k={t("Tokens", "الرموز")} v={`${num(a.supply)} × ${money(a.price)}`} />
+              <Line k={t("Shares", "الرموز")} v={`${num(a.supply)} × ${money(a.price)}`} />
               <Line k={t("Tenancy", "الإيجار")} v={`${money(rentYear)} / ${t("yr", "سنة")}`} />
               <Line k={t("Service charge", "رسوم الخدمات")} v={`${money(p.serviceCharge)}/${t("sq ft", "قدم²")}`} />
               <Line k={t("Title deed", "سند الملكية")} v={p.titleDeed} />
-              {a.dldCertificate && <Line k={t("Token certificate", "شهادة الرمز")} v={a.dldCertificate} />}
+              {a.dldCertificate && <Line k={t("Share certificate", "شهادة الرمز")} v={a.dldCertificate} />}
             </div>
             <div className="rounded-[18px] bg-surface px-4 py-1 edge">
               {[[issuer, t("Issued by", "المُصدر")], [manager, t("Managed by", "إدارة العقار")]].map(([o, k]) => o && typeof o === "object" && (
@@ -227,7 +227,7 @@ export function Asset({ param }: { param?: string }) {
         {tab === "income" && (
           <div className="mt-3 space-y-3">
             <div className="rounded-[18px] bg-surface p-4 edge">
-              <div className="text-[13px] text-muted">{t("Paid per token", "المدفوع لكل رمز")}</div>
+              <div className="text-[13px] text-muted">{t("Paid per share", "المدفوع لكل رمز")}</div>
               <div className="mt-3 flex h-[110px] items-end gap-1.5">
                 {(a.distributions.length ? a.distributions : [{ date: new Date().toISOString(), perToken: 0 }]).slice(-12).map((d, i, arr) => {
                   const max = Math.max(...arr.map((x) => x.perToken), 0.01);
@@ -306,7 +306,7 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
     setStage("done");
   };
   if (stage === "sign") {
-    return <UaePassSheet open={open} onOpenChange={(o) => { if (!o) setStage((v) => (v === "sign" ? "review" : v)); }} title={t("Subscription agreement", "اتفاقية الاكتتاب")} lines={[[a.symbol, `${num(units)} ${t("tokens", "رمز")}`], [t("Total", "الإجمالي"), money(total, { decimals: true })], [t("Paid from", "الدفع من"), t("Amlak wallet", "محفظة أملاك")]]} onConfirmed={confirm} />;
+    return <UaePassSheet open={open} onOpenChange={(o) => { if (!o) setStage((v) => (v === "sign" ? "review" : v)); }} title={t("Subscription agreement", "اتفاقية الاكتتاب")} lines={[[a.symbol, `${num(units)} ${t("shares", "رمز")}`], [t("Total", "الإجمالي"), money(total, { decimals: true })], [t("Paid from", "الدفع من"), t("Amlak wallet", "محفظة أملاك")]]} onConfirmed={confirm} />;
   }
   return (
     <>
@@ -320,7 +320,7 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
           <div className="flex h-full flex-col">
             <div className="pt-4 text-center">
               <div className={cn("text-[46px] font-bold tracking-[-0.035em] tabular", tooSmall && "text-muted")}>{money(value)}</div>
-              <div className="mt-1 text-[15px] text-muted tabular">{num(units)} {t("tokens", "رمز")} · {ownPct < 0.01 ? "<0.01" : ownPct.toFixed(2)}% {t("of the home", "من العقار")}</div>
+              <div className="mt-1 text-[15px] text-muted tabular">{num(units)} {t("shares", "رمز")} · {ownPct < 0.01 ? "<0.01" : ownPct.toFixed(2)}% {t("of the home", "من العقار")}</div>
               <div className={cn("mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] tabular", short ? "bg-gold-soft text-gold-ink" : "bg-surface text-muted edge")}><Icon name="wallet" className="size-3.5" />{money(cash, { decimals: true })} {t("available", "متاح")}</div>
             </div>
             <div className="mt-4 flex justify-center gap-2">{(primary ? [a.minInvest, 5000, 10000, 25000] : [1000, 5000, 10000, 25000]).map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="h-8 whitespace-nowrap rounded-full bg-surface px-3 text-[13px] font-semibold tabular edge">{money(v, { compact: true })}</button>)}</div>
@@ -337,7 +337,7 @@ function BuySheet({ open, onOpenChange, a }: { open: boolean; onOpenChange: (o: 
           <div>
             <div className="flex items-center gap-3 rounded-[18px] bg-surface p-3 edge"><Photo k={p?.images[0] ?? "c1"} className="size-14 shrink-0 rounded-[12px]" w={200} /><div className="min-w-0"><div className="truncate text-[16px] font-semibold">{p?.building}</div><div className="text-[13px] text-muted">{a.symbol} · {primary ? t("New offer", "طرح جديد") : t("Market order", "أمر سوق")}</div></div></div>
             <div className="mt-3 rounded-[18px] bg-surface px-4 py-1 edge">
-              <Line k={t("Tokens", "الرموز")} v={num(units)} />
+              <Line k={t("Shares", "الرموز")} v={num(units)} />
               <Line k={t("Price", "السعر")} v={money(price, { decimals: true })} />
               <Line k={t("Amount", "المبلغ")} v={money(gross, { decimals: true })} />
               <Line k={primary ? t("Platform fee, 2%", "رسوم المنصة ٢٪") : t("Trading fee, 1%", "رسوم التداول ١٪")} v={money(fee, { decimals: true })} />
@@ -381,7 +381,7 @@ function SellSheet({ open, onOpenChange, a, owned }: { open: boolean; onOpenChan
       ) : (
         <div>
           <div className="rounded-[18px] bg-surface p-4 edge">
-            <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{t("Tokens", "الرموز")}</span><span className="text-[13px] text-muted tabular">{t("You own", "تملك")} {num(owned)}</span></div>
+            <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{t("Shares", "الرموز")}</span><span className="text-[13px] text-muted tabular">{t("You own", "تملك")} {num(owned)}</span></div>
             <div className="mt-3 flex items-center gap-3">
               <button type="button" onClick={() => setUnits(Math.max(1, units - 10))} className="grid size-11 place-items-center rounded-full bg-surface-3"><Icon name="minus" className="size-5" /></button>
               <div className="flex-1 text-center text-[34px] font-bold tabular">{num(units)}</div>

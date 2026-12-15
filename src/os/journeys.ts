@@ -91,7 +91,7 @@ export const JOURNEYS: Record<JourneyId, JourneyDef> = {
       { key: "compliance", label: "Offer document approved", actor: "compliance", action: "Approve offer", rule: "Published only after every check." },
       { key: "mint", label: "Licensed issuer mints the tokens", actor: "issuer", connector: "xrpl", action: "Mint tokens", rule: "Minted once, within the approved supply. Custody with Ripple Custody." },
       { key: "certificate", label: "DLD records the token certificate", actor: "dld", connector: "rest", action: "Record certificate", rule: "Register, ledger and DLD agree before the offer opens." },
-      { key: "open", label: "Offer opens to eligible investors", actor: "os", auto: true, rule: "UAE residents with Emirates ID. From AED 2,000." },
+      { key: "open", label: "Offer opens to eligible investors", actor: "os", auto: true, rule: "UAE residents with Emirates ID. From AED 500." },
     ],
   },
   invest: {

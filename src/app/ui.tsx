@@ -3,7 +3,8 @@ import { Dialog as DialogP } from "radix-ui";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { back } from "@/lib/router";
+import { back, useRoute } from "@/lib/router";
+import { useRole } from "@/os/store";
 import { useT } from "@/lib/i18n";
 import { Icon } from "@/ui/icon";
 
@@ -12,10 +13,17 @@ import { Icon } from "@/ui/icon";
 const ScrollCtx = React.createContext<{ scrolled: boolean }>({ scrolled: false });
 
 /** One app screen: a navigation bar that gains a title and a material once the large title scrolls away. */
-export function Screen({ title, large = true, backTo, right, children, className, bleed, bar = true, tabbar = true, onScroll }: {
-  title?: React.ReactNode; large?: boolean; backTo?: string; right?: React.ReactNode; children: React.ReactNode; className?: string;
+export function Screen({ title, large = true, backTo: backProp, right, children, className, bleed, bar = true, tabbar: tabbarProp, onScroll }: {
+  /** Where back leads when the screen was opened directly. Omit for the default; null hides back. */
+  title?: React.ReactNode; large?: boolean; backTo?: string | null; right?: React.ReactNode; children: React.ReactNode; className?: string;
   /** Content starts under the status bar (hero images). */ bleed?: boolean; bar?: boolean; tabbar?: boolean; onScroll?: (y: number) => void;
 }) {
+  const route = useRoute();
+  const role = useRole();
+  // A tab's own screen has no back; every other screen always has one, so no screen is a dead end.
+  const root = role.nav.some((t) => t.id === route.screen) && !route.param;
+  const backTo = backProp === null ? undefined : backProp ?? (root ? undefined : "c.home");
+  const tabbar = tabbarProp ?? root;
   const [y, setY] = React.useState(0);
   const scrolled = y > (large ? 44 : 4);
   return (

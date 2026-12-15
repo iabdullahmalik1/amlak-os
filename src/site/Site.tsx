@@ -1,6 +1,6 @@
 import * as React from "react";
 import { AnimatePresence, motion, useScroll, useSpring, useTransform } from "motion/react";
-import { Video, clipLocal, clipPoster, clipUrl } from "@/ui/video";
+import { Video, clipPoster, clipUrl } from "@/ui/video";
 import type { ClipKey } from "@/os/videos";
 import Lenis from "lenis";
 import { Icon } from "@/ui/icon";
@@ -131,12 +131,12 @@ function Hero({ loaded }: { loaded: boolean }) {
   const o = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
   return (
     <section id="home" ref={ref} className="relative h-[100svh] min-h-[640px]">
-      <LiquidReveal video={clipUrl("hero")} poster={clipPoster("hero")} fallback={clipLocal("hero")} className="absolute inset-0">
+      <LiquidReveal video={clipUrl("hero")} poster={clipPoster("hero")} className="absolute inset-0">
         <span />
       </LiquidReveal>
       <motion.div style={{ y, opacity: o }} className="pointer-events-none relative z-10 mx-auto flex h-full max-w-[1400px] flex-col justify-end px-5 pb-16 md:px-10 md:pb-20">
         {loaded && <>
-          <Eyebrow n="01">Dubai · Abu Dhabi · anywhere</Eyebrow>
+          <Eyebrow n="01">Dubai, from anywhere</Eyebrow>
           <SplitText as="h1" text="Own the city, a share at a time." className="mt-5 max-w-[1000px] text-[clamp(48px,9vw,136px)] font-bold leading-[0.92] tracking-[-0.055em]" delay={0.1} />
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="pointer-events-auto mt-8 flex flex-wrap items-center gap-3">
             <Magnetic href={`${BASE}app/`}>Open an account<Icon name="arrow-right" className="size-5" /></Magnetic>
@@ -157,7 +157,7 @@ function OneAccount() {
   const p = useSectionProgress(ref);
   const [prog, setProg] = React.useState(0);
   React.useEffect(() => p.on("change", setProg), [p]);
-  const words = ["Search", "Finance", "Buy", "Rent", "Own a share", "Trade"];
+  const words = ["Search", "Follow", "Rent", "Buy", "Own a share", "Sell"];
   return (
     <section id="one" ref={ref} className="relative h-[280vh]">
       <div className="sticky top-0 h-screen overflow-hidden">
@@ -197,7 +197,7 @@ function Homes() {
           </div>
         </div>
       </div>
-      <ClipReveal video={clipUrl("jbr")} poster={clipPoster("jbr")} fallback={clipLocal("jbr")} left="Checked" right="Moving" />
+      <ClipReveal video={clipUrl("jbr")} poster={clipPoster("jbr")} left="Checked" right="Moving" />
     </section>
   );
 }
@@ -208,9 +208,9 @@ function OwnEarn() {
   return (
     <section id="own" className="relative">
       <ProductFlip steps={[
-        { word: "Own", title: "Own a share of a home. From AED 2,000.", text: "Buy tokens in a rented Dubai home, registered with the Dubai Land Department. Your share of the rent arrives in your wallet each month." },
+        { word: "Own", title: "Own a share of a home. From AED 500.", text: "Buy shares in a ready, rented home in Dubai, recorded with the Dubai Land Department. Your share of the rent arrives in your wallet each month." },
         { word: "Earn", title: "Rent paid to you, every month.", text: "The property manager collects the rent, pays the costs and sends each holder their share. You see every dirham on your statement." },
-        { word: "Trade", title: "Sell when you choose.", text: "List your tokens on the resale market. A licensed liquidity provider quotes both sides, and settlement takes seconds." },
+        { word: "Sell", title: "Sell when you choose.", text: "List your shares on the resale market. A licensed liquidity provider quotes both sides, and settlement takes seconds." },
       ]} />
       <Businesses />
     </section>
@@ -220,12 +220,12 @@ function OwnEarn() {
 /* ----------------------------------------- Six businesses ----------------------------------------- */
 
 const BIZ: { title: string; text: string; icon: string; clip: ClipKey; facts: string[]; href: string; cta: string }[] = [
-  { title: "Property portal", text: "Verified listings with permits and titles checked, live chat and calls with agents, viewings and offers.", icon: "house", clip: "p-keys", facts: ["Permit checked", "Agent chat and calls"], href: "app/#/c.explore", cta: "Search homes" },
-  { title: "Sharia financing", text: "One application, offers from several Islamic banks, and every step of the transfer in one place.", icon: "landmark", clip: "p-couple", facts: ["Ijara and murabaha", "Pre-approval online"], href: "app/#/c.finance", cta: "Check what you can afford" },
-  { title: "Tokenization", text: "Rented homes split into tokens, registered with the Dubai Land Department, with rent paid out monthly.", icon: "coins", clip: "p-sunrise", facts: ["From AED 2,000", "Monthly rent payouts"], href: "app/#/c.invest", cta: "See open offers" },
-  { title: "Funds", text: "Sharia property funds with daily or monthly dealing, for residents and investors abroad.", icon: "chart-pie", clip: "p-palm", facts: ["Daily or monthly dealing", "Sharia supervised"], href: "app/#/c.invest", cta: "Compare funds" },
-  { title: "Markets", text: "A resale market for tokens, with a licensed liquidity provider quoting both sides.", icon: "candlestick-chart", clip: "p-downtown", facts: ["Quotes on both sides", "Settles in seconds"], href: "team/#/o.liquidity", cta: "Open the market desk" },
-  { title: "Amlak Care", text: "People who answer by chat or call, in English and Arabic, with Amlak AI for quick answers.", icon: "headphones", clip: "p-interior", facts: ["Chat and calls", "English and Arabic"], href: "app/#/c.chats", cta: "Talk to us" },
+  { title: "Property portal", text: "Verified listings with permits and titles checked, reels from agents and developers, chat and calls, viewings and offers.", icon: "house", clip: "p-viewing", facts: ["Permit checked", "Reels with the listing tagged"], href: "app/#/c.explore", cta: "Search homes" },
+  { title: "Property Share", text: "Shares in ready, rented homes from AED 500, recorded with the Dubai Land Department, with rent paid out monthly.", icon: "chart-pie", clip: "p-burj", facts: ["From AED 500", "Monthly rent payouts"], href: "app/#/c.invest", cta: "See open offers" },
+  { title: "Membership", text: "One card with proofs you verify once and share with partners as answers, plus points, tiers and perks.", icon: "badge-check", clip: "p-handover", facts: ["Verify once", "Partners get answers, not documents"], href: "app/#/c.profile", cta: "See the card" },
+  { title: "Funds", text: "Sharia property funds with daily or monthly dealing, for residents and investors abroad.", icon: "layers", clip: "p-apartment", facts: ["Daily or monthly dealing", "Sharia supervised"], href: "app/#/c.invest", cta: "Compare funds" },
+  { title: "Markets", text: "A resale market for shares, with a licensed liquidity provider quoting both sides.", icon: "candlestick-chart", clip: "p-waterfront", facts: ["Quotes on both sides", "Settles in seconds"], href: "team/#/o.liquidity", cta: "Open the desk" },
+  { title: "Amlak Care", text: "People who answer by chat or call, in English and Arabic, with Amlak AI for quick answers and finance from partner banks when needed.", icon: "headphones", clip: "p-family", facts: ["Chat and calls", "English and Arabic"], href: "app/#/c.chats", cta: "Talk to us" },
 ];
 
 function Businesses() {
@@ -278,10 +278,10 @@ function OsStory() {
       <div className="mx-auto max-w-[1400px] px-5 pt-24 md:px-10 md:pt-36">
         <Eyebrow n="06">The operating system</Eyebrow>
         <SplitText text="One console runs every business." className="mt-4 max-w-[900px] text-[clamp(34px,5.4vw,76px)] font-bold leading-[1] tracking-[-0.045em]" />
-        <p className="mt-5 max-w-[560px] text-[17px] text-white/60">Verification, approvals, markets, payments, reports and every connection, for the Amlak team only.</p>
+        <p className="mt-5 max-w-[560px] text-[17px] text-white/60">Each business opens its own console with its revenue, rules and limits. Verification, payments, reports and every connection are shared underneath.</p>
       </div>
       <Flythrough pages={[
-        { src: asset("site/console-home.jpg"), label: "Control centre" },
+        { src: asset("site/console-home.jpg"), label: "Every business, one launcher" },
         { src: asset("site/console-tokenization.jpg"), label: "Tokenization" },
         { src: asset("site/console-markets.jpg"), label: "Markets" },
         { src: asset("site/console-kyc.jpg"), label: "Verification" },
@@ -351,7 +351,7 @@ function Start() {
 /* ------------------------------------------------ Footer ------------------------------------------------ */
 
 const FOOT: [string, [string, string][]][] = [
-  ["Products", [["The Amlak app", "app/"], ["Search homes", "app/#/c.explore"], ["Home finance", "app/#/c.finance"], ["Invest", "app/#/c.invest"], ["Amlak AI", "app/#/c.assistant"]]],
+  ["Products", [["The Amlak app", "app/"], ["Search homes", "app/#/c.explore"], ["Property Share", "app/#/c.invest"], ["Reels", "app/#/c.reels"], ["Amlak AI", "app/#/c.assistant"]]],
   ["Platform", [["Team console", "team/"], ["Platform views", "demo/"], ["Integrations", "team/#/o.partners"], ["Markets desk", "team/#/o.liquidity"], ["CRM", "team/#/o.crm"]]],
   ["On this page", [["One account", "#one"], ["Homes", "#homes"], ["Own and earn", "#own"], ["The operating system", "#os"], ["Partners", "#partners"]]],
 ];
@@ -366,7 +366,7 @@ function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
           <div>
             <div className="flex items-center gap-3"><AmlakTile size={40} className="rounded-[10px]" /><span className="text-[22px] font-bold tracking-[-0.03em]">Amlak</span></div>
-            <p className="mt-4 max-w-[380px] text-[15px] leading-relaxed text-white/60">Property, Sharia financing and investment in one account, run on one operating system.</p>
+            <p className="mt-4 max-w-[380px] text-[15px] leading-relaxed text-white/60">Homes, Property Share and membership in one account, run on one operating system.</p>
             <form onSubmit={(e) => { e.preventDefault(); if (/^\S+@\S+\.\S+$/.test(email)) setSent(true); }} className="mt-7 max-w-[420px]">
               <label htmlFor="ft-email" className="text-[13px] font-semibold text-white/80">Market notes, once a month</label>
               {sent ? (

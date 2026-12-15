@@ -29,7 +29,11 @@ export function MortgageHub({ query }: { query: Route["query"] }) {
   const parts = [{ k: t("Principal", "أصل المبلغ"), v: loan, c: "var(--brand)" }, { k: t("Profit", "الربح"), v: pay * years * 12 - loan, c: "#dfc42b" }];
   const total = parts.reduce((a, b) => a + b.v, 0);
   return (
-    <Screen title={t("Mortgage", "التمويل")}>
+    <Screen title={t("Home finance", "التمويل العقاري")}>
+      <div className="mx-4 mt-1 flex items-start gap-3 rounded-[16px] bg-surface p-3.5 text-[13.5px] leading-snug edge">
+        <Icon name="landmark" className="mt-0.5 size-5 shrink-0 text-brand-ink" />
+        <span className="text-muted">{t("Finance comes from partner banks. Amlak shares your file only with the banks you choose, and you compare their offers here.", "يأتي التمويل من البنوك الشريكة. تشارك أملاك ملفك فقط مع البنوك التي تختارها.")}</span>
+      </div>
       {choose && (
         <button type="button" onClick={() => go("c.offers", choose.id)} className="relative mx-4 mt-2 block w-[calc(100%-32px)] overflow-hidden rounded-[22px] p-5 text-start text-white" style={{ background: "linear-gradient(140deg,#0c653a,#03332c)" }}>
           <span aria-hidden className="absolute -end-8 -top-10 size-40 rounded-full bg-[#dfc42b]/25 blur-2xl" />

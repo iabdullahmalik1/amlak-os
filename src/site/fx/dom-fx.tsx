@@ -7,9 +7,18 @@ import { asset, reduced } from "../kit";
    the genie scroll, the clip-path reveal and the cylinder carousel. */
 
 /* ------------------------------------------------------------------------------------------------------------ */
-/** The top layer is the city as it looks; the pointer wipes it away in a soft, fluid trail to show the layer
-    Amlak sees underneath. On touch screens the trail draws itself. */
-export function LiquidReveal({ video, poster, fallback, children, className }: { video: string; poster: string; fallback?: string; children: React.ReactNode; className?: string }) {
+/** The top layer is the city as it looks. The pointer moves a soft lens across it that shows the layer Amlak sees
+    underneath: the same street in night ink, with each building carrying its record. On touch screens the lens moves
+    by itself. The lens mask is drawn at a quarter of the size and scaled up, which blurs it for free and keeps phones cool. */
+const LAYER: { x: string; y: string; icon: string; k: string; v: string; m?: boolean }[] = [
+  { x: "58%", y: "16%", icon: "shield-check", k: "Title verified", v: "Dubai REST, today", m: true },
+  { x: "72%", y: "38%", icon: "coins", k: "Rent paid monthly", v: "Net yield 4.9% after costs" },
+  { x: "14%", y: "20%", icon: "badge-check", k: "Listing permit valid", v: "Trakheesi 71234590", m: true },
+  { x: "52%", y: "56%", icon: "chart-pie", k: "Shares from AED 500", v: "1,284 holders on the register" },
+  { x: "80%", y: "64%", icon: "vault", k: "Held in escrow", v: "Released on handover" },
+];
+
+export function LiquidReveal({ video, poster, children, className }: { video: string; poster: string; fallback?: string; children: React.ReactNode; className?: string }) {
   const host = React.useRef<HTMLDivElement>(null);
   const cv = React.useRef<HTMLCanvasElement>(null);
   const vid = React.useRef<HTMLVideoElement>(null);
@@ -17,58 +26,86 @@ export function LiquidReveal({ video, poster, fallback, children, className }: {
     const el = host.current!, c = cv.current!, v = vid.current!;
     const ctx = c.getContext("2d")!;
     const mask = document.createElement("canvas"), mx = mask.getContext("2d")!;
+    const Q = 4;
     const pts: { x: number; y: number; r: number; life: number }[] = [];
     let w = 0, h = 0, raf = 0, on = true, auto = !matchMedia("(pointer: fine)").matches, lastMove = 0;
-    const size = () => { const r = el.getBoundingClientRect(); w = c.width = mask.width = Math.round(r.width); h = c.height = mask.height = Math.round(r.height); };
+    let lens = { x: -999, y: -999, a: 0 };
+    const size = () => {
+      const r = el.getBoundingClientRect();
+      w = c.width = Math.round(r.width); h = c.height = Math.round(r.height);
+      mask.width = Math.ceil(w / Q); mask.height = Math.ceil(h / Q);
+    };
     size();
     const ro = new ResizeObserver(size); ro.observe(el);
-    const add = (x: number, y: number, r = 90) => pts.push({ x, y, r, life: 1 });
-    const move = (e: PointerEvent) => { const r = el.getBoundingClientRect(); add(e.clientX - r.left, e.clientY - r.top, 70 + Math.random() * 50); lastMove = performance.now(); auto = false; };
+    const add = (x: number, y: number, r: number) => { pts.push({ x, y, r, life: 1 }); if (pts.length > 90) pts.shift(); lens = { x, y, a: 1 }; };
+    const move = (e: PointerEvent) => { const r = el.getBoundingClientRect(); add(e.clientX - r.left, e.clientY - r.top, Math.min(w, h) * 0.14); lastMove = performance.now(); auto = false; };
     el.addEventListener("pointermove", move);
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) frame(); }); io.observe(el);
+    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) frame(); }); io.observe(el);
+    // Until the footage can play, the top layer shows its own still frame, so the hero is never empty.
+    const still = new Image(); still.src = poster;
     const cover = () => {
-      const vw = v.videoWidth || 1280, vh = v.videoHeight || 720, s = Math.max(w / vw, h / vh);
-      ctx.drawImage(v, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s);
+      const src: CanvasImageSource = v.readyState >= 2 ? v : still;
+      const vw = (v.readyState >= 2 ? v.videoWidth : still.naturalWidth) || 1280, vh = (v.readyState >= 2 ? v.videoHeight : still.naturalHeight) || 720, s = Math.max(w / vw, h / vh);
+      ctx.drawImage(src, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s);
     };
+    let tick = 0;
     const frame = () => {
       if (!on) { raf = 0; return; }
       const t = performance.now();
-      if (auto || t - lastMove > 2600) { const k = t / 1000; add(w * (0.5 + 0.32 * Math.sin(k * 0.9)), h * (0.55 + 0.22 * Math.sin(k * 1.7)), 80); }
-      mx.clearRect(0, 0, w, h);
+      if ((auto || t - lastMove > 2800) && tick++ % 3 === 0) { const k = t / 1000; add(w * (0.62 + 0.24 * Math.sin(k * 0.55)), h * (0.42 + 0.18 * Math.sin(k * 0.9)), Math.min(w, h) * 0.13); }
+      mx.clearRect(0, 0, mask.width, mask.height);
       for (let i = pts.length - 1; i >= 0; i--) {
-        const p = pts[i]; p.life -= 0.012; p.r *= 1.012;
+        const p = pts[i]; p.life -= 0.0105; p.r *= 1.006;
         if (p.life <= 0) { pts.splice(i, 1); continue; }
-        const g = mx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-        g.addColorStop(0, `rgba(255,255,255,${p.life})`); g.addColorStop(0.6, `rgba(255,255,255,${p.life * 0.7})`); g.addColorStop(1, "rgba(255,255,255,0)");
-        mx.fillStyle = g; mx.beginPath(); mx.arc(p.x, p.y, p.r, 0, Math.PI * 2); mx.fill();
+        const x = p.x / Q, y = p.y / Q, r = p.r / Q;
+        const g = mx.createRadialGradient(x, y, 0, x, y, r);
+        const a = Math.min(1, p.life * 1.4);
+        g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.55, `rgba(255,255,255,${a * 0.85})`); g.addColorStop(1, "rgba(255,255,255,0)");
+        mx.fillStyle = g; mx.beginPath(); mx.arc(x, y, r, 0, Math.PI * 2); mx.fill();
       }
       ctx.globalCompositeOperation = "source-over";
-      if (v.readyState >= 2) cover(); else { ctx.fillStyle = "#020d0a"; ctx.fillRect(0, 0, w, h); }
+      if (v.readyState >= 2 || still.complete && still.naturalWidth) cover(); else { ctx.fillStyle = "#04130e"; ctx.fillRect(0, 0, w, h); }
       ctx.globalCompositeOperation = "destination-out";
-      ctx.filter = "blur(14px)";
-      ctx.drawImage(mask, 0, 0);
-      ctx.filter = "none";
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(mask, 0, 0, w, h);
       ctx.globalCompositeOperation = "source-over";
+      // A thin gold rim marks the edge of the lens, the way light catches the edge of glass.
+      lens.a *= 0.965;
+      if (lens.a > 0.02) {
+        const R = Math.min(w, h) * 0.16;
+        const g = ctx.createRadialGradient(lens.x, lens.y, R * 0.78, lens.x, lens.y, R * 1.05);
+        g.addColorStop(0, "rgba(223,196,43,0)"); g.addColorStop(0.7, `rgba(223,196,43,${0.22 * lens.a})`); g.addColorStop(1, "rgba(223,196,43,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lens.x, lens.y, R * 1.05, 0, Math.PI * 2); ctx.fill();
+      }
       raf = requestAnimationFrame(frame);
     };
-    if (reduced()) { auto = false; }
+    if (reduced()) auto = false;
     frame();
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); el.removeEventListener("pointermove", move); };
-  }, []);
+  }, [poster]);
   return (
     <div ref={host} className={cn("relative overflow-hidden", className)}>
-      {/* Underneath: the city as Amlak reads it, every building a record with a value and a title. */}
-      <div className="absolute inset-0">
-        <video poster={poster} autoPlay muted loop playsInline className="size-full object-cover [filter:grayscale(1)_contrast(1.25)_brightness(0.8)]"><source src={video} type="video/mp4" />{fallback && <source src={fallback} type="video/mp4" />}</video>
-        <div className="absolute inset-0 bg-[#0C653A] mix-blend-color" />
-        <div className="absolute inset-0 bg-[linear-gradient(rgb(223_196_43/0.14)_1px,transparent_1px),linear-gradient(90deg,rgb(223_196_43/0.14)_1px,transparent_1px)] bg-[size:48px_48px]" />
-        {[["18%", "34%", "MG1 · AED 104.60", "+0.4% today"], ["62%", "26%", "Title verified", "Dubai REST"], ["44%", "62%", "Net yield 4.9%", "Rent paid monthly"], ["76%", "58%", "Escrow at Zand", "AED 2.4M held"], ["28%", "70%", "Pre-approved", "3 bank offers"]].map(([l, t, a, b]) => (
-          <div key={a} className="absolute rounded-[10px] border border-[#DFC42B]/40 bg-[#001E20]/80 px-3 py-1.5 font-mono text-[11px] text-[#DFC42B] backdrop-blur" style={{ left: l, top: t }}><div className="font-semibold">{a}</div><div className="text-white/60">{b}</div></div>
+      {/* Underneath: the same street at night, every building a record with a title, a permit and an income. */}
+      <div className="absolute inset-0 bg-[#04130e]">
+        <video poster={poster} autoPlay muted loop playsInline className="size-full object-cover opacity-70 [filter:grayscale(1)_contrast(1.15)_brightness(0.55)]"><source src={video} type="video/mp4" /></video>
+        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_70%_30%,rgb(12_101_58/0.55),rgb(4_19_14/0.9)_70%)] mix-blend-multiply" />
+        <div className="absolute inset-0 opacity-60 [background-image:radial-gradient(rgb(223_196_43/0.35)_1px,transparent_1.2px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_65%_40%,#000_25%,transparent_75%)]" />
+        <svg className="absolute inset-0 size-full" aria-hidden>
+          {LAYER.map((a, i) => i > 0 && <line key={a.k} x1={LAYER[i - 1].x} y1={LAYER[i - 1].y} x2={a.x} y2={a.y} stroke="rgb(223 196 43 / 0.22)" strokeWidth="1" strokeDasharray="3 5" />)}
+        </svg>
+        {LAYER.map((a) => (
+          <div key={a.k} className={cn("absolute -translate-x-1/2 -translate-y-1/2", !a.m && "hidden md:block")} style={{ left: a.x, top: a.y }}>
+            <span className="absolute start-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#DFC42B] shadow-[0_0_0_6px_rgb(223_196_43/0.18),0_0_18px_rgb(223_196_43/0.8)]" />
+            <div className="ms-5 mt-5 flex w-max items-center gap-2.5 rounded-[14px] border border-white/10 bg-[#04130e]/75 py-2 pe-3.5 ps-2.5 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.7)] backdrop-blur-md">
+              <span className="grid size-8 place-items-center rounded-[10px] bg-[linear-gradient(145deg,#0c653a,#063a24)] text-[#DFC42B]"><svg viewBox="0 0 24 24" className="size-[17px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="8" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></svg></span>
+              <span className="leading-tight"><span className="block text-[13px] font-semibold text-white">{a.k}</span><span className="block text-[11.5px] text-white/60">{a.v}</span></span>
+            </div>
+          </div>
         ))}
       </div>
-      <video ref={vid} poster={poster} autoPlay muted loop playsInline className="hidden"><source src={video} type="video/mp4" />{fallback && <source src={fallback} type="video/mp4" />}</video>
+      <video ref={vid} poster={poster} autoPlay muted loop playsInline className="hidden"><source src={video} type="video/mp4" /></video>
       <canvas ref={cv} className="absolute inset-0 size-full" />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(2_13_10/0.55)_0%,transparent_30%,transparent_60%,rgb(2_13_10/0.92)_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(2_13_10/0.5)_0%,transparent_28%,transparent_55%,rgb(2_13_10/0.9)_100%)]" />
       <div className="relative">{children}</div>
     </div>
   );
@@ -130,7 +167,7 @@ export function ProductFlip({ steps }: { steps: { word: string; title: string; t
     <div ref={ref} className="relative h-[300vh]">
       <div className="sticky top-0 grid h-screen items-center gap-10 overflow-hidden px-6 md:grid-cols-2 md:px-16">
         <div className="absolute start-6 top-24 z-10 md:start-16 md:top-28"><div className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.22em] text-[#DFC42B]"><span className="tabular opacity-60">04</span><span className="h-px w-10 bg-current opacity-40" />Own and earn</div></div>
-        <div className="relative z-10 max-w-[520px]">
+        <div className="relative z-10 h-[300px] max-w-[520px] md:h-[380px]">
           {steps.map((s, i) => (
             <motion.div key={s.word} initial={false} animate={{ opacity: i === k ? 1 : 0, y: i === k ? 0 : i < k ? -30 : 30 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className={cn("absolute inset-x-0 top-1/2 -translate-y-1/2", i === k ? "pointer-events-auto" : "pointer-events-none")}>
               <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.18em] text-[#DFC42B]">{steps.map((x, j) => <span key={x.word} className={cn("h-1 rounded-full transition-all", j === i ? "w-6 bg-[#DFC42B]" : "w-2 bg-white/25")} />)}<span className="ms-1">{s.word}</span></div>
@@ -161,7 +198,7 @@ function CardFace({ word }: { word: string }) {
       <svg aria-hidden viewBox="0 0 400 250" className="absolute inset-0 size-full opacity-25"><path d="M-20 200 C 80 60, 220 20, 420 120" fill="none" stroke="#DFC42B" strokeWidth="2" /><path d="M-20 230 C 100 100, 240 70, 420 160" fill="none" stroke="#DFC42B" strokeWidth="1" /></svg>
       <div className="relative flex items-start justify-between"><img src={asset("brand/amlak-tile.png")} alt="" className="size-12 rounded-[10px]" /><span className="text-[13px] font-semibold uppercase tracking-[0.2em] text-[#DFC42B]">{word}</span></div>
       <div className="absolute bottom-7 start-7 end-7 flex items-end justify-between">
-        <div><div className="text-[12px] text-white/60">Omar Siddiqui</div><div className="mt-0.5 font-mono text-[18px] tracking-[0.18em]">•••• 4417</div></div>
+        <div><div className="text-[12px] text-white/60">Amlak member · Gold</div><div className="mt-0.5 font-mono text-[18px] tracking-[0.18em]">AM 7932 2305</div></div>
         <div className="flex -space-x-2"><span className="size-8 rounded-full bg-[#DFC42B]/90" /><span className="size-8 rounded-full bg-white/70" /></div>
       </div>
     </div>
@@ -208,10 +245,10 @@ export function ClipReveal({ video, poster, fallback, left, right }: { video: st
     <div ref={ref} className="relative h-[260vh]">
       <div className="sticky top-0 h-screen overflow-hidden">
         <motion.div style={{ clipPath: inset }} className="absolute inset-0">
-          <video poster={poster} autoPlay muted loop playsInline className="size-full object-cover"><source src={video} type="video/mp4" />{fallback && <source src={fallback} type="video/mp4" />}</video>
+          <video poster={poster} autoPlay muted loop playsInline className="size-full object-cover"><source src={video} type="video/mp4" /></video>
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,rgb(2_13_10/0.85))]" />
         </motion.div>
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-[18vw] text-[clamp(40px,8vw,128px)] font-bold tracking-[-0.045em] text-white">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-[10vw] text-[clamp(30px,8vw,128px)] font-bold tracking-[-0.045em] text-white md:gap-[18vw]">
           <motion.span style={{ x: lx, opacity: fade }}>{left}</motion.span>
           <motion.span style={{ x: rx, opacity: fade }}>{right}</motion.span>
         </div>

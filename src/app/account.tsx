@@ -12,6 +12,7 @@ import { AppSheet, Btn, Pill, Screen, Segment, AppEmpty } from "./ui";
 import { DealCard, JOURNEY_NAME, useMyCases } from "./common";
 import { useUnread } from "./chats";
 import { statementPdf, useStatement } from "./money";
+import { MemberCard, ProofsRow } from "./membership";
 
 /** A stable, masked identity number per person. */
 function idNumber(personId: string) {
@@ -43,12 +44,23 @@ export function Account() {
   return (
     <Screen title={t("Account", "الحساب")}>
       <div className="px-4">
-        <IdCard />
+        <MemberCard />
         <div className="mt-3 flex items-center gap-2 px-1 text-[13px] text-muted">
           <Icon name="badge-check" className="size-4 text-brand-ink" />
           <span>{overseas ? t("Verified with passport and face match", "تم التحقق بجواز السفر ومطابقة الوجه") : t("Verified with UAE Pass", "تم التحقق عبر الهوية الرقمية")}</span>
         </div>
+        <ProofsRow />
       </div>
+
+      <Group title={t("Yours", "الخاص بك")}>
+        <Item icon="wallet" tint="bg-[#0c653a]" title={t("Wallet", "المحفظة")} onClick={() => go("c.wallet")} />
+        <Item icon="chart-pie" tint="bg-[#b38f00]" title={t("Portfolio", "المحفظة الاستثمارية")} border onClick={() => go("c.portfolio")} />
+        <Item icon="heart" tint="bg-[#ff375f]" title={t("Saved homes", "المنازل المحفوظة")} border onClick={() => go("c.saved")} />
+        <Item icon="key-round" tint="bg-[#0a84ff]" title={t("My home", "منزلي")} border onClick={() => go("c.rent")} />
+        <Item icon="building-2" tint="bg-[#5e5ce6]" title={t("My properties", "عقاراتي")} border onClick={() => go("c.owner")} />
+        <Item icon="landmark" tint="bg-[#64748b]" title={t("Home finance with partner banks", "التمويل عبر البنوك الشريكة")} border onClick={() => go("c.finance")} />
+        <Item icon="users" tint="bg-[#30d158]" title={t("Community", "المجتمع")} border onClick={() => go("c.community")} />
+      </Group>
 
       <Group>
         <Item icon="briefcase" tint="bg-brand" title={t("Your deals", "صفقاتك")} value={cases.filter((c) => c.status === "active").length || undefined} onClick={() => go("c.activity")} />
@@ -63,7 +75,7 @@ export function Account() {
         <div className="flex items-center gap-3 px-4 py-2.5"><Tint icon="languages" tint="bg-[#f97316]" /><span className="flex-1 text-[16px]">{t("Language", "اللغة")}</span><Segment className="w-[148px]" value={lang} onChange={setLang} options={[["en", "English"], ["ar", "العربية"]]} /></div>
         <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-2.5"><Tint icon="moon" tint="bg-[#475569]" /><span className="flex-1 text-[16px]">{t("Appearance", "المظهر")}</span><Segment className="w-[148px]" value={theme} onChange={setTheme} options={[["light", t("Light", "فاتح")], ["dark", t("Dark", "داكن")]]} /></div>
         <div className="flex items-center gap-3 border-t border-[var(--border)] px-4 py-3"><Tint icon="scan-face" tint="bg-brand" /><span className="flex-1 text-[16px]">Face ID</span><Switch on={faceId} onChange={setFaceId} /></div>
-        <Item icon="bell" tint="bg-danger" title={t("Notifications", "الإشعارات")} border onClick={() => toast(t("Notifications", "الإشعارات"))} />
+        <Item icon="bell" tint="bg-danger" title={t("Notifications", "الإشعارات")} border onClick={() => go("c.notifications")} />
       </Group>
 
       <Group title={t("Personal details", "البيانات الشخصية")}>
@@ -82,40 +94,6 @@ export function Account() {
       <DocsSheet open={sheet === "docs"} onOpenChange={(o) => !o && setSheet(null)} />
       <SharingSheet open={sheet === "sharing"} onOpenChange={(o) => !o && setSheet(null)} />
     </Screen>
-  );
-}
-
-function IdCard() {
-  const t = useT();
-  const me = usePersona();
-  const date = useDate();
-  const [flip, setFlip] = React.useState(false);
-  const overseas = me.residency === "overseas";
-  const id = idNumber(me.id);
-  return (
-    <button type="button" onClick={() => setFlip(!flip)} className="block w-full [perspective:1200px]" aria-label={t("Identity card", "بطاقة الهوية")}>
-      <motion.div animate={{ rotateY: flip ? 180 : 0 }} transition={{ duration: 0.6, ease: [0.2, 0, 0, 1] }} className="relative aspect-[1.586] w-full [transform-style:preserve-3d]">
-        <div className={cn("absolute inset-0 overflow-hidden rounded-[20px] p-4 text-start shadow-[0_24px_50px_-28px_rgb(0_0_0/0.7)] [backface-visibility:hidden]", overseas ? "bg-[linear-gradient(135deg,#1c2541,#0b132b)] text-white" : "bg-[linear-gradient(135deg,#e8efe9,#cfe2d6_55%,#b9d6c4)] text-[#0d2a1c]")}>
-          <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.12]" viewBox="0 0 200 126" preserveAspectRatio="none">{Array.from({ length: 14 }, (_, i) => <path key={i} d={`M0 ${10 + i * 8} Q 50 ${i * 8} 100 ${12 + i * 8} T 200 ${8 + i * 8}`} fill="none" stroke="currentColor" strokeWidth="0.5" />)}</svg>
-          <div className="relative flex items-start justify-between">
-            <div><div className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-70">{overseas ? "United Kingdom of Great Britain" : "United Arab Emirates"}</div><div className="text-[13px] font-semibold">{overseas ? t("Passport", "جواز سفر") : t("Resident Identity Card", "بطاقة هوية مقيم")}</div></div>
-            <div className="text-[13px] font-bold" dir="rtl">{overseas ? "" : "الإمارات العربية المتحدة"}</div>
-          </div>
-          <div className="relative mt-3 flex gap-3">
-            <Avatar person={me} size={72} className="!rounded-[10px]" />
-            <div className="min-w-0 flex-1 space-y-1 text-[12px]">
-              <div><div className="opacity-60">{t("Name", "الاسم")}</div><div className="truncate text-[15px] font-semibold">{me.name}</div></div>
-              <div className="flex gap-4"><div><div className="opacity-60">{t("Nationality", "الجنسية")}</div><div className="font-semibold">{me.nationality}</div></div><div><div className="opacity-60">{t("Expiry", "الانتهاء")}</div><div className="font-semibold">{date(new Date(2029, 4, 14))}</div></div></div>
-            </div>
-          </div>
-          <div className="relative mt-3 font-mono text-[15px] font-semibold tracking-[0.06em]">{overseas ? "5 3 9 8 7 7 4 1 2" : id}</div>
-        </div>
-        <div className={cn("absolute inset-0 rounded-[20px] p-4 [backface-visibility:hidden] [transform:rotateY(180deg)]", overseas ? "bg-[#0b132b] text-white" : "bg-[#cfe2d6] text-[#0d2a1c]")}>
-          <div className="mt-2 h-9 rounded-[6px] bg-black/80" />
-          <div className="mt-auto pt-10 font-mono text-[11px] leading-[1.5] tracking-[0.12em] opacity-80">{overseas ? "P<GBRWHITFIELD<<JAMES<<<<<<<<<<<<<<<<<<<<<<<\n5398774127GBR8406129M3105143<<<<<<<<<<<<<<02" : `ILARE${id.replace(/-/g, "")}<<<<<<<<<<\n8406129M2905143${(me.nationality ?? "").slice(0, 3).toUpperCase()}<<<<<<<<<<<4\n${me.name.toUpperCase().replace(" ", "<<").replace(/ /g, "<")}<<<<<<<<<`}</div>
-        </div>
-      </motion.div>
-    </button>
   );
 }
 

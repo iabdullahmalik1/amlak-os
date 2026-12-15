@@ -41,6 +41,7 @@ export const GROUPS: { key: GroupKey; title: string; sub: string; icon: string }
 ];
 
 const CONSOLE_CORE: NavItem[] = [
+  { id: "o.launch", label: "All businesses", icon: "layout-grid" },
   { id: "o.home", label: "Control centre", icon: "layout-dashboard" },
   { id: "o.approvals", label: "Approvals", icon: "inbox", badge: "approvals" },
   { id: "o.journeys", label: "Journeys", icon: "route", badge: "tasks" },
@@ -51,6 +52,8 @@ const CONSOLE_BUSINESS: NavItem[] = [
   { id: "o.tokenization", label: "Tokenization", icon: "coins", section: "Businesses" },
   { id: "o.investment", label: "Funds", icon: "chart-pie", section: "Businesses" },
   { id: "o.liquidity", label: "Markets", icon: "candlestick-chart", section: "Businesses" },
+  { id: "o.membership", label: "Membership", icon: "badge-check", section: "Businesses" },
+  { id: "o.social", label: "Reels and community", icon: "clapperboard", section: "Businesses" },
 ];
 const CONSOLE_CUSTOMERS: NavItem[] = [
   { id: "o.crm", label: "CRM", icon: "contact", section: "Customers" },
@@ -64,11 +67,13 @@ const CONSOLE_MONEY: NavItem[] = [
 ];
 const CONSOLE_CONTROL: NavItem[] = [
   { id: "o.compliance", label: "Compliance", icon: "shield-check", section: "Control" },
+  { id: "o.rules", label: "Rules and limits", icon: "sliders-horizontal", section: "Control" },
   { id: "o.sharia", label: "Sharia", icon: "scale", section: "Control" },
   { id: "o.reports", label: "Reports", icon: "file-text", section: "Control" },
 ];
 const CONSOLE_PLATFORM: NavItem[] = [
   { id: "o.partners", label: "Integrations", icon: "cable", section: "Platform" },
+  { id: "o.apps", label: "App directory", icon: "layout-grid", section: "Platform" },
   { id: "o.access", label: "Team and access", icon: "key-round", section: "Platform" },
   { id: "o.activity", label: "Activity log", icon: "history", section: "Platform" },
 ];
@@ -87,7 +92,11 @@ const T = {
   invest: { id: "c.invest", label: "Invest", icon: "trending-up" },
   portfolio: { id: "c.portfolio", label: "Portfolio", icon: "chart-pie" },
   wallet: { id: "c.wallet", label: "Wallet", icon: "wallet" },
+  reels: { id: "c.reels", label: "Reels", icon: "clapperboard" },
 } satisfies Record<string, NavItem>;
+
+/** One app for every customer: the same five tabs, with each person's own things on Home and in Account. */
+const APP_NAV: NavItem[] = [T.home, { ...T.search, label: "Explore" }, T.reels, T.invest, T.account];
 
 const PARTNER_TAIL: NavItem[] = [
   { id: "x.integration", label: "Connection", icon: "cable", section: "Amlak OS" },
@@ -96,7 +105,7 @@ const PARTNER_TAIL: NavItem[] = [
 
 export const ROLES: RoleDef[] = [
   // Amlak OS team
-  { key: "exec", group: "amlak", label: "Group executive", sub: "Every business at a glance, second approver", personId: "p_khalid", app: "workspace", product: "Amlak OS", actors: [], nav: pickNav(["o.home", "o.approvals", "o.journeys", "o.portal", "o.financing", "o.tokenization", "o.investment", "o.liquidity", "o.crm", "o.payments", "o.reports", "o.partners", "o.compliance", "o.activity"]) },
+  { key: "exec", group: "amlak", label: "Group executive", sub: "Every business at a glance, second approver", personId: "p_khalid", app: "workspace", product: "Amlak OS", actors: [], nav: pickNav(["o.launch", "o.home", "o.approvals", "o.journeys", "o.portal", "o.financing", "o.tokenization", "o.investment", "o.liquidity", "o.crm", "o.payments", "o.reports", "o.partners", "o.compliance", "o.activity"]) },
   { key: "osadmin", group: "amlak", label: "Platform administrator", sub: "Every area, step, approval and setting", personId: "p_rashid", app: "workspace", product: "Amlak OS", actors: [], all: true, nav: TEAM_NAV },
   { key: "portal", group: "amlak", label: "Portal operations", sub: "Listings, agencies and lead quality", personId: "p_layla", app: "workspace", product: "Amlak OS", actors: ["portal"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.portal", "o.crm", "o.care", "o.customers", "o.activity"]) },
   { key: "financing", group: "amlak", label: "Financing desk", sub: "Applications, bank routing and pools", personId: "p_omarf", app: "workspace", product: "Amlak OS", actors: ["financing"], nav: pickNav(["o.home", "o.journeys", "o.approvals", "o.financing", "o.crm", "o.customers", "o.care", "o.reports"]) },
@@ -108,13 +117,13 @@ export const ROLES: RoleDef[] = [
   { key: "treasury", group: "amlak", label: "Treasury", sub: "Payouts, escrow, settlement and pools", personId: "p_priya", app: "workspace", product: "Amlak OS", actors: ["treasury"], nav: pickNav(["o.home", "o.approvals", "o.payments", "o.ledger", "o.financing", "o.liquidity", "o.reports"]) },
 
   // Customers
-  { key: "buyer", group: "customers", label: "Home buyer", sub: "Aisha, buying her first home with finance", personId: "p_aisha", app: "consumer", product: "Amlak", actors: ["customer"], nav: [T.home, T.search, T.mortgage, T.saved, T.account] },
-  { key: "tenant", group: "customers", label: "Tenant", sub: "Grace, renting in JVC with monthly rent", personId: "p_grace", app: "consumer", product: "Amlak", actors: ["customer"], nav: [T.home, T.rent, T.search, T.wallet, T.account] },
-  { key: "landlord", group: "customers", label: "Property owner", sub: "Ahmed, renting, selling and tokenizing homes", personId: "p_ahmed", app: "consumer", product: "Amlak", actors: ["customer", "landlord"], nav: [T.home, T.owner, T.invest, T.wallet, T.account] },
-  { key: "investor", group: "customers", label: "Resident investor", sub: "Omar, holding property tokens and funds", personId: "p_omars", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [T.home, T.invest, T.portfolio, T.wallet, T.account] },
-  { key: "overseas", group: "customers", label: "Overseas investor", sub: "James in London, buying and investing remotely", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: [T.home, T.search, T.invest, T.wallet, T.account] },
+  { key: "buyer", group: "customers", label: "Home buyer", sub: "Aisha, buying her first home with finance", personId: "p_aisha", app: "consumer", product: "Amlak", actors: ["customer"], nav: APP_NAV },
+  { key: "tenant", group: "customers", label: "Tenant", sub: "Grace, renting in JVC with monthly rent", personId: "p_grace", app: "consumer", product: "Amlak", actors: ["customer"], nav: APP_NAV },
+  { key: "landlord", group: "customers", label: "Property owner", sub: "Ahmed, renting, selling and tokenizing homes", personId: "p_ahmed", app: "consumer", product: "Amlak", actors: ["customer", "landlord"], nav: APP_NAV },
+  { key: "investor", group: "customers", label: "Resident investor", sub: "Omar, holding property tokens and funds", personId: "p_omars", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: APP_NAV },
+  { key: "overseas", group: "customers", label: "Overseas investor", sub: "James in London, buying and investing remotely", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], nav: APP_NAV },
 
-  { key: "member", group: "customers", label: "Amlak member", sub: "A new account opened in the Amlak app", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], hidden: true, nav: [T.home, T.search, T.invest, T.wallet, T.account] },
+  { key: "member", group: "customers", label: "Amlak member", sub: "A new account opened in the Amlak app", personId: "p_james", app: "consumer", product: "Amlak", actors: ["customer", "investor"], hidden: true, nav: APP_NAV },
 
   // Property services
   { key: "agency", group: "market", label: "Agency manager", sub: "haus & haus: team, listings and billing", personId: "p_lucas", app: "workspace", product: "Amlak Pro", actors: ["agent"], nav: [

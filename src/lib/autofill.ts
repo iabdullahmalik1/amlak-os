@@ -101,7 +101,7 @@ export async function sampleTermSheet() {
     sections: [
       { heading: "Property", pairs: [["Building", "Delphine Tower"], ["Community", "Dubai Marina"], ["Type", "Apartment, 2 bed"], ["Built-up area", "1,340 sq ft"], ["Title deed number", "TD-2026-118407"], ["Makani number", "16728 94031"], ["Service charge", "19 AED per sq ft"]] },
       { heading: "Valuation and income", pairs: [["Valuer", "ValuStrat"], ["Market value", "AED 2,950,000"], ["Annual rent", "AED 182,000"], ["Management fee", "5% of rent"], ["Maintenance reserve", "3% of rent"], ["Growth assumption", "4% a year, from the valuer's report"]] },
-      { heading: "Offer", pairs: [["Token price", "AED 100"], ["Minimum investment", "AED 2,000"], ["Cap per investor", "15% of supply"], ["Offer period", "21 days"]] },
+      { heading: "Offer", pairs: [["Token price", "AED 100"], ["Minimum investment", "AED 500"], ["Cap per investor", "15% of supply"], ["Offer period", "21 days"]] },
       { text: "This sample shows the fields Amlak OS reads from a term sheet. It is not an offer and the figures are illustrative." },
     ],
   });

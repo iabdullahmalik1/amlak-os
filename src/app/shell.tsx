@@ -1,11 +1,12 @@
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useOS, usePersona, useRole } from "@/os/store";
-import { go, useRoute } from "@/lib/router";
+import { back, go, useRoute } from "@/lib/router";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { STATUS_H } from "./phone";
+import { NoteBanners } from "./notify";
 
 export const TAB_AR: Record<string, string> = {
   "c.home": "الرئيسية", "c.explore": "بحث", "c.finance": "التمويل", "c.saved": "المحفوظة", "c.profile": "الحساب",
@@ -38,24 +39,45 @@ export function MobileApp({ screen, mobile, chrome = true }: { screen: React.Rea
           {screen}
         </motion.div>
       </AnimatePresence>
-      {isTab && <TabBar />}
+      {isTab && <TabBar dark={route.screen === "c.reels"} />}
+      {chrome && !isTab && <EdgeBack rtl={lang === "ar"} />}
       <div id="app-portal" className="pointer-events-none absolute inset-0 z-[80] [&>*]:pointer-events-auto" />
+      {chrome && <NoteBanners />}
     </div>
   );
 }
 
-function TabBar() {
+/** iOS-style back: drag from the leading edge of any pushed screen. */
+function EdgeBack({ rtl }: { rtl: boolean }) {
+  const start = React.useRef<number | null>(null);
+  const [dx, setDx] = React.useState(0);
+  return (
+    <>
+      <div
+        aria-hidden
+        className={cn("absolute inset-y-0 z-[45] w-4 touch-none", rtl ? "right-0" : "left-0")}
+        onPointerDown={(e) => { start.current = e.clientX; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
+        onPointerMove={(e) => { if (start.current !== null) setDx(Math.max(0, (rtl ? -1 : 1) * (e.clientX - start.current))); }}
+        onPointerUp={() => { if (dx > 70) back("c.home"); start.current = null; setDx(0); }}
+        onPointerCancel={() => { start.current = null; setDx(0); }}
+      />
+      {dx > 0 && <div className={cn("pointer-events-none absolute top-1/2 z-[46] grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur transition-opacity", rtl ? "right-2" : "left-2", dx > 70 ? "opacity-100" : "opacity-50")} style={{ transform: `translate(${(rtl ? -1 : 1) * Math.min(dx, 90) * 0.4}px, -50%)` }}><Icon name="chevron-left" className="size-5 rtl:rotate-180" /></div>}
+    </>
+  );
+}
+
+function TabBar({ dark }: { dark?: boolean }) {
   const role = useRole();
   const route = useRoute();
   const lang = useLang();
   const me = usePersona();
   const unread = useOS((s) => s.cases.filter((c) => c.status === "active" && Object.values(c.parties).includes(me.id)).length);
   return (
-    <nav className="glass glass-strong absolute inset-x-0 bottom-0 z-40 flex border-t border-[var(--border)] px-2 pb-[26px] pt-1.5">
+    <nav className={cn("absolute inset-x-0 bottom-0 z-40 flex px-2 pb-[26px] pt-1.5 transition-colors duration-300", dark ? "border-t border-white/10 bg-black/92 text-white" : "glass glass-strong border-t border-[var(--border)]")}>
       {role.nav.map((t) => {
         const on = route.screen === t.id;
         return (
-          <button key={t.id} type="button" onClick={() => go(t.id)} className={cn("relative flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 transition-colors", on ? "text-brand-ink" : "text-gray-9")}>
+          <button key={t.id} type="button" onClick={() => go(t.id)} className={cn("relative flex min-w-0 flex-1 flex-col items-center gap-0.5 py-1 transition-colors", dark ? (on ? "text-white" : "text-white/55") : on ? "text-brand-ink" : "text-gray-9")}>
             <span className="relative">
               <Icon name={t.icon} className="size-[25px]" weight={on ? "fill" : "regular"} />
               {t.id === "c.home" && unread > 0 && <span className="absolute -end-1.5 -top-1 grid min-w-[17px] place-items-center rounded-full bg-danger px-1 text-[11px] font-bold leading-[17px] text-white">{unread}</span>}

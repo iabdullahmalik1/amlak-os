@@ -67,12 +67,30 @@ export function Onboarding() {
     setDir(1); setAt(Math.min(STEPS.length - 1, at + 1));
   };
   const back = () => { if (at === 0) { go("c.home"); return; } setDir(-1); setAt(at - 1); };
+  // One tap for demos: every step filled with believable details for this person, then straight to the review.
+  const sample = () => {
+    const [first, ...rest] = me.name.split(" ");
+    const ae = country === "AE";
+    const full: Partial<KycFile> = {
+      ...d, firstName: d.firstName || first, lastName: d.lastName || rest.join(" ") || "Haddad", dob: d.dob || "1990-06-21", nationality: d.nationality || (ae ? "JO" : country), country, residency: ae ? "resident" : "overseas",
+      phone: d.phone || `${DIAL[country] ?? "+971"} 50 418 2290`,
+      idType: kyc.ids[0]?.digital?.name ?? kyc.ids[0]?.label ?? "Passport", ...(kyc.ids[0]?.digital ? { digitalId: kyc.ids[0].digital.provider } : { docScore: 98 }), idNumber: ae ? "784-1990-5521873-2" : "P5521873", idExpiry: "2030-06-20",
+      liveness: 99, address: ae ? "Marina Gate 1, Apartment 2405, Dubai Marina" : "14 Kensington Court", city: ae ? "Dubai" : "London", postcode: ae ? "" : "W8 5DL", addressDoc: kycFor(country).address[0],
+      taxCountry: country, taxId: ae ? "" : "QQ123456C", usPerson: false,
+      employment: "Employed", employer: "Emirates NBD", income: "AED 150K to 500K", sourceOfFunds: ["Salary", "Savings"], plannedAmount: "AED 25K to 100K", experience: "Some", objective: "Both",
+      pep: false, note: me.name,
+    };
+    setD(full);
+    STEPS.forEach((k) => save(me.id, full, k));
+    setDir(1); setAt(STEPS.length - 1);
+  };
 
   return (
     <div className="flex h-full flex-col bg-background" style={{ paddingTop: "var(--status-h)" }}>
       <div className="flex h-11 shrink-0 items-center gap-2 px-2">
         <button type="button" onClick={back} className="grid size-9 place-items-center rounded-full text-brand-ink" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
         <div className="flex-1 text-center text-[13px] font-semibold text-muted">Step {at + 1} of {STEPS.length}</div>
+        {key !== "review" && <button type="button" onClick={sample} className="inline-flex h-8 items-center gap-1 rounded-full bg-surface-3 px-2.5 text-[13px] font-semibold text-brand-ink" aria-label="Fill every step with sample details"><Icon name="wand-sparkles" className="size-3.5" />Sample</button>}
         <button type="button" onClick={() => { save(me.id, d); go("c.home"); }} className="px-2 text-[15px] font-medium text-brand-ink">Later</button>
       </div>
       <div className="px-5"><Steps at={at} total={STEPS.length} /></div>

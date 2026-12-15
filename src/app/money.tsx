@@ -100,7 +100,7 @@ export function Portfolio() {
       <div className="mx-4 mt-4 flex items-center gap-4 rounded-[20px] bg-surface p-4 edge">
         <Donut parts={[{ value: tokenV, color: COLORS.token }, { value: fundV, color: COLORS.fund }, { value: cash, color: COLORS.cash }]} size={96} thickness={12} />
         <div className="min-w-0 flex-1 space-y-2">
-          {[[t("Property tokens", "رموز عقارية"), tokenV, COLORS.token], [t("Funds", "الصناديق"), fundV, COLORS.fund], [t("Cash", "النقد"), cash, COLORS.cash]].map(([k, v, c]) => (
+          {[[t("Property Share", "رموز عقارية"), tokenV, COLORS.token], [t("Funds", "الصناديق"), fundV, COLORS.fund], [t("Cash", "النقد"), cash, COLORS.cash]].map(([k, v, c]) => (
             <div key={k as string} className="flex items-center gap-2 text-[14px]"><span className="size-2.5 rounded-full" style={{ background: c as string }} /><span className="flex-1">{k}</span><span className="font-semibold tabular">{money(v as number, { compact: true })}</span></div>
           ))}
         </div>
@@ -130,16 +130,16 @@ export function Portfolio() {
       )}
 
       <div className="flex items-center justify-between px-5 pb-2 pt-6"><div className="text-[20px] font-bold tracking-[-0.02em]">{t("Holdings", "الأصول")}</div></div>
-      <div className="px-4"><Segment value={view} onChange={setView} options={[["all", t("All", "الكل")], ["token", t("Tokens", "الرموز")], ["fund", t("Funds", "الصناديق")]]} /></div>
+      <div className="px-4"><Segment value={view} onChange={setView} options={[["all", t("All", "الكل")], ["token", t("Shares", "الرموز")], ["fund", t("Funds", "الصناديق")]]} /></div>
       <div className="mx-4 mt-3 overflow-hidden rounded-[18px] bg-surface edge">
         {list.map((r, i) => (
           <button key={r.assetId} type="button" onClick={() => go(r.kind === "fund" ? "c.fund" : "c.asset", r.assetId)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-start active:bg-surface-2", i > 0 && "border-t border-[var(--border)]")}>
             <Photo k={r.property?.images[0] ?? r.fund?.image ?? "c1"} className="size-11 shrink-0 rounded-[12px]" w={160} />
-            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{r.symbol || r.name}</span><span className="block truncate text-[13px] text-muted">{num(r.units)} {r.kind === "fund" ? t("units", "وحدة") : t("tokens", "رمز")} · {r.name}</span></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{r.symbol || r.name}</span><span className="block truncate text-[13px] text-muted">{num(r.units)} {r.kind === "fund" ? t("units", "وحدة") : t("shares", "رمز")} · {r.name}</span></span>
             <span className="text-end"><span className="block text-[15px] font-semibold tabular">{money(r.value, { compact: r.value >= 100000 })}</span><span className={cn("block text-[12px] font-semibold tabular", r.gain >= 0 ? "text-brand-ink" : "text-danger")}>{money(r.gain, { sign: true })}</span></span>
           </button>
         ))}
-        {!list.length && <AppEmpty icon="trending-up" title={t("Nothing here yet", "لا شيء بعد")} text={t("Property tokens and funds you buy appear here with their income.", "تظهر هنا رموز العقارات والصناديق التي تشتريها")} action={t("Explore investments", "استكشف الاستثمارات")} onAction={() => go("c.invest")} />}
+        {!list.length && <AppEmpty icon="trending-up" title={t("Nothing here yet", "لا شيء بعد")} text={t("Property shares and funds you buy appear here with their income.", "تظهر هنا رموز العقارات والصناديق التي تشتريها")} action={t("Explore investments", "استكشف الاستثمارات")} onAction={() => go("c.invest")} />}
       </div>
       <div className="px-4 pt-3"><Btn variant="secondary" className="w-full" icon="plus" onClick={() => go("c.invest")}>{t("Invest more", "استثمر المزيد")}</Btn></div>
     </Screen>

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useUnreadNotes } from "./notify";
 import { StoriesRow } from "./social";
 import { Orb } from "./assistant";
 import { motion } from "motion/react";
@@ -25,6 +26,7 @@ export function MemberHome() {
   const { total } = useBalances(me.id);
   const h = new Date().getHours();
   const status = file?.status ?? "draft";
+  const notes = useUnreadNotes();
   const steps = file?.steps.length ?? 0;
   const overseas = me.residency === "overseas";
   return (
@@ -35,6 +37,7 @@ export function MemberHome() {
         <div className="min-w-0 flex-1"><div className="text-[13px] text-muted">{h < 12 ? t("Good morning", "صباح الخير") : h < 18 ? t("Good afternoon", "مساء الخير") : t("Good evening", "مساء الخير")}</div><div className="truncate text-[20px] font-bold tracking-[-0.02em]">{me.name.split(" ")[0]}</div></div>
         <button type="button" onClick={() => go("c.assistant")} aria-label="Amlak AI" className="grid size-10 place-items-center"><Orb size={30} /></button>
         <BarButton icon="message-circle" label="Messages" badge={msgs} onClick={() => go("c.chats")} />
+        <BarButton icon="bell" label="Notifications" badge={notes} onClick={() => go("c.notifications")} />
       </div>
       <StoriesRow />
 

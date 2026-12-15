@@ -14,17 +14,17 @@ import { sound } from "@/lib/sound";
 import { publish } from "@/lib/relay";
 import { Icon } from "@/ui/icon";
 import { Avatar, Photo } from "@/ui/kit";
-import { Video, clipLocal, clipPoster, clipUrl } from "@/ui/video";
+import { Video, clipPoster, clipUrl } from "@/ui/video";
 import { AppSheet, AppEmpty, Screen, haptic, shareLink } from "./ui";
 
 /*
   The social layer of the Amlak app.
   Stories: grouped by author, tap to step, hold to pause, swipe between authors, reply or react straight into a chat.
-  Reels: full-screen footage of homes and offers with captions, a property card, sound, likes, saves and comments.
+  Reels: full-screen original footage of homes and offers, laid out the way TikTok and Instagram Reels are, with a listing
+  tag that opens the offer, sound, likes, saves, shares and comments.
   Community: posts, photos, video, polls, comments, trending topics and profiles.
 */
 
-const BASE = import.meta.env.BASE_URL;
 const seenKey = "amlak-stories-seen";
 const mineKey = "amlak-story-mine";
 const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(seenKey) ?? "[]"); } catch { return []; } };
@@ -46,9 +46,8 @@ function ClipVideo({ clip, playing, muted, className, onTime, onEnded, loop = tr
   return (
     <video ref={v} key={clip} poster={clipPoster(clip)} muted={muted} loop={loop} playsInline autoPlay={playing} preload="auto"
       onTimeUpdate={(e) => onTime?.(e.currentTarget.currentTime, e.currentTarget.duration || 8)} onEnded={onEnded}
-      className={cn("bg-cover bg-center object-cover", className)} style={{ backgroundImage: `url(${BASE}video/${CLIPS[clip].local}.jpg)` }}>
+      className={cn("bg-cover bg-center object-cover", className)} style={{ backgroundImage: `url(${clipPoster(clip)})` }}>
       <source src={clipUrl(clip)} type="video/mp4" />
-      <source src={clipLocal(clip)} type="video/mp4" />
     </video>
   );
 }
@@ -187,8 +186,8 @@ function StoryViewer({ groups, start, onClose, onSeen }: { groups: StoryGroup[];
             <div className="absolute inset-x-4 z-[2] text-white" style={{ bottom: 26 }}>
               {(item.title || item.text) && (
                 <motion.div key={item.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="pointer-events-none">
-                  <div className="text-[28px] font-bold leading-tight tracking-[-0.025em]">{item.title}</div>
-                  <div className="mt-1.5 text-[15.5px] leading-relaxed text-white/85">{item.text}</div>
+                  <div className="text-[17px] font-semibold leading-tight tracking-[-0.01em] drop-shadow">{item.title}</div>
+                  <div className="mt-1 line-clamp-2 text-[14px] leading-snug text-white/85 drop-shadow">{item.text}</div>
                 </motion.div>
               )}
               {item.cta && <button type="button" onClick={() => { onClose(); go(item.cta![1], item.cta![2] || undefined); }} className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-semibold text-black shadow-[0_8px_24px_rgb(0_0_0/0.35)]"><Icon name="link" className="size-4" />{item.cta[0]}</button>}
@@ -221,34 +220,48 @@ export function Reels() {
   const [tab, setTab] = React.useState<"for" | "following">("for");
   const [active, setActive] = React.useState(0);
   const [muted, setMuted] = React.useState(true);
-  const [cc, setCc] = React.useState(true);
+  const [hint, setHint] = React.useState(true);
   const list = React.useRef<HTMLDivElement>(null);
   const reels = tab === "for" ? REELS : REELS.filter((r) => (follows ?? []).includes(r.by));
   React.useEffect(() => {
-    const els = Array.from(list.current?.querySelectorAll("[data-reel]") ?? []);
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { setActive(Number((e.target as HTMLElement).dataset.reel)); } }), { root: list.current, threshold: 0.6 });
-    els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
-  }, [reels.length, tab]);
+    const root = list.current;
+    if (!root) return;
+    // The snapped card is the one whose top sits at the scroll position: cheaper and steadier than observing every card.
+    let raf = 0;
+    const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setActive(Math.round(root.scrollTop / Math.max(1, root.clientHeight)))); };
+    root.addEventListener("scroll", onScroll, { passive: true });
+    return () => { root.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, [tab]);
+  React.useEffect(() => { if (active > 0) setHint(false); }, [active]);
+  const switchTab = (k: "for" | "following") => { setTab(k); setActive(0); list.current?.scrollTo({ top: 0 }); sound("tick"); };
   return (
-    <div className="relative h-full bg-black text-white">
-      <div ref={list} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain scrollbar-none">
-        {reels.map((r, i) => <ReelCard key={r.id} r={r} i={i} active={i === active} muted={muted} cc={cc} />)}
-        {!reels.length && <div className="grid h-full place-items-center px-10 text-center"><div><Icon name="users" className="mx-auto size-10 text-white/50" /><div className="mt-3 text-[17px] font-semibold">No reels from people you follow</div><div className="mt-1 text-[14px] text-white/60">Follow agents and developers from any reel to see theirs here.</div><button type="button" onClick={() => setTab("for")} className="mt-5 h-10 rounded-full bg-white px-4 text-[14px] font-semibold text-black">See reels for you</button></div></div>}
+    <div className="absolute inset-x-0 top-0 bg-black text-white" style={{ bottom: "var(--tabbar-h, 82px)" }}>
+      <div ref={list} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain scrollbar-none [-webkit-overflow-scrolling:touch]">
+        {reels.map((r, i) => <ReelCard key={r.id} r={r} i={i} active={i === active} near={Math.abs(i - active) <= 1} muted={muted} onUnmute={() => setMuted(false)} />)}
+        {!reels.length && <div className="grid h-full place-items-center px-10 text-center"><div><Icon name="users" className="mx-auto size-10 text-white/50" /><div className="mt-3 text-[17px] font-semibold">No reels from people you follow</div><div className="mt-1 text-[14px] text-white/60">Follow agents and developers from any reel to see theirs here.</div><button type="button" onClick={() => switchTab("for")} className="mt-5 h-10 rounded-full bg-white px-4 text-[14px] font-semibold text-black">See reels for you</button></div></div>}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/45 to-transparent px-3 pb-6" style={{ paddingTop: "calc(var(--status-h) + 6px)" }}>
-        <button type="button" onClick={() => go("c.home")} className="pointer-events-auto grid size-10 place-items-center rounded-full" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
-        <div className="pointer-events-auto mx-auto flex items-center gap-5 text-[16px] font-semibold">
-          {([["for", "For you"], ["following", "Following"]] as const).map(([k, l]) => <button key={k} type="button" onClick={() => { setTab(k); setActive(0); list.current?.scrollTo({ top: 0 }); }} className={cn("relative pb-1 transition-colors", tab === k ? "text-white" : "text-white/55")}>{l}{tab === k && <motion.span layoutId="reel-tab" className="absolute inset-x-2 -bottom-0.5 h-[2.5px] rounded-full bg-white" />}</button>)}
+      <header className="pointer-events-none absolute inset-x-0 top-0 grid grid-cols-[44px_1fr_88px] items-center px-2 pb-8" style={{ paddingTop: "calc(var(--status-h) + 4px)", background: "linear-gradient(180deg,rgb(0 0 0/.42),transparent)" }}>
+        <button type="button" onClick={() => go("c.community")} className="pointer-events-auto grid size-11 place-items-center" aria-label="Community"><Icon name="users" className="size-[22px] drop-shadow" /></button>
+        <nav className="pointer-events-auto flex items-center justify-center gap-6 text-[16px] font-semibold" aria-label="Feeds">
+          {([["following", "Following"], ["for", "For you"]] as const).map(([k, l]) => (
+            <button key={k} type="button" onClick={() => switchTab(k)} aria-current={tab === k} className={cn("relative py-1.5 drop-shadow transition-colors duration-200", tab === k ? "text-white" : "text-white/60")}>
+              {l}{tab === k && <motion.span layoutId="reel-tab" className="absolute inset-x-1/4 -bottom-0.5 h-[2.5px] rounded-full bg-white" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+            </button>
+          ))}
+        </nav>
+        <div className="pointer-events-auto flex justify-end">
+          <button type="button" onClick={() => { setMuted(!muted); setHint(false); sound("toggle"); }} className="grid size-11 place-items-center" aria-label={muted ? "Turn sound on" : "Turn sound off"}><Icon name={muted ? "volume-off" : "volume"} className="size-[22px] drop-shadow" /></button>
+          <button type="button" onClick={() => go("c.explore")} className="grid size-11 place-items-center" aria-label="Search"><Icon name="search" className="size-[22px] drop-shadow" /></button>
         </div>
-        <button type="button" onClick={() => setCc(!cc)} className={cn("pointer-events-auto grid h-7 place-items-center rounded-[6px] border px-1.5 text-[11px] font-bold", cc ? "border-white bg-white text-black" : "border-white/60 text-white")} aria-label="Captions">CC</button>
-        <button type="button" onClick={() => { setMuted(!muted); sound("toggle"); }} className="pointer-events-auto grid size-10 place-items-center rounded-full" aria-label={muted ? "Sound on" : "Sound off"}><Icon name={muted ? "volume-off" : "volume"} className="size-5" /></button>
-      </div>
+      </header>
+      <AnimatePresence>{hint && reels.length > 1 && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, y: [0, -8, 0] }} exit={{ opacity: 0 }} transition={{ y: { repeat: Infinity, duration: 1.6 }, opacity: { delay: 1.2 } }} className="pointer-events-none absolute inset-x-0 bottom-24 mx-auto flex w-max items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-[12.5px] font-medium backdrop-blur"><Icon name="chevron-up" className="size-4" />Swipe up for more</motion.div>}</AnimatePresence>
     </div>
   );
 }
 
-function ReelCard({ r, i, active, muted, cc }: { r: Reel; i: number; active: boolean; muted: boolean; cc: boolean }) {
+const CTA: Record<Reel["kind"], string> = { token: "Invest", rent: "Book a viewing", sale: "See the home" };
+
+function ReelCard({ r, i, active, near, muted, onUnmute }: { r: Reel; i: number; active: boolean; near: boolean; muted: boolean; onUnmute: () => void }) {
   const me = usePersona();
   const by = useOS((s) => s.people.find((p) => p.id === r.by));
   const following = useOS((s) => (s.follows[me.id] ?? []).includes(r.by));
@@ -258,12 +271,13 @@ function ReelCard({ r, i, active, muted, cc }: { r: Reel; i: number; active: boo
   const [liked, setLiked] = React.useState(false);
   const [burst, setBurst] = React.useState<{ x: number; y: number; n: number } | null>(null);
   const [comments, setComments] = React.useState(false);
+  const [card, setCard] = React.useState(false);
   const [more, setMore] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
   const [time, setTime] = React.useState<[number, number]>([0, 8]);
   const lastTap = React.useRef(0);
   const single = React.useRef<number | undefined>(undefined);
-  React.useEffect(() => { if (!active) setPaused(false); }, [active]);
+  React.useEffect(() => { if (!active) { setPaused(false); setMore(false); } }, [active]);
   const likes = 120 + i * 37 + (liked ? 1 : 0);
   const tap = (e: React.MouseEvent) => {
     const n = Date.now();
@@ -272,49 +286,66 @@ function ReelCard({ r, i, active, muted, cc }: { r: Reel; i: number; active: boo
       window.clearTimeout(single.current);
       if (!liked) sound("like");
       setLiked(true); setBurst({ x: e.clientX - rect.left, y: e.clientY - rect.top, n }); haptic(12);
-    } else single.current = window.setTimeout(() => setPaused((p) => !p), 290);
+    } else single.current = window.setTimeout(() => { if (muted) onUnmute(); else setPaused((p) => !p); }, 290);
     lastTap.current = n;
   };
-  const line = r.captions[Math.min(r.captions.length - 1, Math.floor((time[0] / Math.max(1, time[1])) * r.captions.length))];
+  const handle = by ? by.name.toLowerCase().replace(/[^a-z]+/g, ".").replace(/^\.|\.$/g, "") : "amlak";
   return (
-    <section data-reel={i} className="relative h-full snap-start snap-always overflow-hidden" onClick={tap}>
-      <ClipVideo clip={r.clip} playing={active && !paused} muted={muted} className="absolute inset-0 size-full" onTime={(t, d) => setTime([t, d])} />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.3),transparent_22%,transparent_50%,rgb(0_0_0/0.88))]" />
-      <AnimatePresence>{paused && <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.3 }} className="pointer-events-none absolute inset-0 grid place-items-center"><span className="grid size-20 place-items-center rounded-full bg-black/35 backdrop-blur"><Icon name="play" weight="fill" className="ms-1 size-9" /></span></motion.span>}</AnimatePresence>
-      <AnimatePresence>{burst && <motion.span key={burst.n} initial={{ scale: 0.2, opacity: 0, rotate: -15 }} animate={{ scale: [0.2, 1.3, 1], opacity: [0, 1, 0], rotate: [-15, 8, 0], y: [0, -10, -60] }} transition={{ duration: 1 }} className="pointer-events-none absolute" style={{ left: burst.x - 56, top: burst.y - 56 }}><Icon name="heart" weight="fill" className="size-28 text-[#ff3b5c] drop-shadow-[0_8px_30px_rgb(0_0_0/0.4)]" /></motion.span>}</AnimatePresence>
-      {cc && line && active && <div className="pointer-events-none absolute inset-x-6 top-[38%] text-center"><AnimatePresence mode="wait"><motion.span key={line} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="inline-block rounded-[8px] bg-black/55 px-3 py-1.5 text-[17px] font-semibold leading-snug backdrop-blur-sm">{line}</motion.span></AnimatePresence></div>}
+    <section data-reel={i} className="relative h-full snap-start snap-always overflow-hidden bg-black" onClick={tap} aria-label={r.title}>
+      {near ? <ClipVideo clip={r.clip} playing={active && !paused} muted={muted} className="absolute inset-0 size-full" onTime={(t, d) => setTime([t, d])} /> : <img src={clipPoster(r.clip)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(180deg,transparent,rgb(0_0_0/0.72))]" />
+      <AnimatePresence>{paused && <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.3 }} transition={{ duration: 0.18 }} className="pointer-events-none absolute inset-0 grid place-items-center"><Icon name="play" weight="fill" className="ms-1 size-16 text-white/80 drop-shadow-[0_4px_16px_rgb(0_0_0/0.5)]" /></motion.span>}</AnimatePresence>
+      <AnimatePresence>{burst && <motion.span key={burst.n} initial={{ scale: 0.2, opacity: 0, rotate: -15 }} animate={{ scale: [0.2, 1.3, 1], opacity: [0, 1, 0], rotate: [-15, 8, 0], y: [0, -10, -60] }} transition={{ duration: 0.9 }} className="pointer-events-none absolute" style={{ left: burst.x - 48, top: burst.y - 48 }}><Icon name="heart" weight="fill" className="size-24 text-[#ff3b5c] drop-shadow-[0_8px_30px_rgb(0_0_0/0.4)]" /></motion.span>}</AnimatePresence>
 
-      <div className="absolute bottom-36 end-2.5 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
-        <div className="relative mb-1">
-          <span className="block rounded-full border-2 border-white"><Avatar person={by} size={44} /></span>
-          {by && by.id !== me.id && !following && <button type="button" onClick={() => { follow(me.id, r.by); sound("success"); }} className="absolute -bottom-2 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-[#ff3b5c] text-white" aria-label={`Follow ${by.name}`}><Icon name="plus" className="size-3.5" strokeWidth={3} /></button>}
+      <div className="absolute bottom-4 end-1.5 flex flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
+        <div className="relative mb-2">
+          <button type="button" onClick={() => go("c.community")} className="block rounded-full border-[1.5px] border-white" aria-label={by?.name}><Avatar person={by} size={44} /></button>
+          {by && by.id !== me.id && !following && <button type="button" onClick={() => { follow(me.id, r.by); sound("success"); }} className="absolute -bottom-2.5 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-[#ff3b5c] text-white" aria-label={`Follow ${by.name}`}><Icon name="plus" className="size-3.5" strokeWidth={3} /></button>}
         </div>
-        <RailBtn icon="heart" on={liked} label={likes.toLocaleString("en-US")} onClick={() => { setLiked(!liked); if (!liked) sound("like"); haptic(); }} tone="#ff3b5c" />
+        <RailBtn icon="heart" on={liked} label={compact(likes)} onClick={() => { setLiked(!liked); if (!liked) sound("like"); haptic(); }} tone="#ff3b5c" />
         <RailBtn icon="message-circle" label={String(8 + i * 3)} onClick={() => setComments(true)} />
-        <RailBtn icon="bookmark" on={saved} label={saved ? "Saved" : "Save"} onClick={() => { toggleSave(me.id, r.id); sound(saved ? "tick" : "success"); }} tone="#e5cb2e" />
-        <RailBtn icon="send" label="Share" onClick={() => shareLink(r.title, `${r.title} on Amlak: ${r.price}`)} />
-        <motion.span animate={active && !paused ? { rotate: 360 } : { rotate: 0 }} transition={{ duration: 5, repeat: Infinity, ease: "linear" }} className="mt-1 grid size-10 place-items-center rounded-full border-[6px] border-[#222] bg-[conic-gradient(#e5cb2e,#0c653a,#e5cb2e)]"><span className="size-2 rounded-full bg-black" /></motion.span>
+        <RailBtn icon="bookmark" on={saved} label={compact(40 + i * 11 + (saved ? 1 : 0))} onClick={() => { toggleSave(me.id, r.id); sound(saved ? "tick" : "success"); }} tone="#e5cb2e" />
+        <RailBtn icon="send" label={compact(12 + i * 5)} onClick={() => shareLink(r.title, `${r.title} on Amlak: ${r.price}`)} />
+        <motion.span animate={active && !paused ? { rotate: 360 } : { rotate: 0 }} transition={{ duration: 6, repeat: Infinity, ease: "linear" }} className="mt-1 grid size-[42px] place-items-center overflow-hidden rounded-full border-[7px] border-[#1c1c1c]"><Avatar person={by} size={28} /></motion.span>
       </div>
 
-      <div className="absolute inset-x-3 bottom-5 pe-14" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2"><span className="text-[15px] font-semibold">{by?.name}</span>{by?.orgId && <Icon name="badge-check" className="size-4 text-[#e5cb2e]" weight="fill" />}{by && by.id !== me.id && <button type="button" onClick={() => { follow(me.id, r.by); sound(following ? "tick" : "success"); }} className={cn("rounded-[8px] border px-2.5 py-0.5 text-[12px] font-semibold", following ? "border-white/30 text-white/70" : "border-white text-white")}>{following ? "Following" : "Follow"}</button>}</div>
-        <button type="button" onClick={() => setMore(!more)} className={cn("mt-1.5 block text-start text-[14px] leading-snug text-white/90", !more && "line-clamp-2")}>{r.caption} {r.tags.map((t) => <span key={t} className="font-semibold">#{t} </span>)}</button>
-        <div className="mt-2.5 rounded-[16px] border border-white/15 bg-black/35 p-3 backdrop-blur-md">
-          <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{r.title}</span><span className="block truncate text-[12px] text-white/65">{r.sub}</span></span>
-            <span className="shrink-0 text-[15px] font-bold tabular">{r.price}</span>
-          </div>
-          <div className="mt-2 grid grid-cols-3 gap-1.5">{r.facts.map(([k, v]) => <div key={k} className="rounded-[10px] bg-white/10 px-2 py-1.5"><div className="text-[10.5px] text-white/60">{k}</div><div className="truncate text-[12.5px] font-semibold">{v}</div></div>)}</div>
-          <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => go(r.target[0], r.target[1] || undefined)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#e5cb2e] text-[14px] font-semibold text-[#062818]">{r.kind === "token" ? "Invest" : r.kind === "rent" ? "Book a viewing" : "See details"}<Icon name="arrow-up-right" className="size-4" /></button>
-            <button type="button" onClick={() => { const c = dm(me.id, r.by, `Hi, I saw your reel "${r.title}". Is it still available?`); go("c.chat", c.id); }} className="grid size-10 place-items-center rounded-full bg-white/15" aria-label="Message"><Icon name="message-circle" className="size-5" /></button>
-          </div>
-        </div>
-        <div className="mt-2 flex items-center gap-1.5 text-[11.5px] text-white/60"><Icon name="music" className="size-3.5" /><span className="truncate">Original audio · footage by {CLIPS[r.clip].by} on Pexels</span></div>
-        <div className="mt-2 h-[3px] cursor-pointer overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${Math.min(100, (time[0] / time[1]) * 100)}%` }} /></div>
+      <div className="absolute inset-x-3 bottom-4 pe-[64px]" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={() => setCard(true)} className="mb-2.5 flex max-w-full items-center gap-2 rounded-[10px] bg-black/40 py-1.5 pe-2.5 ps-1.5 text-start backdrop-blur-md transition-transform active:scale-[0.98]">
+          <span className={cn("grid size-7 shrink-0 place-items-center rounded-[7px]", r.kind === "token" ? "bg-[#e5cb2e] text-[#062818]" : "bg-white text-black")}><Icon name={r.kind === "token" ? "chart-pie" : r.kind === "rent" ? "key" : "home"} className="size-4" /></span>
+          <span className="min-w-0"><span className="block truncate text-[13px] font-semibold leading-tight">{r.title}</span><span className="block truncate text-[11.5px] leading-tight text-white/70">{r.price}</span></span>
+          <Icon name="chevron-right" className="size-4 shrink-0 text-white/70 rtl:rotate-180" />
+        </button>
+        <div className="flex items-center gap-1.5"><span className="truncate text-[15px] font-semibold">{by?.name}</span>{by?.orgId && <Icon name="badge-check" className="size-4 shrink-0 text-[#e5cb2e]" weight="fill" />}{by && by.id !== me.id && <button type="button" onClick={() => { follow(me.id, r.by); sound(following ? "tick" : "success"); }} className={cn("ms-1 h-7 rounded-[8px] border px-2.5 text-[12.5px] font-semibold", following ? "border-white/30 text-white/70" : "border-white/90 text-white")}>{following ? "Following" : "Follow"}</button>}</div>
+        <button type="button" onClick={() => setMore(!more)} className={cn("mt-1 block text-start text-[14px] leading-snug text-white/95", !more && "line-clamp-2")}>{r.caption} {r.tags.map((t) => <span key={t} className="font-semibold">#{t} </span>)}</button>
+        <div className="mt-2 flex items-center gap-1.5 text-[12px] text-white/80"><Icon name="music" className="size-3.5 shrink-0" /><span className="truncate">Original audio · @{handle} · footage by {CLIPS[r.clip].by}</span></div>
       </div>
+      <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/20"><div className="h-full bg-white/90" style={{ width: `${Math.min(100, (time[0] / Math.max(0.1, time[1])) * 100)}%`, transition: "width 250ms linear" }} /></div>
       <CommentsSheet open={comments} onOpenChange={setComments} title={r.title} seed={i} />
+      <ReelOffer r={r} open={card} onOpenChange={setCard} by={by?.id ?? r.by} />
     </section>
+  );
+}
+
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n));
+
+/** The listing behind a reel, opened from its tag the way TikTok and Instagram open a product. */
+function ReelOffer({ r, open, onOpenChange, by }: { r: Reel; open: boolean; onOpenChange: (o: boolean) => void; by: string }) {
+  const me = usePersona();
+  return (
+    <AppSheet open={open} onOpenChange={onOpenChange} title={r.title} footer={
+      <div className="flex gap-2">
+        <button type="button" onClick={() => { onOpenChange(false); go(r.target[0], r.target[1] || undefined); }} className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand text-[15px] font-semibold text-brand-fg">{CTA[r.kind]}<Icon name="arrow-up-right" className="size-4" /></button>
+        <button type="button" onClick={() => { onOpenChange(false); const c = dm(me.id, by, `Hi, I saw your reel "${r.title}". Is it still available?`); go("c.chat", c.id); }} className="flex h-12 items-center gap-1.5 rounded-full bg-surface-3 px-4 text-[15px] font-semibold"><Icon name="message-circle" className="size-5" />Message</button>
+      </div>
+    }>
+      <div className="flex items-center gap-3">
+        <img src={clipPoster(r.clip)} alt="" className="size-16 shrink-0 rounded-[12px] object-cover" />
+        <div className="min-w-0"><div className="text-[13px] text-muted">{r.sub}</div><div className="text-[20px] font-semibold tabular">{r.price}</div></div>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2">{r.facts.map(([k, v]) => <div key={k} className="rounded-[12px] bg-surface-2 px-3 py-2.5"><div className="text-[11.5px] text-muted">{k}</div><div className="truncate text-[14px] font-semibold">{v}</div></div>)}</div>
+      <p className="mt-4 text-[14px] leading-relaxed text-muted">{r.caption}</p>
+      {r.kind === "token" && <p className="mt-3 rounded-[12px] bg-surface-2 p-3 text-[12.5px] leading-relaxed text-muted">Holding shares in a property gives you a share of its rent and value. It does not give residency or visa rights.</p>}
+    </AppSheet>
   );
 }
 

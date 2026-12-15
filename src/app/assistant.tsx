@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useOS, usePersona } from "@/os/store";
 import { ask, type Answer, type Card } from "@/ai/engine";
 import { useMoney } from "@/lib/i18n";
-import { go, useRoute } from "@/lib/router";
+import { back, go, useRoute } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Photo } from "@/ui/kit";
@@ -58,7 +58,7 @@ export function Assistant() {
     <div className="relative flex h-full flex-col bg-background">
       <div className="absolute inset-x-0 top-0 h-[340px] overflow-hidden"><div className="ai-gradient absolute -top-40 start-1/2 size-[420px] -translate-x-1/2 rounded-full opacity-25 blur-[90px]" /></div>
       <div className="relative flex items-center gap-2 px-2" style={{ paddingTop: "calc(var(--status-h) + 2px)" }}>
-        <button type="button" onClick={() => history.length > 1 ? history.back() : go("c.home")} className="grid size-10 place-items-center rounded-full text-brand-ink" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
+        <button type="button" onClick={() => back("c.home")} className="grid size-10 place-items-center rounded-full text-brand-ink" aria-label="Back"><Icon name="chevron-left" className="size-6 rtl:rotate-180" /></button>
         <div className="flex flex-1 items-center justify-center gap-2 text-[17px] font-semibold"><Orb size={22} busy={busy} />Amlak AI</div>
         <button type="button" onClick={() => setMsgs([])} className="grid size-10 place-items-center rounded-full text-muted" aria-label="New chat"><Icon name="pencil" className="size-5" /></button>
       </div>

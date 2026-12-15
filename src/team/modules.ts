@@ -7,3 +7,4 @@ export { Tokenization } from "./tokenization";
 export { Markets, LiquidityProvider } from "./markets";
 export { PortalDesk, FinancingDesk, FundsDesk } from "./business";
 export { Payments, Reports, TeamAccess } from "./ops";
+export { Launcher, SpaceHome, RulesScreen, MembershipAdmin, AppDirectory, SocialDesk } from "./launcher";

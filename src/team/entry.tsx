@@ -17,6 +17,7 @@ import { Backdrop } from "@/ui/backdrop";
 import { Video } from "@/ui/video";
 import { SCREENS } from "@/screens";
 import { AiBrief, Copilot, useCopilotKey } from "./copilot";
+import { SPACE_SCREENS, readSpace, spaceFor, writeSpace } from "./spaces";
 
 /* The Amlak team console: its own address, its own sign-in, and nothing a customer or partner sees. */
 
@@ -51,7 +52,7 @@ function TeamSignIn() {
   const onVerified = (email: string) => {
     const p = addStaff(email);
     writeSession("team", { email, personId: p.id, name: p.name });
-    go("o.home");
+    go("o.launch");
   };
   return (
     <div className="dark fixed inset-0 overflow-y-auto bg-[#020d0a] text-white">
@@ -100,16 +101,20 @@ function TeamShell() {
   const [collapsed, setCollapsed] = React.useState(false);
   useCommandK(() => setSearch(true));
   useCopilotKey(React.useCallback(() => setAi(true), []));
-  const ok = !!SCREENS[route.screen] && (TEAM_NAV.some((n) => n.id === route.screen) || route.screen === "case" || route.screen === "property");
-  React.useEffect(() => { if (!ok) go("o.home"); }, [ok]);
+  const ok = !!SCREENS[route.screen] && (SPACE_SCREENS.has(route.screen) || TEAM_NAV.some((n) => n.id === route.screen));
+  React.useEffect(() => { if (!ok) go("o.launch"); }, [ok]);
   React.useEffect(() => setMenu(false), [route.screen]);
-  const Screen = ok ? SCREENS[route.screen] : SCREENS["o.home"];
+  const launcher = route.screen === "o.launch";
+  // Each business has its own console: the rail shows only that business, with a way back to every business.
+  const space = spaceFor(route.screen, readSpace());
+  React.useEffect(() => { if (!launcher && route.screen !== "case" && route.screen !== "property") writeSpace(space.id); }, [launcher, space.id, route.screen]);
+  const Screen = ok ? SCREENS[route.screen] : SCREENS["o.launch"];
   const role = roleByKey("osadmin");
-  const title = TEAM_NAV.find((n) => n.id === route.screen)?.label ?? (route.screen === "case" ? "Case" : "");
-  const rail = (c: boolean, toggle?: () => void) => <Rail nav={TEAM_NAV} role={role} product="Amlak OS" sub="Team console" collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} />;
+  const title = launcher ? "All businesses" : space.nav.find((n) => n.id === route.screen)?.label ?? TEAM_NAV.find((n) => n.id === route.screen)?.label ?? (route.screen === "case" ? "Case" : "");
+  const rail = (c: boolean, toggle?: () => void) => <Rail nav={space.nav} role={role} product={space.short === "Group" ? "Amlak OS" : space.name} sub={space.short === "Group" ? "Group overview" : "Amlak OS"} collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} />;
   return (
     <div className="flex h-dvh bg-background text-foreground">
-      <aside className={cn("night-rail hidden shrink-0 border-e border-white/[0.05] transition-[width] duration-300 ease-[var(--ease-standard)] lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>{rail(collapsed, () => setCollapsed((x) => !x))}</aside>
+      {!launcher && <aside className={cn("night-rail hidden shrink-0 border-e border-white/[0.05] transition-[width] duration-300 ease-[var(--ease-standard)] lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>{rail(collapsed, () => setCollapsed((x) => !x))}</aside>}
       <AnimatePresence>
         {menu && (
           <>
@@ -121,7 +126,7 @@ function TeamShell() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <Backdrop />
         <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-          <RailTopbar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} onToggle={() => setCollapsed((x) => !x)} title={title} right={<LivePill />} account={<TeamAccount />} />
+          <RailTopbar onMenu={() => setMenu(true)} onSearch={() => setSearch(true)} onToggle={launcher ? undefined : () => setCollapsed((x) => !x)} title={title} right={<LivePill />} account={<TeamAccount />} />
           <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
             <div className="mx-auto max-w-[1520px] px-4 py-6 md:px-8 md:py-7">
               <AnimatePresence mode="wait" initial={false}>

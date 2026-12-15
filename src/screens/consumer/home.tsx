@@ -153,7 +153,7 @@ function BuyerHome(_: ScreenProps) {
         </div>
       </Section>
 
-      <Section title="Own a share of a home" sub="DLD-registered property tokens from AED 2,000, for residents with Emirates ID" action={<LinkBtn onClick={() => go("c.invest")}>All offers</LinkBtn>}>
+      <Section title="Own a share of a home" sub="DLD-registered property tokens from AED 500, for residents with Emirates ID" action={<LinkBtn onClick={() => go("c.invest")}>All offers</LinkBtn>}>
         <div className="grid gap-3 md:grid-cols-2">{tokens.slice(0, 2).map((t) => <TokenCard key={t.id} t={t} onOpen={() => go("c.asset", t.id)} />)}</div>
       </Section>
 

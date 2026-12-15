@@ -35,8 +35,8 @@ export function SignIn() {
               <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(2_12_11/0.2),rgb(2_12_11/0.15)_30%,rgb(2_12_11/0.92)_62%,#020c0b)]" />
               <div className="relative mt-auto px-6 pb-[34px]">
                 <AmlakTile size={60} className="rounded-[16px] shadow-[0_16px_40px_-12px_rgb(223_196_43/0.7)]" />
-                <h1 className="mt-6 text-[34px] font-bold leading-[1.08] tracking-[-0.03em]">{t("Find it. Finance it. Own it.", "ابحث. موّل. تملّك.")}</h1>
-                <p className="mt-3 text-[17px] leading-snug text-white/70">{t("Homes to buy and rent, home finance from UAE banks, and property you can own from AED 2,000.", "منازل للشراء والإيجار، وتمويل عقاري من البنوك، وتملّك العقار من ٢٬٠٠٠ درهم.")}</p>
+                <h1 className="mt-6 text-[34px] font-bold leading-[1.08] tracking-[-0.03em]">{t("Find a home. Own a share.", "ابحث عن منزل. تملّك حصة.")}</h1>
+                <p className="mt-3 text-[17px] leading-snug text-white/70">{t("Homes to buy and rent, and shares in ready, rented homes from AED 500.", "منازل للشراء والإيجار، وحصص في منازل جاهزة ومؤجرة من 500 درهم.")}</p>
                 {overseas ? (
                   <Btn className="mt-7 w-full" variant="light" icon="scan-line" onClick={next}>{t("Sign up with your passport", "التسجيل بجواز السفر")}</Btn>
                 ) : (

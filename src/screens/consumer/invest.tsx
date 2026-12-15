@@ -21,7 +21,7 @@ export function Invest() {
   const live = tokens.filter((t) => t.status === "Live");
   return (
     <div>
-      <PageHeader title="Invest" sub="Own part of a Dubai home from AED 2,000, earn rent monthly and resell on the Amlak market. Or hold a Sharia property fund." />
+      <PageHeader title="Invest" sub="Own part of a Dubai home from AED 500, earn rent monthly and resell on the Amlak market. Or hold a Sharia property fund." />
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         {[
           ["coins", "Registered with DLD", "Each token is tied to a title deed and recorded by the Dubai Land Department."],
@@ -254,7 +254,7 @@ function OrderSheet({ t, side, onClose }: { t: TokenAsset; side: null | "buy" | 
             ) : (
               <>
                 <Field label="Amount (AED)" hint={`Minimum ${aed(live ? 1000 : t.minInvest)}. Up to ${t.maxShare}% of the property per investor.`}><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))} /></Field>
-                <div className="mt-2 flex gap-2">{[2000, 5000, 10000, 25000].map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="h-8 rounded-full bg-surface-3 px-3 text-[13px] font-semibold">{aed(v, { compact: true })}</button>)}</div>
+                <div className="mt-2 flex gap-2">{[500, 2000, 10000, 25000].map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="h-8 rounded-full bg-surface-3 px-3 text-[13px] font-semibold">{aed(v, { compact: true })}</button>)}</div>
               </>
             )}
             <Card className="mt-4 p-4">
@@ -378,7 +378,7 @@ export function Portfolio() {
             </button>
           ))}
         </Card>
-      ) : <Card><Empty icon="chart-pie" title="No holdings yet" text="Start from AED 2,000 in a DLD-registered property." action={<Button onClick={() => go("c.invest")}>Explore offers</Button>} /></Card>)}
+      ) : <Card><Empty icon="chart-pie" title="No holdings yet" text="Start from AED 500 in a DLD-registered property." action={<Button onClick={() => go("c.invest")}>Explore offers</Button>} /></Card>)}
       {tab === "income" && (
         <Card>
           <CardHeader icon="calendar-check" title="Income received" sub="Rent paid by Kaizen to your wallet, by month" action={<span className="text-[15px] font-semibold tabular">{aed(sum(income, (x) => x.amount))}</span>} />

@@ -480,7 +480,8 @@ function FillBar({ tokens, filled, onSheet, onCopy, onUndo }: { tokens: { id: st
           {tokens.map((t) => <option key={t.id} value={t.id}>{t.symbol}, {t.name}</option>)}
         </select>
         <Button size="sm" variant="ghost" icon="sparkles" onClick={() => onSheet(parseTermSheet(SAMPLE_TEXT), "the sample term sheet")}>Use the sample</Button>
-        <button type="button" onClick={() => void sampleTermSheet()} className="ms-auto text-[12.5px] font-semibold text-brand-ink">Download the sample PDF</button>
+        <a href={`${import.meta.env.BASE_URL}samples/Property%20Share%20white%20paper%2C%20Downtown%20Views%20II.pdf`} download className="ms-auto text-[12.5px] font-semibold text-brand-ink">Sample white paper</a>
+        <button type="button" onClick={() => void sampleTermSheet()} className="text-[12.5px] font-semibold text-brand-ink">Sample term sheet</button>
       </div>
       <AnimatePresence>{filled && filled.n > 0 && (
         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
@@ -492,7 +493,7 @@ function FillBar({ tokens, filled, onSheet, onCopy, onUndo }: { tokens: { id: st
   );
 }
 
-const SAMPLE_TEXT = ["Building  Delphine Tower", "Community  Dubai Marina", "Type  Apartment, 2 bed", "Built-up area  1,340 sq ft", "Title deed number  TD-2026-118407", "Makani number  16728 94031", "Service charge  19 AED per sq ft", "Valuer  ValuStrat", "Market value  AED 2,950,000", "Annual rent  AED 182,000", "Management fee  5% of rent", "Maintenance reserve  3% of rent", "Growth assumption  4% a year", "Token price  AED 100", "Minimum investment  AED 2,000", "Cap per investor  15% of supply", "Offer period  21 days"].join("\n");
+const SAMPLE_TEXT = ["Building  Delphine Tower", "Community  Dubai Marina", "Type  Apartment, 2 bed", "Built-up area  1,340 sq ft", "Title deed number  TD-2026-118407", "Makani number  16728 94031", "Service charge  19 AED per sq ft", "Valuer  ValuStrat", "Market value  AED 2,950,000", "Annual rent  AED 182,000", "Management fee  5% of rent", "Maintenance reserve  3% of rent", "Growth assumption  4% a year", "Token price  AED 100", "Minimum investment  AED 500", "Cap per investor  15% of supply", "Offer period  21 days"].join("\n");
 
 /** Three letters from the building name, plus its number: Marina Gate 1 gives MGA1, Cayan Tower gives CAY. */
 function autoSymbol(building: string) {

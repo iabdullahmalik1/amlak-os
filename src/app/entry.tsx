@@ -56,8 +56,51 @@ export function CustomerApp() {
   );
 }
 
+const SAMPLE_NAMES = ["layla.haddad", "omar.qasim", "sara.malik", "daniel.reyes", "mariam.saeed", "arjun.mehta", "nora.lindqvist", "yusuf.karim"];
+
+/** For demos: open a fresh account with sample details, or step into one of the sample customers, without an email code. */
+function SamplePicker({ onBack }: { onBack: () => void }) {
+  const people = useOS((s) => s.people);
+  const createAccount = useOS((s) => s.createAccount);
+  const enter = (personId: string, email: string, name: string, fresh: boolean) => {
+    writeSession("app", { email, personId, name });
+    go(fresh ? "c.onboarding" : "c.home");
+  };
+  const fresh = (country: string) => {
+    const base = SAMPLE_NAMES[Math.floor(Math.random() * SAMPLE_NAMES.length)];
+    const email = `${base}${Math.floor(1000 + Math.random() * 9000)}@demo.amlak.ae`;
+    const p = createAccount(email, country);
+    enter(p.id, email, p.name, true);
+  };
+  const sample = Object.entries(PERSONA_ROLE).map(([id, role]) => ({ p: people.find((x) => x.id === id), role }));
+  const label: Record<string, string> = { buyer: "Buying a first home", tenant: "Renting with monthly rent", landlord: "Owns and lets homes", investor: "Holds Property Share and funds", overseas: "Invests from London" };
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2">
+        {([["AE", "New resident", "UAE Pass"], ["GB", "New overseas", "Passport"]] as const).map(([c, l, s2]) => (
+          <button key={c} type="button" onClick={() => fresh(c)} className="flex flex-col items-start gap-2 rounded-[16px] bg-white/[0.08] p-3.5 text-start text-white transition-colors hover:bg-white/[0.12] active:scale-[0.98]">
+            <span className="grid size-9 place-items-center rounded-[11px] bg-[#e5cb2e] text-[#062818]"><Icon name="user-plus" className="size-[18px]" /></span>
+            <span><span className="block text-[15px] font-semibold">{l}</span><span className="block text-[12px] text-white/55">New account · {s2}</span></span>
+          </button>
+        ))}
+      </div>
+      <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/45">Sample customers</div>
+      <div className="divide-y divide-white/[0.07] overflow-hidden rounded-[16px] bg-white/[0.06]">
+        {sample.map(({ p, role }) => p && (
+          <button key={p.id} type="button" onClick={() => enter(p.id, p.email ?? `${p.id}@demo.amlak.ae`, p.name, false)} className="flex w-full items-center gap-3 px-3.5 py-3 text-start text-white transition-colors hover:bg-white/[0.05]">
+            <Avatar person={p} size={38} />
+            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{p.name}</span><span className="block truncate text-[12.5px] text-white/55">{label[role]}</span></span>
+            <Icon name="chevron-right" className="size-4 text-white/40 rtl:rotate-180" />
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={onBack} className="w-full text-center text-[15px] font-medium text-[#7be3ad]">Back</button>
+    </div>
+  );
+}
+
 function Welcome() {
-  const [mode, setMode] = React.useState<null | "signup" | "signin">(null);
+  const [mode, setMode] = React.useState<null | "signup" | "signin" | "sample">(null);
   const createAccount = useOS((s) => s.createAccount);
   const onVerified = (email: string, country: string) => {
     const st = useOS.getState();
@@ -77,17 +120,18 @@ function Welcome() {
         <AnimatePresence mode="wait">
           {!mode ? (
             <motion.div key="w" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35 }} className="mt-auto">
-              <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em]">Own Dubai property, from AED 2,000.</h1>
-              <p className="mt-3 text-[16px] leading-relaxed text-white/70">Buy a home, rent with monthly payments, or invest in property tokens and Sharia funds. One account, from anywhere.</p>
+              <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.03em]">Own a share of Dubai, from AED 500.</h1>
+              <p className="mt-3 text-[16px] leading-relaxed text-white/70">Find homes to buy and rent, follow the people who sell them, and own shares in ready, rented homes. One account, from anywhere.</p>
               <div className="mt-6 flex flex-wrap gap-2 text-[12px] font-semibold text-white/80">{["DLD registered", "Sharia approved", "Regulated in the UAE"].map((x) => <span key={x} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur"><Icon name="badge-check" className="size-3.5 text-[#4fd18e]" />{x}</span>)}</div>
               <button type="button" onClick={() => setMode("signup")} className="mt-8 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white text-[17px] font-semibold text-[#03110d]">Open an account</button>
               <button type="button" onClick={() => setMode("signin")} className="mt-2.5 flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white/12 text-[17px] font-semibold backdrop-blur">Sign in</button>
+              <button type="button" onClick={() => setMode("sample")} className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 text-[14px] font-semibold text-white/75"><Icon name="wand-sparkles" className="size-4" />Try it with sample data</button>
             </motion.div>
           ) : (
             <motion.div key="f" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }} className="dark mt-auto rounded-[26px] bg-[#0b1512]/90 p-5 text-foreground backdrop-blur-2xl">
-              <div className="mb-1 text-[24px] font-bold tracking-[-0.02em] text-white">{mode === "signup" ? "Open your account" : "Welcome back"}</div>
-              <div className="mb-5 text-[14px] text-white/60">{mode === "signup" ? "We'll email you a code. No password to remember." : "Enter your email and we'll send you a code."}</div>
-              <EmailCodeFlow mode="app" signup={mode === "signup"} onVerified={onVerified} onBack={() => setMode(null)} />
+              <div className="mb-1 text-[24px] font-bold tracking-[-0.02em] text-white">{mode === "signup" ? "Open your account" : mode === "sample" ? "Try it with sample data" : "Welcome back"}</div>
+              <div className="mb-5 text-[14px] text-white/60">{mode === "signup" ? "We'll email you a code. No password to remember." : mode === "sample" ? "Open a new account and fill each step in one tap, or step into a sample customer." : "Enter your email and we'll send you a code."}</div>
+              {mode === "sample" ? <SamplePicker onBack={() => setMode(null)} /> : <EmailCodeFlow mode="app" signup={mode === "signup"} onVerified={onVerified} onBack={() => setMode(null)} />}
             </motion.div>
           )}
         </AnimatePresence>
@@ -123,7 +167,7 @@ function AppPanel() {
         </>
       ) : (
         <div className="mt-7 space-y-3 text-[14px] text-white/70">
-          {[["user-plus", "Open an account with your email"], ["shield-check", "Verify with a digital ID or your documents"], ["wallet", "Add money in five currencies"], ["trending-up", "Invest from AED 2,000"]].map(([i, l]) => <div key={l} className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-white/[0.06]"><Icon name={i} className="size-[18px] text-[#4fd18e]" /></span>{l}</div>)}
+          {[["user-plus", "Open an account with your email"], ["shield-check", "Verify with a digital ID or your documents"], ["wallet", "Add money in five currencies"], ["trending-up", "Own shares in rented homes from AED 500"]].map(([i, l]) => <div key={l} className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-xl bg-white/[0.06]"><Icon name={i} className="size-[18px] text-[#4fd18e]" /></span>{l}</div>)}
         </div>
       )}
       <div className="mt-6 text-[12px] font-medium text-white/55">{t("Language", "اللغة")}</div>

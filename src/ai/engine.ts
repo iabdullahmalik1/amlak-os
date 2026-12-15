@@ -43,7 +43,7 @@ export function answer(question: string, personId: string): Answer {
     const monthlyIncome = /year|annual|yearly|pa\b/.test(q) ? n / 12 : n;
     const cap = monthlyIncome * 0.5, r = 0.0429 / 12, N = 25 * 12;
     const principal = cap * (1 - Math.pow(1 + r, -N)) / r;
-    if (me?.residency === "overseas") return { text: "Home finance through Amlak is for UAE residents, under the Central Bank's rules. From abroad you can buy with your own funds, invest in property tokens from AED 2,000, or apply once you hold a UAE residency visa.", actions: [{ label: "Invest in tokens", to: ["c.invest"] }, { label: "Homes for sale", to: ["c.explore"] }] };
+    if (me?.residency === "overseas") return { text: "Home finance through Amlak is for UAE residents, under the Central Bank's rules. From abroad you can buy with your own funds, invest in property tokens from AED 500, or apply once you hold a UAE residency visa.", actions: [{ label: "Invest in tokens", to: ["c.invest"] }, { label: "Homes for sale", to: ["c.explore"] }] };
     const ltv = 0.75;
     const price = Math.min(principal / ltv, principal + monthlyIncome * 40);
     return {
@@ -61,7 +61,7 @@ export function answer(question: string, personId: string): Answer {
       const price = t ? t.lastPrice : f?.nav ?? 0;
       return { name: t?.symbol ?? f?.short ?? h.assetId, value: h.units * price, gain: h.units * price - h.cost, id: h.assetId, kind: t ? "token" : "fund" };
     }).sort((a, b) => b.value - a.value);
-    if (!hs.length) return { text: "You don't hold any tokens or funds yet. You can start from AED 2,000 in a rented Dubai home.", actions: [{ label: "See open offers", to: ["c.invest"] }] };
+    if (!hs.length) return { text: "You don't hold any tokens or funds yet. You can start from AED 500 in a rented Dubai home.", actions: [{ label: "See open offers", to: ["c.invest"] }] };
     const total = hs.reduce((a, x) => a + x.value, 0), gain = hs.reduce((a, x) => a + x.gain, 0);
     const cash = st.wallets[personId] ?? 0;
     return {
@@ -126,7 +126,7 @@ export function answer(question: string, personId: string): Answer {
     return { text: "Buying a home: 4% DLD transfer fee, a trustee fee, and the agent's 2% if one is used; with finance, a 0.25% mortgage registration fee and the bank's arrangement fee. Tokens: 2% when you subscribe to an offer, 1% when you trade on the resale market, nothing to hold them. Funds: the management fee is taken inside the NAV. Every fee is shown before you confirm.", chips: ["What can I borrow on AED 35,000 a month?", "Which token pays the most?"] };
   }
   if (has(q, "tokeniz", "how does it work", "what is a token", "how do tokens")) {
-    return { text: "A token is a share of one rented property, recorded by the Dubai Land Department and issued on the XRP Ledger by Ctrl Alt, a licensed issuer. You buy from AED 2,000, receive your share of the rent each month, and can sell on the resale market, where a liquidity provider quotes both sides. Ownership is real: holders share the property itself, not a promise.", actions: [{ label: "See open offers", to: ["c.invest"] }] };
+    return { text: "A token is a share of one rented property, recorded by the Dubai Land Department and issued on the XRP Ledger by Ctrl Alt, a licensed issuer. You buy from AED 500, receive your share of the rent each month, and can sell on the resale market, where a liquidity provider quotes both sides. Ownership is real: holders share the property itself, not a promise.", actions: [{ label: "See open offers", to: ["c.invest"] }] };
   }
 
   // Rent

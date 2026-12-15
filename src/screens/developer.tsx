@@ -179,7 +179,7 @@ export function DevTokenize() {
     <div>
       <PageHeader title="Tokenize" actions={<Button icon="plus" variant="gold" onClick={() => setOpen(true)}>Submit units</Button>} />
       <div className="grid gap-3 md:grid-cols-3">
-        {[["Sell completed stock at full value", "Residents buy from AED 2,000. You keep the units you do not offer."], ["Paid when the offer closes", "Investor cash is held in escrow at Zand and released to you after DLD records the certificate."], ["Your buyers, your brand", "Show the offer to your own customer list; Amlak handles onboarding, KYC and servicing."]].map(([t, d]) => <Card key={t} className="p-4"><div className="text-[14px] font-semibold">{t}</div><p className="mt-1 text-[13px] text-muted">{d}</p></Card>)}
+        {[["Sell completed stock at full value", "Residents buy from AED 500. You keep the units you do not offer."], ["Paid when the offer closes", "Investor cash is held in escrow at Zand and released to you after DLD records the certificate."], ["Your buyers, your brand", "Show the offer to your own customer list; Amlak handles onboarding, KYC and servicing."]].map(([t, d]) => <Card key={t} className="p-4"><div className="text-[14px] font-semibold">{t}</div><p className="mt-1 text-[13px] text-muted">{d}</p></Card>)}
       </div>
       <Section title="Your submissions">{tk.length ? <CaseList cases={tk} columns={3} /> : <Card><Empty icon="coins" title="No units submitted yet" text="Submit completed units to start due diligence." action={<Button onClick={() => setOpen(true)}>Submit units</Button>} /></Card>}</Section>
       <Sheet open={open} onOpenChange={setOpen} title="Submit units for tokenization" footer={<Button full size="lg" variant="gold" icon="send" onClick={() => {

@@ -12,6 +12,7 @@ import { BarButton, CountUp, HScroll, Ring, Screen, SectionHead } from "./ui";
 import { DealCard, HomeCard, LineChart, useHoldings, useListingRows, useMyCases } from "./common";
 import { StoriesRow } from "./social";
 import { Orb } from "./assistant";
+import { useUnreadNotes } from "./notify";
 
 /** Home: what this person is doing right now, then what they might do next. */
 export function AppHome() {
@@ -28,7 +29,7 @@ function Header() {
   const me = usePersona();
   const h = new Date().getHours();
   const hello = h < 12 ? t("Good morning", "صباح الخير") : h < 18 ? t("Good afternoon", "مساء الخير") : t("Good evening", "مساء الخير");
-  const active = useOS((s) => s.cases.filter((c) => c.status === "active" && (c.parties.customer === me.id || c.parties.landlord === me.id)).length);
+  const notes = useUnreadNotes();
   const msgs = useUnread(me.id);
   return (
     <>
@@ -40,7 +41,7 @@ function Header() {
       </div>
       <button type="button" onClick={() => go("c.assistant")} aria-label="Amlak AI" className="grid size-10 place-items-center"><Orb size={30} /></button>
       <BarButton icon="message-circle" label={t("Messages", "الرسائل")} badge={msgs} onClick={() => go("c.chats")} />
-      <BarButton icon="bell" label={t("Notifications", "الإشعارات")} badge={active} onClick={() => go("c.activity")} />
+      <BarButton icon="bell" label={t("Notifications", "الإشعارات")} badge={notes} onClick={() => go("c.notifications")} />
     </div>
     <StoriesRow />
     <CommunityTeaser />
@@ -101,7 +102,7 @@ function BuyerHome() {
           <span className="min-w-0">
             <span className="block text-[13px] font-medium text-white/70">{t("You can buy up to", "يمكنك الشراء حتى")}</span>
             <span className="block text-[28px] font-bold tracking-[-0.02em] tabular"><CountUp value={budget} format={(n) => money(Math.round(n / 1000) * 1000)} /></span>
-            <span className="block text-[13px] text-white/70">{offers.length ? t(`${offers.length} bank offers from ${best?.toFixed(2)}%`, `${offers.length} عروض من ${best?.toFixed(2)}٪`) : t("Pre-approved", "موافقة مبدئية")}</span>
+            <span className="block text-[13px] text-white/70">{offers.length ? t(`${offers.length} partner bank offers from ${best?.toFixed(2)}%`, `${offers.length} عروض من بنوك شريكة من ${best?.toFixed(2)}٪`) : t("Budget checked with partner banks", "الميزانية مؤكدة مع البنوك الشريكة")}</span>
           </span>
         </span>
       </button>
@@ -314,7 +315,7 @@ function InvestorHome() {
         {holdings.slice(0, 4).map((h) => (
           <button key={h.assetId} type="button" onClick={() => go(h.token ? "c.asset" : "c.fund", h.assetId)} className="flex w-full items-center gap-3 border-b border-[var(--border)] px-4 py-3 text-start last:border-0 active:bg-surface-3">
             {h.property ? <Photo k={h.property.images[0]} className="size-11 shrink-0 rounded-[10px]" w={160} /> : <span className="grid size-11 place-items-center rounded-[10px] bg-gold-soft text-gold-ink"><Icon name="chart-pie" className="size-5" /></span>}
-            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{h.name}</span><span className="block text-[13px] text-muted tabular">{num(h.units)} {h.token ? t("tokens", "رمز") : t("units", "وحدة")}</span></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{h.name}</span><span className="block text-[13px] text-muted tabular">{num(h.units)} {h.token ? t("shares", "رمز") : t("units", "وحدة")}</span></span>
             <span className="text-end"><span className="block text-[15px] font-semibold tabular">{money(h.value)}</span><span className={cn("block text-[13px] tabular", h.gain >= 0 ? "text-brand-ink" : "text-danger")}>{h.cost ? `${h.gain >= 0 ? "+" : ""}${((h.gain / h.cost) * 100).toFixed(1)}%` : ""}</span></span>
           </button>
         ))}

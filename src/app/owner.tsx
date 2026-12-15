@@ -18,7 +18,7 @@ export function Properties() {
   const listings = useOS((s) => s.listings);
   return (
     <Screen title={t("Properties", "العقارات")}>
-      {!properties.length ? <AppEmpty icon="building-2" title={t("Add a home you own", "أضف عقاراً تملكه")} text={t("Link a title deed with UAE Pass to rent it out, sell it or tokenize part of it.", "اربط سند الملكية لتأجيره أو بيعه أو ترميزه")} action={t("Find my title deed", "ابحث عن سند الملكية")} onAction={() => go("c.explore")} /> : <>
+      {!properties.length ? <AppEmpty icon="building-2" title={t("Add a home you own", "أضف عقاراً تملكه")} text={t("Link a title deed with UAE Pass to rent it out, sell it or offer shares in it.", "اربط سند الملكية لتأجيره أو بيعه أو ترميزه")} action={t("Find my title deed", "ابحث عن سند الملكية")} onAction={() => go("c.explore")} /> : <>
       <div className="mx-4 mt-1 grid grid-cols-2 gap-2.5">
         <div className="rounded-[18px] bg-surface p-4 edge"><div className="text-[13px] text-muted">{t("Value", "القيمة")}</div><div className="text-[20px] font-bold tabular">{money(sum(properties, (p) => p.value), { compact: true })}</div></div>
         <div className="rounded-[18px] bg-surface p-4 edge"><div className="text-[13px] text-muted">{t("Rent a year", "الإيجار السنوي")}</div><div className="text-[20px] font-bold tabular">{money(sum(tenancies, (x) => x.rent), { compact: true })}</div></div>
@@ -77,7 +77,7 @@ export function OwnedProperty({ param }: { param?: string }) {
         </div>
         {cases.length > 0 && <div className="mt-3 space-y-2.5">{cases.map((c) => <DealCard key={c.id} c={c} />)}</div>}
         <div className="mt-3 grid grid-cols-3 gap-2">
-          {[["tag", t("Sell", "بيع"), "list"], ["key-round", t("Rent out", "تأجير"), "list"], ["coins", t("Tokenize", "ترميز"), "tokenize"]].map(([i, l, s]) => (
+          {[["tag", t("Sell", "بيع"), "list"], ["key-round", t("Rent out", "تأجير"), "list"], ["coins", t("Offer shares", "ترميز"), "tokenize"]].map(([i, l, s]) => (
             <button key={l} type="button" onClick={() => setSheet(s as "list" | "tokenize")} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-surface py-3.5 edge active:scale-[0.98]">
               <span className="grid size-10 place-items-center rounded-full bg-brand-soft text-brand-ink"><Icon name={i} className="size-5" /></span><span className="text-[13px] font-semibold">{l}</span>
             </button>
@@ -177,7 +177,7 @@ function TokenizeSheet({ open, onOpenChange, propertyId }: { open: boolean; onOp
   const fee = Math.round(raise * 0.02);
   return (
     <>
-      <AppSheet open={open && !sign} onOpenChange={onOpenChange} full title={t("Sell a share as tokens", "بيع حصة كرموز")} footer={<Btn className="w-full" onClick={() => setSign(true)}>{t("Submit for review", "قدّم للمراجعة")}</Btn>}>
+      <AppSheet open={open && !sign} onOpenChange={onOpenChange} full title={t("Offer shares to investors", "بيع حصة كرموز")} footer={<Btn className="w-full" onClick={() => setSign(true)}>{t("Submit for review", "قدّم للمراجعة")}</Btn>}>
         <div className="text-center">
           <div className="text-[13px] text-muted">{t("Share you sell", "الحصة المباعة")}</div>
           <div className="text-[44px] font-bold tracking-[-0.03em] tabular">{share}%</div>
@@ -186,7 +186,7 @@ function TokenizeSheet({ open, onOpenChange, propertyId }: { open: boolean; onOp
         <div className="mt-5"><Slider value={share} min={10} max={100} step={5} onChange={setShare} /></div>
         <div className="mt-4 flex gap-2">{[25, 40, 60, 100].map((v) => <Chip key={v} on={share === v} onClick={() => setShare(v)}>{v}%</Chip>)}</div>
         <div className="mt-5 rounded-[16px] bg-surface px-4 py-2 edge">
-          <Line k={t("Tokens issued", "الرموز المصدرة")} v={num(Math.round(raise / 100))} sub={t("AED 100 each", "١٠٠ درهم لكل رمز")} />
+          <Line k={t("Shares issued", "الرموز المصدرة")} v={num(Math.round(raise / 100))} sub={t("AED 100 each", "١٠٠ درهم لكل رمز")} />
           <Line k={t("Investors receive", "يحصل المستثمرون على")} v={`${share}% ${t("of the rent", "من الإيجار")}`} />
           <Line k={t("Arrangement fee, 2%", "رسوم الترتيب ٢٪")} v={`-${money(fee)}`} />
           <Line strong k={t("You keep", "تحتفظ بـ")} v={`${100 - share}%`} />

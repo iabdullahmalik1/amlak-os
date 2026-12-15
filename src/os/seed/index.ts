@@ -216,7 +216,7 @@ const tk = (id: string, propertyId: string, symbol: string, status: TokenAsset["
   const live = status === "Live";
   return {
     id, propertyId, name: p.title, symbol, supply, price: 100, sold: Math.round(supply * soldPct), investors, status,
-    grossYield: gross, netYield: net, appreciation: 4.5, minInvest: 2000, maxShare: 20, issuerId: "ctrlalt", managerId: "kaizen",
+    grossYield: gross, netYield: net, appreciation: 4.5, minInvest: 500, maxShare: 20, issuerId: "ctrlalt", managerId: "kaizen",
     address: `r${symbol}${"Kx9Lm2Qp7Vt3Bn8Wc4Hd6Fy1Zs5Rj".slice(0, 25 - symbol.length)}`,
     dldCertificate: live || status === "Funded" ? `PTOC-2026-${String(318 + Number(id.replace(/\D/g, "")) * 47 + (supply % 97)).padStart(6, "0")}` : undefined,
     lastPrice: live ? 100 : 100, history: live ? hist(100, 0.05) : [100],
