@@ -156,7 +156,7 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
         </div>
       </div>
       <div className="absolute inset-x-0 top-[calc(max(12px,env(safe-area-inset-top))+56px)] flex justify-center sm:hidden">
-        <div className="flex rounded-full bg-black/45 p-1 ring-1 ring-white/15 backdrop-blur-xl"><ModeBtn cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="building" icon="building-2" label="Building" /><ModeBtn cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="dollhouse" icon="box" label="Rooms" /><ModeBtn cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="walk" icon="footprints" label="Walk" /></div>
+        <div className="flex rounded-full bg-black/45 p-1 ring-1 ring-white/15 backdrop-blur-xl"><ModeBtn lid="tour-mode-m" cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="building" icon="building-2" label="Building" /><ModeBtn lid="tour-mode-m" cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="dollhouse" icon="box" label="Rooms" /><ModeBtn lid="tour-mode-m" cur={mode} set={(m) => { closeHint(); e?.setMode(m); }} m="walk" icon="footprints" label="Walk" /></div>
       </div>
 
       {/* Right rail. */}
@@ -267,7 +267,7 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
             {price ? (
               <>
                 <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#dfc42b]/90">{priceLabel}</div>
-                <div className="flex items-baseline gap-1 truncate"><span className="text-[19px] font-bold tabular tracking-[-0.015em]">{price.value}</span>{price.suffix && <span className="text-[13px] font-medium text-white/60">{price.suffix}</span>}</div>
+                <div className="flex items-baseline gap-1 truncate"><span className="text-[18px] font-bold tabular tracking-[-0.015em] sm:text-[19px]">{price.value}</span>{price.suffix && <span className="text-[13px] font-medium text-white/60">{price.suffix}</span>}</div>
               </>
             ) : token ? (
               <>
@@ -280,7 +280,7 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
             </div>
           </div>
           <button type="button" onClick={() => act("viewing")} className="hidden h-11 items-center gap-2 rounded-[14px] bg-white/10 px-4 text-[14px] font-semibold ring-1 ring-white/15 hover:bg-white/15 sm:inline-flex"><Icon name="calendar" className="size-4" />Viewing</button>
-          <button type="button" onClick={() => setActions(true)} className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-[#dfc42b] px-5 text-[15px] font-semibold text-[#1d1700] shadow-[0_10px_30px_-10px_rgb(223_196_43/0.8)]">Buy, rent or invest<Icon name="chevron-up" className="size-4" /></button>
+          <button type="button" onClick={() => setActions(true)} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] bg-[#dfc42b] px-3.5 text-[14px] font-semibold text-[#1d1700] sm:gap-2 sm:px-5 sm:text-[15px] shadow-[0_10px_30px_-10px_rgb(223_196_43/0.8)]">Buy, rent or invest<Icon name="chevron-up" className="size-4" /></button>
         </div>
       </div>
 
@@ -355,10 +355,10 @@ export function Tour({ param, query }: { param?: string; query?: URLSearchParams
 }
 
 /* Controls live outside the screen component, so they keep their identity (and focus) across re-renders. */
-function ModeBtn({ cur, set, m, icon, label }: { cur: Mode; set: (m: Mode) => void; m: Mode; icon: string; label: string }) {
+function ModeBtn({ cur, set, m, icon, label, lid = "tour-mode" }: { cur: Mode; set: (m: Mode) => void; m: Mode; icon: string; label: string; lid?: string }) {
   return (
     <button type="button" onClick={() => set(m)} aria-pressed={cur === m} className={cn("relative inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors", cur === m ? "text-[#062d1b]" : "text-white/80 hover:text-white")}>
-      {cur === m && <motion.span layoutId="tour-mode" className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+      {cur === m && <motion.span layoutId={lid} className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
       <Icon name={icon} className="relative size-4" /><span className="relative">{label}</span>
     </button>
   );
