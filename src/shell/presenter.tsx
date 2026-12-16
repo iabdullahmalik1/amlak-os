@@ -77,6 +77,7 @@ function PresenterBar({ onPresent }: { onPresent: () => void }) {
       </span>
       <span className="grid size-9 shrink-0 place-items-center lg:hidden"><AmlakTile size={30} className="rounded-[8px]" /></span>
       <span aria-hidden className="mx-1 hidden h-7 w-px bg-white/10 lg:block" />
+      <SidesNav here="demo" />
       <ViewPicker />
       <div className="ms-auto flex shrink-0 items-center gap-1.5">
         <span className="me-2 hidden xl:inline-flex"><PoweredByDao height={20} /></span>
@@ -94,6 +95,37 @@ export function RoleMark({ role, size = 34 }: { role: RoleDef; size?: number }) 
   const org = useOS((s) => s.orgs.find((o) => o.id === person?.orgId));
   if (role.group === "government" && org) return <OrgLogo org={org} size={size} />;
   return <Avatar person={person} size={size} />;
+}
+
+const BASE = import.meta.env.BASE_URL;
+
+/** The sides of the platform, as in the Fasset Infinity header: the investor app, the admin panel and every institution.
+    Used above the platform views and the admin panel. */
+export function SidesNav({ here }: { here: "demo" | "team" }) {
+  const role = roleByKey(useOS((s) => s.role));
+  const [open, setOpen] = React.useState(false);
+  const active = here === "team" ? "admin" : role.group === "customers" ? "investor" : role.group === "amlak" ? "admin" : "inst";
+  const open_ = (k: string) => {
+    if (roleByKey(k).group === "amlak" && k === "osadmin") { if (here === "team") go("o.launch"); else location.href = `${BASE}team/`; return; }
+    if (here === "demo") switchRole(k); else location.href = `${BASE}demo/?role=${k}`;
+  };
+  const seg = (on: boolean) => cn("inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-2.5 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/40 sm:px-3", on ? "bg-[#DFC42B] text-[#062818] shadow-[0_6px_18px_-8px_rgb(223_196_43/0.8)]" : "text-white/70 hover:bg-white/[0.07] hover:text-white");
+  return (
+    <div role="tablist" aria-label="Side of the platform" className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-1">
+      <button type="button" role="tab" aria-selected={active === "investor"} onClick={() => open_(role.group === "customers" ? role.key : "investor")} className={seg(active === "investor")}><Icon name="smartphone" className="size-4" /><span className="hidden sm:inline">Investor app</span></button>
+      <button type="button" role="tab" aria-selected={active === "admin"} onClick={() => open_("osadmin")} className={seg(active === "admin")}><Icon name="shield-check" className="size-4" /><span className="hidden sm:inline">Admin panel</span></button>
+      <PopoverP.Root open={open} onOpenChange={setOpen}>
+        <PopoverP.Trigger asChild>
+          <button type="button" role="tab" aria-selected={active === "inst"} className={seg(active === "inst")}><Icon name="landmark" className="size-4" /><span className="hidden sm:inline">Institutions</span><Icon name="chevron-down" className="size-3.5 opacity-70" /></button>
+        </PopoverP.Trigger>
+        <PopoverP.Portal>
+          <PopoverP.Content align="start" sideOffset={8} collisionPadding={10} className="dark z-[90] w-[min(400px,calc(100vw-20px))] rounded-[18px] border border-white/10 bg-[#07140e]/95 p-1.5 text-white shadow-[0_30px_80px_-16px_rgb(0_0_0/0.85)] outline-none backdrop-blur-2xl">
+            <RoleList onPick={(k) => { setOpen(false); open_(k); }} tone="dark" />
+          </PopoverP.Content>
+        </PopoverP.Portal>
+      </PopoverP.Root>
+    </div>
+  );
 }
 
 function ViewPicker() {

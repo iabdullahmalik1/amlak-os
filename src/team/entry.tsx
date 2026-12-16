@@ -11,9 +11,9 @@ import { Avatar } from "@/ui/kit";
 import { AmlakTile, PoweredByDao } from "@/brand/brand";
 import { LivingBackground } from "@/brand/start";
 import { OsStory } from "@/brand/story";
-import { EmailCodeFlow } from "@/auth/auth";
 import { SearchPalette, useCommandK } from "@/shell/common";
 import { AccountChip, Rail, RailTopbar } from "@/shell/rail";
+import { SidesNav } from "@/shell/presenter";
 import { Backdrop } from "@/ui/backdrop";
 import { Video } from "@/ui/video";
 import { SCREENS } from "@/screens";
@@ -21,7 +21,7 @@ import { Copilot, useCopilotKey } from "./copilot";
 import { ShortcutHelp, useGoKeys } from "./queue";
 import { SPACE_SCREENS, readSpace, spaceFor, writeSpace } from "./spaces";
 
-/* The Amlak team console: its own address, its own sign-in, and nothing a customer or partner sees. */
+/* The Amlak OS admin panel: every business, desk and control of the platform, opened directly for the demo. */
 
 function useTheme() {
   const theme = useOS((s) => s.theme);
@@ -34,52 +34,38 @@ function useTheme() {
 export function TeamConsole() {
   useTheme();
   const auth = useAuth("team");
-  const person = useOS((s) => (auth?.personId ? s.people.find((p) => p.id === auth.personId) : undefined));
+  // Open for the demo: the admin panel starts as the platform administrator, with no email code.
+  const personId = auth?.personId ?? "p_rashid";
+  React.useState(() => { useOS.setState({ role: "osadmin", as: personId }); return 0; });
   const [opening, setOpening] = React.useState(() => !sessionStorage.getItem("amlak-team.opened"));
-  React.useEffect(() => {
-    if (auth?.personId) useOS.setState({ role: "osadmin", as: auth.personId });
-  }, [auth?.personId]);
-  // Sessions end after eight hours, checked once a minute.
-  React.useEffect(() => { const t = setInterval(() => { if (auth && !readSession("team")) clearSession("team"); }, 60000); return () => clearInterval(t); }, [auth]);
+  React.useEffect(() => { useOS.setState({ role: "osadmin", as: personId }); }, [personId]);
   return (
     <>
-      {auth?.personId && person ? <TeamShell /> : <TeamSignIn />}
-      <AnimatePresence>{opening && <OsStory key="o" variant="short" title="Amlak team" onDone={() => { sessionStorage.setItem("amlak-team.opened", "1"); setOpening(false); }} />}</AnimatePresence>
+      <div className="flex h-dvh flex-col bg-[#020d0a]">
+        <AdminBar />
+        <TeamShell />
+      </div>
+      <AnimatePresence>{opening && <OsStory key="o" variant="short" title="Admin panel" onDone={() => { sessionStorage.setItem("amlak-team.opened", "1"); setOpening(false); }} />}</AnimatePresence>
     </>
   );
 }
 
-function TeamSignIn() {
-  const addStaff = useOS((s) => s.addStaff);
-  const onVerified = (email: string) => {
-    const p = addStaff(email);
-    writeSession("team", { email, personId: p.id, name: p.name });
-    resetTo("o.launch");
-  };
+/* The platform header, as in Fasset Infinity: the Amlak OS mark, then the sides of the platform (investor app, admin
+   panel, institutions), each one tap away. */
+function AdminBar() {
   return (
-    <div className="dark fixed inset-0 overflow-y-auto bg-[#020d0a] text-white">
-      <Video clip="skyline" lazy={false} className="absolute inset-0 size-full opacity-30 [filter:saturate(0.7)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,#020d0a_30%,rgb(2_13_10/0.6))]" />
-      <LivingBackground className="opacity-70" density={60} />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgb(12_101_58/0.35),transparent_60%)]" />
-      <div className="relative mx-auto grid min-h-full max-w-[1100px] items-center gap-12 px-6 py-12 lg:grid-cols-[1fr_440px]">
-        <div>
-          <div className="flex items-center gap-3"><AmlakTile size={44} className="rounded-[12px]" /><span className="text-[20px] font-semibold tracking-[-0.02em]">Amlak team console</span></div>
-          <h1 className="mt-10 max-w-[560px] text-[44px] font-bold leading-[1.05] tracking-[-0.035em] md:text-[56px]">Run every Amlak business from one place.</h1>
-          <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-white/65">Portal, financing, tokenization, funds and markets, with verification, Amlak Care, payments, reports and every connection behind them.</p>
-          <div className="mt-8 grid max-w-[520px] grid-cols-2 gap-3 text-[14px]">
-            {[["shield-check", "Email code sign-in, eight hour sessions"], ["key-round", "Maker and checker on every money movement"], ["history", "Every action logged with who and when"], ["globe", "Hosted in the UAE"]].map(([i, l]) => <div key={l} className="flex items-center gap-2.5 text-white/75"><Icon name={i} className="size-[18px] shrink-0 text-[#4fd18e]" />{l}</div>)}
-          </div>
-        </div>
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.15, ease: [0.2, 0, 0, 1] }} className="rounded-[28px] border border-white/[0.08] bg-[#0b1512]/85 p-7 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.7)] backdrop-blur-2xl">
-          <div className="text-[24px] font-bold tracking-[-0.02em]">Sign in</div>
-          <div className="mb-6 mt-1 text-[14px] text-white/60">Use your Amlak or DAO Proptech email. We'll send you a six-digit code.</div>
-          <EmailCodeFlow mode="team" tone="team" onVerified={onVerified} />
-          <div className="mt-6 border-t border-white/[0.08] pt-5 text-[12px] leading-relaxed text-white/45">For Amlak staff and the platform team only. Customers use the <a href={`${import.meta.env.BASE_URL}app/`} className="font-semibold text-white/70 underline-offset-2 hover:underline">Amlak app</a>.</div>
-        </motion.div>
-        <div className="flex items-center justify-between text-[12px] text-white/45 lg:col-span-2"><span>Amlak Finance PJSC · Dubai</span><PoweredByDao height={20} /></div>
-      </div>
-    </div>
+    <header className="dark relative z-40 flex h-[58px] shrink-0 items-center gap-2 px-3 text-white sm:gap-3 sm:px-4 md:h-[62px] md:px-5">
+      <span className="flex shrink-0 items-center gap-2.5">
+        <AmlakTile size={30} className="rounded-[8px]" />
+        <span className="hidden leading-none md:block">
+          <span className="block text-[17px] font-bold tracking-[-0.03em]">Amlak OS</span>
+          <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ead567]/80">Admin panel</span>
+        </span>
+      </span>
+      <span aria-hidden className="mx-1 hidden h-7 w-px bg-white/10 md:block" />
+      <SidesNav here="team" />
+      <span className="ms-auto hidden shrink-0 xl:inline-flex"><PoweredByDao height={20} /></span>
+    </header>
   );
 }
 
@@ -115,9 +101,9 @@ function TeamShell() {
   const Screen = ok ? SCREENS[route.screen] : SCREENS["o.launch"];
   const role = roleByKey("osadmin");
   const title = launcher ? "All ventures" : space.nav.find((n) => n.id === route.screen)?.label ?? TEAM_NAV.find((n) => n.id === route.screen)?.label ?? (route.screen === "case" ? "Case" : "");
-  const rail = (c: boolean, toggle?: () => void) => <Rail nav={space.nav} role={role} product={space.short === "Group" ? "Amlak OS" : space.name} sub={space.short === "Group" ? "Group overview" : "Amlak OS"} collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} />;
+  const rail = (c: boolean, toggle?: () => void) => <Rail nav={space.nav} role={role} product={space.short === "Group" ? "Amlak OS" : space.name} sub={space.short === "Group" ? "Admin panel" : "Admin panel"} collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} />;
   return (
-    <div className="flex h-dvh bg-background text-foreground">
+    <div className="relative flex min-h-0 flex-1 overflow-hidden bg-background text-foreground md:rounded-t-[18px]">
       {!launcher && <aside className={cn("night-rail hidden shrink-0 border-e border-white/[0.05] transition-[width] duration-300 ease-[var(--ease-standard)] lg:flex lg:flex-col", collapsed ? "w-[76px]" : "w-[264px]")}>{rail(collapsed, () => setCollapsed((x) => !x))}</aside>}
       <AnimatePresence>
         {menu && (
@@ -178,7 +164,6 @@ function TeamAccount() {
                   <a href={`${import.meta.env.BASE_URL}demo/`} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="layout-grid" className="size-4" />Platform views</a>
                   <a href={`${import.meta.env.BASE_URL}brand/`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="sparkle" className="size-4" />Brand kit</a>
                   <a href={import.meta.env.BASE_URL} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 hover:bg-surface-2"><Icon name="globe" className="size-4" />Public site</a>
-                  <button type="button" onClick={() => { clearSession("team"); useOS.setState({ as: null }); resetTo("o.launch"); }} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-danger hover:bg-surface-2"><Icon name="log-out" className="size-4" />Sign out</button>
                 </div>
               </motion.div>
             </>

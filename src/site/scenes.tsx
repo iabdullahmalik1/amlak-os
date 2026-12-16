@@ -91,7 +91,7 @@ export function Header() {
               </motion.a>
             ))}
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <a href={`${BASE}team/`} className="flex h-12 items-center justify-center rounded-[16px] bg-white/[0.07] text-[15px] font-semibold">Team console</a>
+              <a href={`${BASE}team/`} className="flex h-12 items-center justify-center rounded-[16px] bg-white/[0.07] text-[15px] font-semibold">Admin panel</a>
               <a href={`${BASE}demo/`} className="flex h-12 items-center justify-center rounded-[16px] bg-white/[0.07] text-[15px] font-semibold">Every view</a>
             </div>
           </motion.nav>

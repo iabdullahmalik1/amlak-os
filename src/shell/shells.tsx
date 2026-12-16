@@ -148,7 +148,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const scroller = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => { scroller.current?.scrollTo({ top: 0 }); setMobileNav(false); }, [route.screen, route.param]);
   const isActive = (n: NavItem) => route.screen === n.id || (route.screen === "case" && n.id.endsWith("journeys"));
-  const sub = role.group === "amlak" ? "Operator console" : role.group === "government" ? "Supervisory view" : "Partner workspace";
+  const sub = role.group === "amlak" ? "Admin panel" : role.group === "government" ? "Supervisory view" : "Partner workspace";
   const orgCard = org && role.group !== "amlak" ? { name: org.name, sub: org.licence ?? org.what, logo: org.logo, color: org.color, short: org.short } : undefined;
   const rail = (c: boolean, toggle?: () => void) => <Rail nav={role.nav} role={role} product={role.product} sub={sub} collapsed={c} onToggle={toggle} onAsk={() => setAi(true)} org={orgCard} isActive={isActive} />;
 
