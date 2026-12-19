@@ -110,7 +110,7 @@ export const SPACES: Space[] = [
   {
     id: "group", name: "Group overview", short: "Group", icon: "layout-dashboard", tint: ["#33453d", "#111916"], group: "Group",
     blurb: "Every venture on one page: approvals, journeys, revenue and reports.",
-    nav: [ALL, n("o.home", "Control centre", "layout-dashboard"), n("s.group", "Revenue by venture", "chart-column"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" }), n("o.journeys", "Journeys", "route", { badge: "tasks" }), n("o.reports", "Reports", "file-text"), n("o.lab", "Testing lab", "flask")],
+    nav: [ALL, n("o.home", "Control centre", "layout-dashboard"), n("s.group", "Revenue by venture", "chart-column"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" }), n("o.journeys", "Journeys", "route", { badge: "tasks" }), n("o.reports", "Reports", "file-text"), n("o.automation", "Automation and AI", "cpu"), n("o.lab", "Testing lab", "flask")],
     streams: [], packs: [],
   },
   {

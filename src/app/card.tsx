@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { AmlakTile } from "@/brand/brand";
 import { AppSheet, Btn } from "./ui";
+import { useOS } from "@/os/store";
 
 export interface CardState {
   issued: boolean;
@@ -78,7 +79,12 @@ export function CardSection({ personId, name }: { personId: string; name: string
     return (
       <div className="mx-4 mt-4 overflow-hidden rounded-[22px] bg-surface p-4 edge">
         <div className="flex items-center gap-4">
-          <AmlakCardArt name={name} last4={c.last4} virtual tilt={false} className="w-[42%] shrink-0" />
+          {/* The full card drawn at its normal size and scaled down, so its text keeps its layout. */}
+          <div className="relative aspect-[1.586] w-[42%] shrink-0 overflow-hidden rounded-[12px]" aria-hidden>
+            <div className="absolute left-0 top-0 w-[340px] origin-top-left" style={{ transform: "scale(var(--s))", ["--s" as string]: "calc(var(--w) / 340)" }} ref={(el) => { if (el?.parentElement) el.style.setProperty("--w", String(el.parentElement.clientWidth)); }}>
+              <AmlakCardArt name={name} last4={c.last4} virtual tilt={false} />
+            </div>
+          </div>
           <div className="min-w-0">
             <div className="text-[17px] font-bold tracking-[-0.01em]">{t("Get the Amlak Card", "احصل على بطاقة أملاك")}</div>
             <div className="mt-1 text-[13px] leading-snug text-muted">{t("Spend your rent and returns anywhere, or round up each purchase into a Property Vault. No annual fee.", "أنفق إيجارك وعوائدك في أي مكان")}</div>
@@ -175,5 +181,36 @@ function PhysicalSheet({ open, onOpenChange, c, set, name }: { open: boolean; on
         <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{c.physical === "none" ? "A metal-finish card in Amlak green, delivered to the address on your verified identity." : c.physical === "ordered" ? "Your card is on its way. Activate it when it arrives; until then, use the virtual card." : "Your physical and virtual cards share one balance and one set of limits."}</p>
       </div>
     </AppSheet>
+  );
+}
+
+/* Reinvest my rent: a standing mandate the customer sets and can cancel at any time (Phase 3 of the automation plan).
+   It needs approval before it can move money, so the app saves the mandate and says plainly that it starts once
+   approved. Amlak's kill switch in the admin panel pauses it. */
+interface Mandate { on: boolean; pct: number; cap: number }
+export function RentMandate({ personId }: { personId: string }) {
+  const t = useT();
+  const k = `amlak-mandate.${personId}`;
+  const [m, setM] = React.useState<Mandate>(() => { try { return { on: false, pct: 50, cap: 2000, ...JSON.parse(localStorage.getItem(k) ?? "{}") }; } catch { return { on: false, pct: 50, cap: 2000 }; } });
+  const paused = useOS((s) => !!(s.paused["all-money"] || s.paused["auto-invest"]));
+  const [open, setOpen] = React.useState(false);
+  const save = (p: Partial<Mandate>) => setM((v) => { const n = { ...v, ...p }; try { localStorage.setItem(k, JSON.stringify(n)); } catch { /* storage off */ } return n; });
+  return (
+    <div className="mx-4 mt-3 overflow-hidden rounded-[18px] bg-surface edge" data-testid="rent-mandate">
+      <Row icon="repeat" title={t("Reinvest my rent", "إعادة استثمار الإيجار")} sub={m.on ? (paused ? t("Paused by Amlak for now", "متوقف مؤقتاً من أملاك") : `${m.pct}% ${t("of each rent payment, up to", "من كل دفعة إيجار، حتى")} AED ${m.cap.toLocaleString("en-US")} ${t("a month", "شهرياً")}`) : t("Put part of each rent payment into a Property Vault", "ضع جزءاً من كل دفعة إيجار في خزينة عقارية")}>
+        <Switch on={m.on} onChange={(v) => { if (v) setOpen(true); else { save({ on: false }); toast(t("Mandate cancelled", "أُلغي التفويض")); } }} label={t("Reinvest my rent", "إعادة استثمار الإيجار")} />
+      </Row>
+      {m.on && <div className="flex items-center gap-2 border-t border-[var(--border)] px-4 py-2.5 text-[12.5px] text-muted"><span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">{t("Needs approval", "بانتظار الموافقة")}</span>{t("Saved. It starts once the service is approved; we will tell you first.", "محفوظ. يبدأ بعد الموافقة على الخدمة وسنخبرك أولاً.")}</div>}
+      <AppSheet open={open} onOpenChange={setOpen} title={t("Reinvest my rent", "إعادة استثمار الإيجار")} footer={<Btn className="w-full" onClick={() => { save({ on: true }); setOpen(false); toast.success(t("Mandate saved", "تم حفظ التفويض"), { description: t("You can change or cancel it here at any time.", "يمكنك تعديله أو إلغاؤه هنا في أي وقت.") }); }}>{t("Save my mandate", "احفظ التفويض")}</Btn>}>
+        <p className="text-[14px] text-muted">{t("Each time rent reaches your wallet, this share goes into the Income Vault. Nothing else moves without you.", "عند وصول الإيجار إلى محفظتك، تذهب هذه النسبة إلى خزينة الدخل.")}</p>
+        <div className="mt-4 text-[13px] font-semibold">{t("Share of each rent payment", "نسبة كل دفعة إيجار")}</div>
+        <div className="mt-2 grid grid-cols-4 gap-2">{[25, 50, 75, 100].map((p) => <button key={p} type="button" onClick={() => save({ pct: p })} className={cn("h-11 rounded-[12px] text-[15px] font-semibold", m.pct === p ? "bg-brand text-white" : "bg-surface-3")}>{p}%</button>)}</div>
+        <div className="mt-4 text-[13px] font-semibold">{t("Most in one month", "الحد الأقصى في الشهر")}</div>
+        <div className="mt-2 grid grid-cols-4 gap-2">{[500, 1000, 2000, 5000].map((c) => <button key={c} type="button" onClick={() => save({ cap: c })} className={cn("h-11 rounded-[12px] text-[14px] font-semibold tabular", m.cap === c ? "bg-brand text-white" : "bg-surface-3")}>{c.toLocaleString("en-US")}</button>)}</div>
+        <ul className="mt-4 space-y-1.5 text-[13px] text-muted">
+          {[t("Cancel any time, here, with one tap.", "ألغِ في أي وقت بنقرة واحدة."), t("Every reinvestment shows in your activity with its reason.", "كل عملية تظهر في نشاطك مع سببها."), t("Investments can fall as well as rise.", "قد تنخفض قيمة الاستثمارات كما قد ترتفع.")].map((x) => <li key={x} className="flex gap-2"><Icon name="circle-check" className="mt-0.5 size-4 shrink-0 text-brand-ink" />{x}</li>)}
+        </ul>
+      </AppSheet>
+    </div>
   );
 }

@@ -46,6 +46,8 @@ export interface Data {
   products: FinProduct[];
   /** A partner bank's own profit rate on a catalogue product, keyed "productId:bankId". Feeds the customer's top three. */
   bankRates: Record<string, number>;
+  /** Automations an Amlak operator has paused, by id; "all-money" is the kill switch for automated money movement. */
+  paused: Record<string, boolean>;
   integrations: Record<string, IntegrationState>;
   market: { halted: string[]; band: Record<string, number>; mm?: Record<string, MakerQuote> };
   posts: Post[];
@@ -84,7 +86,7 @@ const seedData = (): Data => {
     projects: S.PROJECTS, supplierOrders: S.SUPPLIER_ORDERS, ledger: S.LEDGER, consents: S.CONSENTS, approvals: S.APPROVALS,
     connectors: S.CONNECTOR_STATES, events: S.EVENTS, invoices: S.INVOICES, wallets: S.WALLETS, saved: { p_aisha: ["ls007", "ls009", "ls024"], p_grace: ["ls012"] },
     accounts: [], kyc: APPLICANTS.kyc, chats, messages,
-    products: PRODUCTS, bankRates: {}, integrations: {}, market: { halted: [], band: {} },
+    products: PRODUCTS, bankRates: {}, paused: {}, integrations: {}, market: { halted: [], band: {} },
     posts: POSTS, follows: { p_omars: ["p_hassan"], p_aisha: ["p_zainab"] },
     notices: seedNotices(S.CASES),
     fx: { p_james: { GBP: 18450, USD: 2200 }, p_omars: { USD: 1200 }, p_noura: { USD: 250000 } },
@@ -160,6 +162,7 @@ interface Actions {
   setIntegration: (id: string, st: IntegrationState) => void;
   setProduct: (id: string, patch: Partial<FinProduct>) => void;
   setBankRate: (productId: string, bankId: string, rate: number) => void;
+  setPaused: (id: string, on: boolean) => void;
   advance: (caseId: string, stepKey: string, by: string, note?: string) => void;
   createCase: (journey: JourneyId, title: string, parties: Partial<Record<PartyRole, string>>, opts?: Partial<Case>, completeFirst?: number) => Case;
   issueOffer: (caseId: string, bankId: string, rate: number, fixedYears: number, fee: number) => void;
@@ -449,6 +452,10 @@ export const useOS = createWithEqualityFn<Store>()(
       },
       setIntegration: (id, st) => set((s) => ({ integrations: { ...s.integrations, [id]: st } })),
       setProduct: (id, patch) => set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+      setPaused: (id, on) => {
+        set((s) => ({ paused: { ...s.paused, [id]: on } }));
+        get().log({ title: id === "all-money" ? (on ? "Kill switch: automated money movement stopped" : "Automated money movement restarted") : `Automation ${on ? "paused" : "restarted"}: ${id}`, detail: "From the admin panel, Automation and AI.", tone: on ? "warning" : "success", actors: ["os"], business: "os" });
+      },
       setBankRate: (productId, bankId, rate) => {
         set((s) => ({ bankRates: { ...s.bankRates, [`${productId}:${bankId}`]: Math.round(rate * 100) / 100 } }));
         const s1 = get();
@@ -663,7 +670,7 @@ export const useOS = createWithEqualityFn<Store>()(
           const add = <T extends { id: string }>(cur: T[] | undefined, seed: T[]) => { if (!cur) return cur; const have = new Set(cur.map((x) => x.id)); return [...cur, ...seed.filter((x) => !have.has(x.id))]; };
           q.orgs = add(q.orgs, S.ALL_ORGS) ?? q.orgs; q.products = add(q.products, PRODUCTS) ?? q.products;
           q.cases = add(q.cases, S.CASES) ?? q.cases; q.listings = add(q.listings, S.LISTINGS) ?? q.listings;
-          q.bankRates = q.bankRates ?? {};
+          q.bankRates = q.bankRates ?? {}; q.paused = q.paused ?? {};
         }
         // v8: seeded agent threads put their opening message after the replies; move it back to the start of its thread.
         if (from < 8 && q.messages) {
