@@ -175,6 +175,7 @@ function WelcomeActions() {
                 <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => setMode("signin")} className="flex h-[52px] items-center justify-center rounded-[16px] bg-white/12 text-[16px] font-semibold ring-1 ring-white/15 backdrop-blur">Sign in</motion.button>
                 <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => setMode("signin")} className="flex h-[52px] items-center justify-center gap-2 rounded-[16px] bg-black text-[14px] font-semibold ring-1 ring-white/20" aria-label="Sign in with UAE PASS"><img src={`${import.meta.env.BASE_URL}site/partners/uaepass.webp`} alt="" className="size-6 rounded-[6px]" />UAE PASS</motion.button>
               </div>
+              <button type="button" onClick={() => { const p = createAccount(`guest-${Date.now().toString(36)}@guest.amlak.ae`, "AE"); writeSession("app", { email: p.email ?? "guest", personId: p.id, name: "Guest" }); resetTo("c.explore"); }} className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-[14px] bg-white/[0.06] text-[14.5px] font-semibold text-white ring-1 ring-white/10"><Icon name="search" className="size-4" />Look around first, sign in later</button>
               <button type="button" onClick={() => setMode("sample")} className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 text-[14px] font-semibold text-white/75"><Icon name="wand-sparkles" className="size-4" />Try it with sample data</button>
             </motion.div>
           ) : (

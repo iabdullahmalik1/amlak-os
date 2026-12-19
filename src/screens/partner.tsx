@@ -5,6 +5,7 @@ import { JOURNEYS } from "@/os/journeys";
 import type { Case } from "@/os/types";
 import { aed, ago, cn, date, dateTime, greeting, num, pct, sum } from "@/lib/utils";
 import { go } from "@/lib/router";
+import { bankRate, rankBanks } from "@/lib/finance";
 import { Icon } from "@/ui/icon";
 import { Avatar, Badge, Bars, Button, Card, CardHeader, Dot, Empty, Field, Input, KV, OrgLogo, PageHeader, Photo, Progress, Section, Segmented, Sheet, Sparkline, Stat, Table } from "@/ui/kit";
 import { CaseCard, CaseList, PartyMark, PartyName } from "@/ui/domain";
@@ -297,6 +298,79 @@ export function BankPools() {
             </div>
           </Card>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/* A partner bank's own products on Amlak OS (S2 product session, 16 Dec 2026: the bank's catalogue feeds the
+   customer's top three). The bank sets its profit rate per product and sees, on a sample home, where it ranks and
+   whether customers see it in their top three. Amlak only matches and refers; the bank decides each application. */
+const SAMPLE_PRICE = 2_400_000;
+export function BankProducts() {
+  const { orgId, org } = useMyOrg();
+  const products = useOS((s) => s.products);
+  const orgs = useOS((s) => s.orgs);
+  const rates = useOS((s) => s.bankRates);
+  const setRate = useOS((s) => s.setBankRate);
+  const mine = products.filter((p) => p.banks.includes(orgId));
+  const others = products.filter((p) => !p.banks.includes(orgId) && p.status !== "draft");
+  const [pick, setPick] = React.useState<string | undefined>(() => mine.find((p) => p.id === "fp1")?.id ?? mine[0]?.id);
+  const sel = mine.find((p) => p.id === pick);
+  const ranked = sel ? rankBanks(sel, SAMPLE_PRICE, orgs, rates) : [];
+  const me = ranked.find((r) => r.bank.id === orgId);
+  const inTop = (p: (typeof products)[number]) => (rankBanks(p, SAMPLE_PRICE, orgs, rates).find((r) => r.bank.id === orgId)?.rank ?? 9) <= 3;
+  return (
+    <div>
+      <PageHeader title="Products on Amlak" sub={`The finance products ${org?.short ?? "your bank"} offers through Amlak. Your profit rate decides where you appear in the customer's top three on each home. Amlak passes qualified requests; you make the offer after your own checks.`} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Products listed" value={String(mine.length)} icon="layers" />
+        <Stat label="In customers' top three" value={`${mine.filter(inTop).length} of ${mine.length}`} icon="trophy" tone="success" />
+        <Stat label="Requests, last 30 days" value={num(mine.reduce((a, p) => a + Math.round(p.volume / 9_000_000), 0))} icon="inbox" tone="info" />
+        <Stat label="Referral fee to Amlak" value={pct((org?.revShare ?? 0.0075) * 100, 2)} icon="percent" tone="warning" sub="of amount financed, on completion" />
+      </div>
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <Card>
+          <CardHeader icon="list" title="Your products" sub="Tap a product to see how customers see it" />
+          <div className="border-t border-[var(--border)]">
+            {mine.map((p) => {
+              const r = bankRate(p, orgId, rates);
+              const top = inTop(p);
+              return (
+                <div key={p.id} role="button" tabIndex={0} onClick={() => setPick(p.id)} onKeyDown={(e) => e.key === "Enter" && setPick(p.id)} className={cn("flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-5 py-3.5 last:border-0", pick === p.id ? "bg-brand-soft/60" : "hover:bg-surface-3/60")}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14.5px] font-semibold">{p.name}</span>
+                    <span className="block text-[12.5px] text-muted">{p.structure} · {p.for} · up to {p.maxLtv}% · {p.tenorMax} {p.tenorMax === 1 ? "year" : "years"}</span>
+                  </span>
+                  {p.status !== "live" ? <Badge tone="warning">{p.status === "draft" ? "Needs approval" : "Paused"}</Badge> : top ? <Badge tone="success" icon="trophy">Top three</Badge> : <Badge>Not in top three</Badge>}
+                  <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <button type="button" aria-label={`Lower the ${p.name} rate`} onClick={() => setRate(p.id, orgId, r - 0.05)} className="grid size-8 place-items-center rounded-[8px] bg-surface-3 hover:bg-brand-soft"><Icon name="minus" className="size-4" /></button>
+                    <span className="w-[64px] text-center text-[15px] font-bold tabular" aria-live="polite">{r.toFixed(2)}%</span>
+                    <button type="button" aria-label={`Raise the ${p.name} rate`} onClick={() => setRate(p.id, orgId, r + 0.05)} className="grid size-8 place-items-center rounded-[8px] bg-surface-3 hover:bg-brand-soft"><Icon name="plus" className="size-4" /></button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {!!others.length && <div className="border-t border-[var(--border)] px-5 py-3 text-[13px] text-muted">Also on Amlak, not yet offered by you: {others.map((p) => p.name).join(", ")}. Ask your Amlak partner manager to add one; each new product needs Amlak's Sharia and compliance sign-off before customers see it.</div>}
+        </Card>
+        {sel && (
+          <Card>
+            <CardHeader icon="smartphone" title="What a customer sees" sub={`${sel.name} on a home priced at ${aed(SAMPLE_PRICE, { compact: true })}`} action={me ? <Badge tone={me.rank <= 3 ? "success" : "neutral"}>You rank {me.rank} of {ranked.length}</Badge> : undefined} />
+            <div className="space-y-2 px-5 pb-5">
+              {ranked.map((r) => (
+                <div key={r.bank.id} className={cn("flex items-center gap-3 rounded-[12px] px-3 py-2.5", r.bank.id === orgId ? "bg-brand-soft ring-1 ring-brand/30" : "bg-surface-2", r.rank > 3 && "opacity-55")}>
+                  <span className="w-5 text-[13px] font-bold tabular text-muted">{r.rank}</span>
+                  <OrgLogo org={r.bank} size={28} />
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{r.bank.short}{r.bank.id === orgId ? " (you)" : ""}</span>
+                  <span className="text-[13px] tabular text-muted">{r.rate.toFixed(2)}%</span>
+                  <span className="w-[124px] whitespace-nowrap text-end text-[14px] font-semibold tabular">{aed(r.pay)}/mo</span>
+                </div>
+              ))}
+              <div className="pt-1 text-[12.5px] text-muted">Only the first three show on the property page. Rates of other banks are their own published settings. Changes show to customers at once in this prototype; in production they follow your internal approval.</div>
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   );

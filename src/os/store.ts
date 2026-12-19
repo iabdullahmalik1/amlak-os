@@ -44,6 +44,8 @@ export interface Data {
   fx: Record<string, Partial<Record<Ccy, number>>>;
   methods: Record<string, PayMethod[]>;
   products: FinProduct[];
+  /** A partner bank's own profit rate on a catalogue product, keyed "productId:bankId". Feeds the customer's top three. */
+  bankRates: Record<string, number>;
   integrations: Record<string, IntegrationState>;
   market: { halted: string[]; band: Record<string, number>; mm?: Record<string, MakerQuote> };
   posts: Post[];
@@ -82,7 +84,7 @@ const seedData = (): Data => {
     projects: S.PROJECTS, supplierOrders: S.SUPPLIER_ORDERS, ledger: S.LEDGER, consents: S.CONSENTS, approvals: S.APPROVALS,
     connectors: S.CONNECTOR_STATES, events: S.EVENTS, invoices: S.INVOICES, wallets: S.WALLETS, saved: { p_aisha: ["ls007", "ls009", "ls024"], p_grace: ["ls012"] },
     accounts: [], kyc: APPLICANTS.kyc, chats, messages,
-    products: PRODUCTS, integrations: {}, market: { halted: [], band: {} },
+    products: PRODUCTS, bankRates: {}, integrations: {}, market: { halted: [], band: {} },
     posts: POSTS, follows: { p_omars: ["p_hassan"], p_aisha: ["p_zainab"] },
     notices: seedNotices(S.CASES),
     fx: { p_james: { GBP: 18450, USD: 2200 }, p_omars: { USD: 1200 }, p_noura: { USD: 250000 } },
@@ -157,6 +159,7 @@ interface Actions {
   follow: (by: string, who: string) => void;
   setIntegration: (id: string, st: IntegrationState) => void;
   setProduct: (id: string, patch: Partial<FinProduct>) => void;
+  setBankRate: (productId: string, bankId: string, rate: number) => void;
   advance: (caseId: string, stepKey: string, by: string, note?: string) => void;
   createCase: (journey: JourneyId, title: string, parties: Partial<Record<PartyRole, string>>, opts?: Partial<Case>, completeFirst?: number) => Case;
   issueOffer: (caseId: string, bankId: string, rate: number, fixedYears: number, fee: number) => void;
@@ -445,6 +448,7 @@ export const useOS = createWithEqualityFn<Store>()(
       },
       setIntegration: (id, st) => set((s) => ({ integrations: { ...s.integrations, [id]: st } })),
       setProduct: (id, patch) => set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+      setBankRate: (productId, bankId, rate) => set((s) => ({ bankRates: { ...s.bankRates, [`${productId}:${bankId}`]: Math.round(rate * 100) / 100 } })),
       addMethod: (personId, m) => set((s) => ({ methods: { ...s.methods, [personId]: [...(s.methods[personId] ?? []), { ...m, id: nextId("pm") }] } })),
 
       log: (e) => set((s) => ({ events: [{ ...e, id: nextId("ev"), at: nowIso() }, ...s.events].slice(0, 120) })),

@@ -59,6 +59,9 @@ export function Explore({ query }: { query: Route["query"] }) {
   // Opening Explore again with a purpose (for example Property Share from Home) switches the open tab.
   const qp = query.get("purpose") as Purpose | null;
   React.useEffect(() => { if (qp && qp !== f.purpose && RANGES[qp]) setF((v) => ({ ...v, purpose: qp, min: RANGES[qp][0], max: RANGES[qp][1] })); }, [qp]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Explore is for whole homes (buy, rent, off-plan); shares in rented homes live in Invest, so the two never show the
+  // same property twice (S2 product session, 16 Dec 2026). Old links to shares open Invest.
+  React.useEffect(() => { if (f.purpose === "shares") go("c.invest", undefined, undefined, { replace: true }); }, [f.purpose]);
 
   return (
     <div className="relative h-full">
@@ -74,7 +77,7 @@ export function Explore({ query }: { query: Route["query"] }) {
             {count > 0 && <span className="absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">{count}</span>}
           </button>
         </div>
-        <Segment className="mt-2.5" value={f.purpose} onChange={setPurpose} options={[["sale", t("Buy", "شراء")], ["rent", t("Rent", "إيجار")], ["offplan", t("Off-plan", "على الخارطة")], ["shares", t("Shares", "حصص")]]} />
+        <Segment className="mt-2.5" value={f.purpose} onChange={setPurpose} options={[["sale", t("Buy", "شراء")], ["rent", t("Rent", "إيجار")], ["offplan", t("Off-plan", "على الخارطة")]]} />
       </div>
 
       {f.purpose === "shares" ? (
@@ -86,7 +89,15 @@ export function Explore({ query }: { query: Route["query"] }) {
             <span className="inline-flex items-center gap-1 text-muted"><Icon name="arrow-up-down" className="size-4" />{t("Newest", "الأحدث")}</span>
           </div>
           <div className="space-y-4">
-            {rows.map(({ l, p }) => <HomeCard key={l.id} l={l} p={p} />)}
+            {rows.slice(0, 2).map(({ l, p }) => <HomeCard key={l.id} l={l} p={p} />)}
+            {rows.length > 2 && f.purpose !== "rent" && (
+              <button type="button" onClick={() => go("c.invest")} className="flex w-full items-center gap-3 rounded-[18px] bg-[linear-gradient(135deg,#0c653a,#063d24)] p-3.5 text-start text-white">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/12"><Icon name="chart-pie" className="size-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{t("Not ready to buy a whole home?", "لست مستعداً لشراء منزل كامل؟")}</span><span className="block text-[13px] text-white/70">{t("Own a share of a rented home from AED 500 in Invest.", "امتلك حصة في منزل مؤجر من 500 درهم")}</span></span>
+                <Icon name="chevron-right" className="size-5 text-white/70" />
+              </button>
+            )}
+            {rows.slice(2).map(({ l, p }) => <HomeCard key={l.id} l={l} p={p} />)}
             {!rows.length && <div className="py-16 text-center text-[15px] text-muted">{t("No homes match. Widen the price or remove a filter.", "لا توجد نتائج. وسّع السعر أو أزل فلتراً.")}</div>}
           </div>
         </div>

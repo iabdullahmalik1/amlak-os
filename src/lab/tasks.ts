@@ -5,7 +5,7 @@
 import type { Data } from "@/os/store";
 import { roleByKey } from "@/os/roles";
 
-export interface Snap { leads: number; viewings: number; cases: number; steps: number; orders: number; tickets: number; decided: number; events: number; messages: number; saved: number; kyc: number; offers: number }
+export interface Snap { leads: number; viewings: number; cases: number; steps: number; orders: number; tickets: number; decided: number; events: number; messages: number; saved: number; kyc: number; offers: number; rates: number }
 
 export function snap(s: Data): Snap {
   return {
@@ -21,6 +21,7 @@ export function snap(s: Data): Snap {
     saved: Object.values(s.saved).reduce((n, v) => n + v.length, 0),
     kyc: s.kyc.filter((k) => k.status === "approved").length,
     offers: s.cases.reduce((n, c) => n + (c.finance?.offers?.length ?? 0), 0),
+    rates: Object.keys(s.bankRates ?? {}).length,
   };
 }
 
@@ -41,11 +42,11 @@ const did = (k: keyof Snap) => (n: Snap, b: Snap) => n[k] > b[k];
 
 const CUSTOMER: Scenario = {
   key: "customer", title: "Amlak app",
-  intro: "You live in Dubai and are thinking about your next home and about investing. Use the app as you would on your own phone.",
+  intro: "You live in Dubai and are thinking about your next home and about investing. On the first screen choose Try it with sample data, then step into an existing customer, and use the app as you would on your own phone.",
   tasks: [
     { id: "c1", title: "Find a two-bedroom flat to rent in Dubai Marina, and open one you like.", why: "You want to move within two months.", screens: ["c.property"] },
     { id: "c2", title: "Ask to see that home in person.", why: "You would like to visit this week.", when: (n, b) => n.viewings > b.viewings || n.leads > b.leads || n.messages > b.messages },
-    { id: "c3", title: "Find out how much you could borrow to buy a home, and compare the offers.", why: "You earn AED 35,000 a month and want to know your budget.", screens: ["c.preapprove", "c.offers"] },
+    { id: "c3", title: "Pick a home to buy and find out which banks would finance it, and what you would pay each month.", why: "You earn AED 35,000 a month and want to know your budget.", screens: ["c.preapprove", "c.offers", "c.finance"] },
     { id: "c4", title: "Buy a share in a rented home for AED 2,000 or less.", why: "You want to start investing small.", when: did("orders") },
     { id: "c5", title: "Find where your rent income arrives, and look at your Amlak Card.", why: "You want to know where the money goes.", screens: ["c.wallet"] },
   ],
@@ -71,6 +72,7 @@ const BANK: Scenario = {
     { id: "k2", title: "Check the customer's income and credit information before you decide.", why: "Credit policy needs both.", screens: ["b.file"] },
     { id: "k3", title: "Send the customer an offer.", why: "The file meets your criteria.", when: (n, b) => n.offers > b.offers || n.steps > b.steps },
     { id: "k4", title: "See how much you have lent through Amlak this quarter.", why: "Your head of retail asked.", screens: ["b.book", "b.pools"] },
+    { id: "k5", title: "Change your profit rate on one product and see where you now rank for customers.", why: "Your bank wants to appear in customers' top three.", when: did("rates") },
   ],
 };
 

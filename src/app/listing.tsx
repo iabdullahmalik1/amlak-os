@@ -5,13 +5,14 @@ import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
 import { go } from "@/lib/router";
 import { monthlyFinance } from "@/lib/price";
+import { productFor, rankBanks } from "@/lib/finance";
 import { callPerson } from "@/chat/contact";
 import { scheduleReply } from "@/chat/thread";
 import { cn, num } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar, OrgLogo, Photo } from "@/ui/kit";
 import { AppSheet, BarButton, Btn, Chip, Dock, Screen, Segment, Slider, Steps, UaePassSheet } from "./ui";
-import { DubaiMap, Gallery, Line, LineChart, estimateFor, monthly } from "./common";
+import { DubaiMap, Gallery, Line, LineChart, estimateFor } from "./common";
 import type { Listing, Property } from "@/os/types";
 import { propertyInsight } from "@/ai/insights";
 import { AiCard } from "./blocks";
@@ -47,7 +48,6 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
   const diff = ((price - est.mid) / est.mid) * 100;
   const hist = [0.81, 0.83, 0.86, 0.87, 0.9, 0.92, 0.93, 0.95, 0.97, 0.98, 1, 1.01].map((k) => Math.round(est.psf * k));
   const years = lang === "ar" ? ["٢٤ ديس", "٢٥ فبر", "٢٥ أبر", "٢٥ يون", "٢٥ أغس", "٢٥ أكت", "٢٥ ديس", "٢٦ فبر", "٢٦ أبر", "٢٦ يون", "٢٦ أغس", "٢٦ أكت"] : ["Dec 24", "Feb 25", "Apr 25", "Jun 25", "Aug 25", "Oct 25", "Dec 25", "Feb 26", "Apr 26", "Jun 26", "Aug 26", "Oct 26"];
-  const pay = monthly(price * 0.8, 4.29, 25);
   const tx = [[34, p.beds, Math.round(price * 0.97)], [71, p.beds, Math.round(price * 0.94)], [126, Math.max(0, p.beds - 1), Math.round(price * 0.71)], [190, p.beds, Math.round(price * 0.9)]] as const;
   return (
     <div className="relative h-full">
@@ -96,13 +96,7 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
 
           <AiCard className="mt-3" basis={t("Worked out from live listings and checks on Amlak", "محسوب من الإعلانات والفحوصات على أملاك")} lines={ai.lines} questions={l ? ai.questions : undefined} askHint={t("Tap a question to send it to the agent", "اضغط على سؤال لإرساله إلى الوكيل")} onAsk={(q) => l && messageAgent(me.id, l, p.building, q)} />
 
-          {sale && (
-            <button type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: p.id })} className="mt-3 flex w-full items-center gap-3 rounded-[18px] bg-surface p-4 text-start edge active:bg-surface-3">
-              <span className="grid size-11 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="calculator" className="size-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold tabular">{money(Math.round(pay))}/{t("month", "شهر")}</span><span className="block text-[13px] text-muted">{t("Home finance from partner banks, from 20% down over 25 years. Get pre-approved in minutes.", "تقدير بدفعة ٢٠٪ على ٢٥ سنة. التمويل العقاري لاحقاً عبر البنوك الشريكة.")}</span></span>
-              <Icon name="chevron-right" className="size-5 text-gray-8 rtl:rotate-180" />
-            </button>
-          )}
+          {sale && <TopFinance price={price} offplan={p.status === "Off-plan"} overseas={me.residency === "overseas"} propertyId={p.id} />}
 
           <div className="sticky top-[calc(var(--status-h)+52px)] z-10 -mx-5 mt-7 bg-background/92 px-5 py-2 backdrop-blur-xl">
             <div role="tablist" className="grid grid-cols-3 rounded-[12px] bg-surface-3 p-1">
@@ -424,4 +418,46 @@ function messageAgent(personId: string, l: Listing, building: string, text?: str
   if (!useOS.getState().chats.some((c) => c.id === id)) useOS.setState((s) => ({ chats: [...s.chats, { id, kind: "agent", title: building, members: [personId, l.agentId], listingId: l.id, createdAt: at }] }));
   if (text) { const chat = useOS.getState().chats.find((c) => c.id === id)!; const m = useOS.getState().sendMessage(id, personId, text); scheduleReply(chat, personId, text, m); }
   go("c.chat", id);
+}
+
+/* The three home finance options that fit this home, from the partner banks' product catalogue (S2 product session,
+   16 Dec 2026). Each bank sets its own rate in the Partner Hub; Amlak passes a qualified request and the bank makes
+   the offer after its own checks. */
+function TopFinance({ price, offplan, overseas, propertyId }: { price: number; offplan: boolean; overseas: boolean; propertyId: string }) {
+  const t = useT();
+  const money = useMoney();
+  const products = useOS((s) => s.products);
+  const orgs = useOS((s) => s.orgs);
+  const rates = useOS((s) => s.bankRates);
+  const product = productFor(products, { offplan, overseas });
+  if (!product) return null;
+  const down = 1 - product.maxLtv / 100;
+  const rows = rankBanks(product, price, orgs, rates).slice(0, 3);
+  const cash = Math.round(price * down + price * 0.04 + price * 0.02 + 4_200);
+  return (
+    <div className="mt-3 rounded-[18px] bg-surface p-4 edge" data-testid="top-finance">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="landmark" className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold">{t("Top 3 finance options", "أفضل ٣ خيارات تمويل")}</span>
+          <span className="block text-[13px] text-muted">{product.structure} · {product.maxLtv}% {t("finance", "تمويل")} · {product.tenorMax} {t("years", "سنة")}</span>
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#F7F3CF] px-2 py-0.5 text-[11.5px] font-semibold text-[#0c653a]"><Icon name="handshake" className="size-3" />{t("With partner banks", "مع البنوك الشريكة")}</span>
+        </span>
+      </div>
+      <div className="mt-3 divide-y divide-[var(--border)]">
+        {rows.map((r) => (
+          <button key={r.bank.id} type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: propertyId, bank: r.bank.id })} className="flex w-full items-center gap-3 py-2.5 text-start">
+            <OrgLogo org={r.bank} size={34} />
+            <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold">{r.bank.short}</span><span className="block text-[12.5px] text-muted">{t("Profit rate from", "معدل الربح من")} {r.rate.toFixed(2)}%{r.rank === 1 ? ` · ${t("lowest", "الأقل")}` : ""}</span></span>
+            <span className="text-end"><span className="block text-[15px] font-bold tabular">{money(r.pay)}</span><span className="block text-[11.5px] text-muted">{t("a month", "شهرياً")}</span></span>
+            <Icon name="chevron-right" className="size-4 text-gray-8 rtl:rotate-180" />
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 rounded-[12px] bg-surface-3 px-3 py-2.5 text-[12.5px] leading-snug text-muted">
+        <span className="font-semibold text-foreground">{t("Cash you need at purchase", "النقد المطلوب عند الشراء")}: {money(cash, { compact: true })}</span>. {t(`Your ${Math.round(down * 100)}% share, the 4% DLD fee and the 2% agency fee, which banks cannot finance. Indicative only; each bank decides after its own checks.`, `حصتك ${Math.round(down * 100)}٪ ورسوم الدائرة ٤٪ والوساطة ٢٪ التي لا تمولها البنوك. تقديرية فقط.`)}
+      </div>
+      <button type="button" onClick={() => go("c.preapprove", undefined, { price: String(price), property: propertyId })} className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] bg-brand text-[14.5px] font-semibold text-white"><Icon name="badge-check" className="size-4" />{t("Get pre-approved with one request", "احصل على موافقة مبدئية بطلب واحد")}</button>
+    </div>
+  );
 }

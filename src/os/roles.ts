@@ -147,7 +147,7 @@ export const ROLES: RoleDef[] = [
 
   // Banks and insurers
   { key: "bank", group: "finance", label: "Partner bank", sub: "Dubai Islamic Bank: offers, funding, pools", personId: "p_sara", app: "workspace", product: "Amlak Partner Hub", actors: ["bank"], nav: [
-    { id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "b.applications", label: "Applications", icon: "file-text", badge: "tasks" }, { id: "b.pools", label: "Pools and commitments", icon: "layers" },
+    { id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "b.applications", label: "Applications", icon: "file-text", badge: "tasks" }, { id: "b.products", label: "Products on Amlak", icon: "list" }, { id: "b.pools", label: "Pools and commitments", icon: "layers" },
     { id: "b.book", label: "Financing book", icon: "book-open" }, ...PARTNER_TAIL] },
   { key: "takaful", group: "finance", label: "Takaful provider", sub: "Salama: property and family takaful", personId: "p_hana", app: "workspace", product: "Amlak Partner Hub", actors: ["takaful"], nav: [{ id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "x.tasks", label: "Cover requests", icon: "shield", badge: "tasks" }, ...PARTNER_TAIL] },
   { key: "escrow", group: "finance", label: "Escrow bank", sub: "Zand: escrow, client money, releases", personId: "p_david", app: "workspace", product: "Amlak Partner Hub", actors: ["escrow"], nav: [{ id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "x.tasks", label: "Release requests", icon: "vault", badge: "tasks" }, { id: "e.accounts", label: "Escrow accounts", icon: "landmark" }, ...PARTNER_TAIL] },

@@ -35,7 +35,7 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   ...from(loanfile, { "b.applications": "BankQueue", "b.file": "LoanFile" }),
   ...from(partner, {
     "x.home": "PartnerHome", "x.tasks": "PartnerTasks", "x.integration": "Integration", "x.statements": "Statements",
-    "b.pools": "BankPools", "b.book": "BankBook",
+    "b.pools": "BankPools", "b.book": "BankBook", "b.products": "BankProducts",
     "m.portfolio": "ManagedHomes", "m.collections": "Collections", "m.distributions": "Distributions", "m.maintenance": "Maintenance",
     "e.accounts": "EscrowAccounts", "i.register": "TokenRegister", "f.nav": "NavScreen",
     "n.home": "InstitutionHome", "n.pools": "InstitutionPools", "l.home": "MarketMaking",
