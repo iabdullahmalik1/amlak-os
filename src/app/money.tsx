@@ -10,6 +10,7 @@ import { OrgLogo, Photo, Donut } from "@/ui/kit";
 import { AppSheet, Btn, Chip, Keypad, Pill, Screen, Segment, Done, AppEmpty } from "./ui";
 import { LineChart, useHoldings } from "./common";
 import { AmlakTile } from "@/brand/brand";
+import { CardSection } from "./card";
 import type { Ccy } from "@/os/types";
 import { MID, DEPOSIT_LIMITS, type DepositMethod } from "@/services/rules";
 import { api } from "@/services/api";
@@ -244,6 +245,7 @@ export function Wallet({ query }: { query?: URLSearchParams }) {
           ))}
         </div>
       </div>
+      <CardSection personId={me.id} name={me.name} />
       <div className="px-5 pb-1.5 pt-6 text-[20px] font-bold tracking-[-0.02em]">{t("Accounts", "الحسابات")}</div>
       <div className="mx-4 overflow-hidden rounded-[18px] bg-surface edge">
         {CCYS.filter((c) => c === "AED" || b[c] > 0 || shown.includes(c)).map((c, i) => (
