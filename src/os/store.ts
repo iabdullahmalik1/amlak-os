@@ -638,7 +638,7 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 10,
+      version: 11,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
         if (from < 4) return { role: p.role } as Store;
@@ -656,6 +656,14 @@ export const useOS = createWithEqualityFn<Store>()(
           const have = new Set(q.messages.map((m) => m.id));
           const chats = new Set((q.chats ?? []).map((c) => c.id));
           (q as Store).messages = [...q.messages, ...seed.messages.filter((m) => !have.has(m.id) && chats.has(m.chatId))];
+        }
+        // v11: conventional partner banks and their product, more home finance files and a brokerage listing waiting
+        // for its permit; add the seeded records a saved state lacks, keeping everything the person has changed.
+        if (from < 11) {
+          const add = <T extends { id: string }>(cur: T[] | undefined, seed: T[]) => { if (!cur) return cur; const have = new Set(cur.map((x) => x.id)); return [...cur, ...seed.filter((x) => !have.has(x.id))]; };
+          q.orgs = add(q.orgs, S.ALL_ORGS) ?? q.orgs; q.products = add(q.products, PRODUCTS) ?? q.products;
+          q.cases = add(q.cases, S.CASES) ?? q.cases; q.listings = add(q.listings, S.LISTINGS) ?? q.listings;
+          q.bankRates = q.bankRates ?? {};
         }
         // v8: seeded agent threads put their opening message after the replies; move it back to the start of its thread.
         if (from < 8 && q.messages) {

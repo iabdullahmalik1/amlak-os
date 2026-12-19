@@ -200,6 +200,36 @@ export const CASES: Case[] = [
   mkCase("plug", "du home internet on Amlak OS", "review", { telco: "du" }, { startDays: 6 }),
 ];
 
+/* More home finance files, so a partner bank testing its workspace sees a working day: files at every stage, most
+   with Dubai Islamic Bank (the sample bank) and some with the other partner banks. Figures are illustrative. */
+(() => {
+  const homes = PROPERTIES.filter((p) => p.status === "Ready" && p.value >= 800_000 && p.value <= 6_000_000);
+  const banks = ["dib", "dib", "ei", "dib", "adib", "mashreq", "dib", "ajman"];
+  const stages = ["offers", "offers", "offers", "valuation", "approval", "offers", "takaful", "register", "choose", "done", "offers", "approval"];
+  const agents = ["p_zainab", "a11", "a12", "a02", "a05", "a07", "a09", "a03"];
+  const valuers = ["valustrat", "cavendish", "kf"];
+  for (let i = 0; i < 26; i++) {
+    const home = homes[(i * 7) % homes.length];
+    const bank = banks[i % banks.length];
+    const at = stages[i % stages.length];
+    const ltv = [0.8, 0.75, 0.7, 0.8, 0.6][i % 5];
+    const price = Math.round(home.value / 10_000) * 10_000;
+    const amount = Math.round((price * ltv) / 1_000) * 1_000;
+    const income = 26_000 + ((i * 7_919) % 52_000);
+    const rate = 4.25 + ((i * 13) % 30) / 100;
+    const others = ["ei", "adib", "mashreq"].filter((b) => b !== bank).slice(0, 1 + (i % 2));
+    const offers = at === "offers"
+      ? [offer(bank, amount, 0, 3, 0, "requested"), ...others.map((b, k) => offer(b, amount, rate + k * 0.1, 3, 0.5))]
+      : at === "choose"
+        ? [offer(bank, amount, rate, 3, 0.5), ...others.map((b, k) => offer(b, amount, rate + 0.08 + k * 0.1, 3, 0.5))]
+        : [offer(bank, amount, rate, 3, 0.5, "accepted"), ...others.map((b) => offer(b, amount, rate + 0.12, 3, 0.5, "declined"))];
+    CASES.push(mkCase("homefin", `Home finance for ${home.building}`, at, {
+      customer: `c${String(4 + ((i * 5) % 33)).padStart(3, "0")}`, agent: agents[i % agents.length], bank,
+      valuer: valuers[i % 3], trustee: "conveyance", takaful: "salama",
+    }, { propertyId: home.id, amount, startDays: 1 + ((i * 11) % 34), finance: fin(price, ltv, [25, 20, 25, 15][i % 4], income, offers) }));
+  }
+})();
+
 /* ---------------------------------- Tokens -------------------------------- */
 
 const hist = (start: number, drift: number, n = 24) => {
