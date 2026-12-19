@@ -70,6 +70,7 @@ LISTINGS.push(
   { id: "ls101", propertyId: "pr31", purpose: "sale", price: 1395000, agentId: "a05", agencyId: "fam", status: "checks", permit: "7104821190", createdAt: ago(0, 3), views: 0, saves: 0, leads: 0, checks: { licence: true, permit: true, title: true, media: false }, flag: "Two photos match a different unit in Al Majara (image check)." },
   { id: "ls102", propertyId: "pr19", purpose: "sale", price: 3650000, agentId: "a07", agencyId: "driven", status: "checks", permit: "7104830077", createdAt: ago(0, 6), views: 0, saves: 0, leads: 0, checks: { licence: true, permit: true, title: true, media: true }, flag: "Price is 25% below the Property Monitor estimate for this unit." },
   { id: "ls103", propertyId: "pr26", purpose: "rent", price: 195000, agentId: "a01", agencyId: "aa", status: "checks", permit: "7104835512", createdAt: ago(0, 9), views: 0, saves: 0, leads: 0, checks: { licence: true, permit: false, title: true, media: true }, flag: "The Trakheesi permit is for a sale listing; this advert is a rental." },
+  { id: "ls104", propertyId: "pr37", purpose: "rent", price: 195000, agentId: "a12", agencyId: "hnh", status: "checks", permit: "", createdAt: ago(0, 9), views: 0, saves: 0, leads: 0, checks: { licence: true, permit: false, title: true, media: true }, flag: "Waiting for the Trakheesi advertising permit. Hidden from the portal until it is issued." },
 );
 
 /* ---------------------------------- Leads --------------------------------- */

@@ -5,7 +5,7 @@ import type { Lead, LeadStage } from "@/os/types";
 import { aed, ago, cn, date, dateTime, greeting, num, pct, sum, time } from "@/lib/utils";
 import { go } from "@/lib/router";
 import { Icon } from "@/ui/icon";
-import { Avatar, Badge, Bars, Button, Card, CardHeader, Empty, Field, Input, KV, OrgLogo, PageHeader, Photo, Progress, Section, Segmented, Select, Sheet, Stat, Table } from "@/ui/kit";
+import { Avatar, Badge, Bars, Button, Card, CardHeader, Empty, Field, Input, KV, OrgLogo, PageHeader, Photo, Progress, Section, Segmented, Select, Sheet, Stat, Table, Toggle } from "@/ui/kit";
 import { CaseCard, CaseList } from "@/ui/domain";
 import type { ScreenProps } from "./shared";
 
@@ -308,6 +308,125 @@ export function Performance() {
           </div>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/* -------------------------------- Oversight -------------------------------- */
+
+/* The brokerage supervisor's view (S2 product session, 16 Dec 2026): how leads are shared out, which ones have
+   waited too long, and the RERA items that put the brokerage at risk: broker cards, advertising permits and
+   listing agreements. The supervisor can move a lead to another agent; the move is logged for Amlak's team. */
+const RULES = [
+  { id: "round", title: "Share leads evenly", detail: "Round robin across agents on shift, skipping anyone marked away." },
+  { id: "area", title: "By community", detail: "Each agent covers set communities; leads follow the listing's area." },
+  { id: "finance", title: "Finance-ready buyers first", detail: "Buyers with a pre-approval go to senior agents; others share evenly." },
+] as const;
+const SLA_MIN = 15;
+function minsSince(iso: string) { return Math.max(0, Math.round((Date.now() - +new Date(iso)) / 60000)); }
+function waited(m: number) { return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; }
+
+export function Oversight() {
+  const { agencyId, agentIds } = useAgencyScope();
+  const people = useOS((s) => s.people);
+  const allLeads = useOS((s) => s.leads);
+  const listings = useOS((s) => s.listings.filter((l) => l.agencyId === agencyId));
+  const properties = useOS((s) => s.properties);
+  const assign = useOS((s) => s.assignLead);
+  const agents = people.filter((p) => agentIds.includes(p.id) && p.title !== undefined && !/Director|Manager/.test(p.title ?? ""));
+  const leads = allLeads.filter((l) => agentIds.includes(l.agentId));
+  const [rule, setRule] = React.useState<string>(() => { try { return localStorage.getItem("amlak-agency.rule") ?? "round"; } catch { return "round"; } });
+  const [auto, setAuto] = React.useState<boolean>(() => { try { return localStorage.getItem("amlak-agency.auto") === "1"; } catch { return false; } });
+  const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage off */ } };
+  const late = leads.filter((l) => l.stage === "new" && !l.respondedMins).map((l) => ({ l, m: minsSince(l.createdAt) })).filter((x) => x.m > SLA_MIN).sort((a, b) => b.m - a.m);
+  const load = agents.map((a) => ({ a, open: leads.filter((l) => l.agentId === a.id && (l.stage === "new" || l.stage === "contacted")).length }));
+  const lightest = [...load].sort((x, y) => x.open - y.open)[0]?.a;
+  const noPermit = listings.filter((l) => !l.checks.permit);
+  const live = listings.filter((l) => l.status === "live");
+  const brn = agents.map((a, i) => ({ a, days: [212, 26, 143, 9][i % 4] }));
+  return (
+    <div>
+      <PageHeader title="Oversight" sub="How leads reach your agents, the ones waiting too long, and the RERA items that need you this week." />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label={`No reply after ${SLA_MIN} min`} value={String(late.length)} icon="timer" tone={late.length ? "warning" : "success"} sub="new leads" />
+        <Stat label="Finance-ready buyers waiting" value={String(leads.filter((l) => l.financeReady && (l.stage === "new" || l.stage === "contacted")).length)} icon="badge-check" tone="success" />
+        <Stat label="Listings without a valid permit" value={String(noPermit.length)} icon="stamp" tone={noPermit.length ? "warning" : "success"} sub={`of ${listings.length} listings`} />
+        <Stat label="Broker cards renewing in 30 days" value={String(brn.filter((b) => b.days <= 30).length)} icon="id-card" tone="info" />
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <Card>
+          <CardHeader icon="timer" title="Waiting too long" sub={`New leads with no reply after ${SLA_MIN} minutes, longest first`} />
+          {late.length ? (
+            <Table head={["Buyer", "Home", "Agent", "Waiting", "Move to"]}>
+              {late.slice(0, 8).map(({ l, m }) => {
+                const buyer = people.find((p) => p.id === l.personId);
+                const listing = listings.find((x) => x.id === l.listingId);
+                const prop = properties.find((p) => p.id === listing?.propertyId);
+                const agent = people.find((p) => p.id === l.agentId);
+                return (
+                  <tr key={l.id}>
+                    <td><div className="font-semibold">{buyer?.name ?? "Buyer"}</div><div className="text-[12px] text-muted">{l.financeReady ? "Pre-approved" : l.budgetProof ? "Budget shown" : "Not yet qualified"}</div></td>
+                    <td className="max-w-[160px] truncate text-muted">{prop?.building ?? "Listing"}</td>
+                    <td>{agent?.name.split(" ")[0] ?? "Unassigned"}</td>
+                    <td className="tabular"><Badge tone={m > 240 ? "warning" : "neutral"}>{waited(m)}</Badge></td>
+                    <td>
+                      <Select className="min-w-[168px]" aria-label={`Move ${buyer?.name ?? "this lead"} to another agent`} value="" onChange={(e) => { if (!e.target.value) return; assign(l.id, e.target.value); toast.success("Lead moved", { description: `${people.find((p) => p.id === e.target.value)?.name} has it now. The buyer sees no change.` }); }}>
+                        <option value="">Choose agent</option>
+                        {agents.filter((a) => a.id !== l.agentId).map((a) => <option key={a.id} value={a.id}>{a.name}{a.id === lightest?.id ? " (lightest load)" : ""}</option>)}
+                      </Select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </Table>
+          ) : <Empty icon="circle-check" title="Every new lead has a reply" />}
+        </Card>
+
+        <div className="space-y-5">
+          <Card>
+            <CardHeader icon="route" title="How new leads are shared" />
+            <div className="space-y-2 px-5 pb-4">
+              {RULES.map((r) => (
+                <button key={r.id} type="button" onClick={() => { setRule(r.id); save("amlak-agency.rule", r.id); }} className={cn("flex w-full items-start gap-3 rounded-[12px] p-3 text-start ring-1 transition-colors", rule === r.id ? "bg-brand-soft ring-brand/40" : "ring-[var(--border)] hover:bg-surface-2")}>
+                  <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full ring-2", rule === r.id ? "ring-brand" : "ring-gray-7")}>{rule === r.id && <span className="size-2 rounded-full bg-brand" />}</span>
+                  <span><span className="block text-[14px] font-semibold">{r.title}</span><span className="block text-[12.5px] text-muted">{r.detail}</span></span>
+                </button>
+              ))}
+              <label className="flex items-center justify-between gap-3 rounded-[12px] p-3 ring-1 ring-[var(--border)]">
+                <span><span className="block text-[14px] font-semibold">Move unanswered leads automatically</span><span className="block text-[12.5px] text-muted">After {SLA_MIN} minutes without a reply, to the agent with the lightest load.</span></span>
+                <Toggle on={auto} onChange={(v) => { setAuto(v); save("amlak-agency.auto", v ? "1" : "0"); }} />
+              </label>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader icon="users-round" title="Open leads by agent" />
+            <div className="space-y-3 px-5 pb-5">
+              {load.map(({ a, open }) => (
+                <div key={a.id} className="flex items-center gap-3">
+                  <Avatar person={a} size={28} />
+                  <span className="w-28 truncate text-[13.5px] font-medium">{a.name}</span>
+                  <Progress value={Math.min(100, open * 12)} className="flex-1" tone={open > 6 ? "warning" : "brand"} />
+                  <span className="w-6 text-end text-[13px] font-semibold tabular">{open}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <Card className="mt-5">
+        <CardHeader icon="shield-check" title="RERA checks" sub="Items that would stop a listing or a deal" />
+        <Table head={["Item", "Status", "What to do"]}>
+          {noPermit.slice(0, 4).map((l) => (
+            <tr key={l.id}><td><div className="font-semibold">{properties.find((p) => p.id === l.propertyId)?.building ?? l.id}</div><div className="text-[12px] text-muted">Listing {l.id}</div></td><td><Badge tone="warning">Advertising permit pending</Badge></td><td className="text-muted">Hidden from the portal until Trakheesi issues the permit</td></tr>
+          ))}
+          {brn.filter((b) => b.days <= 30).map(({ a, days }) => (
+            <tr key={a.id}><td><div className="font-semibold">{a.name}</div><div className="text-[12px] text-muted">Broker card</div></td><td><Badge tone={days <= 14 ? "warning" : "info"}>Renews in {days} days</Badge></td><td className="text-muted">Renew on Dubai REST; listings pause if the card lapses</td></tr>
+          ))}
+          <tr><td><div className="font-semibold">{live.length} live listings</div><div className="text-[12px] text-muted">Form A on file</div></td><td><Badge tone="success">In order</Badge></td><td className="text-muted">Checked against the Madmoun permit on each listing</td></tr>
+        </Table>
+      </Card>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   "c.home": ConsumerHome, "c.explore": Explore, "c.property": PropertyDetail, "c.finance": Finance, "c.invest": Invest,
   "c.asset": AssetDetail, "c.fund": FundDetail, "c.portfolio": Portfolio, "c.wallet": Wallet, "c.journeys": Journeys,
   "c.profile": Profile, "c.rent": MyHome, "c.owner": MyProperties,
-  ...from(pro, { "p.home": "ProHome", "p.listings": "ProListings", "p.viewings": "Viewings", "p.deals": "Deals", "p.performance": "Performance", "p.team": "Team", "p.billing": "Billing" }),
+  ...from(pro, { "p.home": "ProHome", "p.listings": "ProListings", "p.viewings": "Viewings", "p.deals": "Deals", "p.performance": "Performance", "p.team": "Team", "p.oversight": "Oversight", "p.billing": "Billing" }),
   ...from(leads, { "p.leads": "LeadsInbox" }),
   ...from(loanfile, { "b.applications": "BankQueue", "b.file": "LoanFile" }),
   ...from(partner, {

@@ -429,7 +429,9 @@ function TopFinance({ price, offplan, overseas, propertyId }: { price: number; o
   const products = useOS((s) => s.products);
   const orgs = useOS((s) => s.orgs);
   const rates = useOS((s) => s.bankRates);
-  const product = productFor(products, { offplan, overseas });
+  const [kind, setKind] = React.useState<"islamic" | "conventional">("islamic");
+  const canChoose = !offplan && !overseas && products.some((x) => x.id === "fp8" && x.status === "live");
+  const product = productFor(products, { offplan, overseas, conventional: canChoose && kind === "conventional" });
   if (!product) return null;
   const down = 1 - product.maxLtv / 100;
   const rows = rankBanks(product, price, orgs, rates).slice(0, 3);
@@ -439,16 +441,17 @@ function TopFinance({ price, offplan, overseas, propertyId }: { price: number; o
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="landmark" className="size-5" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold">{t("Top 3 finance options", "أفضل ٣ خيارات تمويل")}</span>
+          <span className="block text-[16px] font-semibold">{rows.length >= 3 ? t("Top 3 finance options", "أفضل ٣ خيارات تمويل") : t("Finance options", "خيارات التمويل")}</span>
           <span className="block text-[13px] text-muted">{product.structure} · {product.maxLtv}% {t("finance", "تمويل")} · {product.tenorMax} {t("years", "سنة")}</span>
           <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#F7F3CF] px-2 py-0.5 text-[11.5px] font-semibold text-[#0c653a]"><Icon name="handshake" className="size-3" />{t("With partner banks", "مع البنوك الشريكة")}</span>
         </span>
       </div>
+      {canChoose && <Segment className="mt-3" value={kind} onChange={setKind} options={[["islamic", t("Islamic", "إسلامي")], ["conventional", t("Conventional", "تقليدي")]]} />}
       <div className="mt-3 divide-y divide-[var(--border)]">
         {rows.map((r) => (
           <button key={r.bank.id} type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: propertyId, bank: r.bank.id })} className="flex w-full items-center gap-3 py-2.5 text-start">
             <OrgLogo org={r.bank} size={34} />
-            <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold">{r.bank.short}</span><span className="block text-[12.5px] text-muted">{t("Profit rate from", "معدل الربح من")} {r.rate.toFixed(2)}%{r.rank === 1 ? ` · ${t("lowest", "الأقل")}` : ""}</span></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold">{r.bank.short}</span><span className="block text-[12.5px] text-muted">{product.structure === "Conventional mortgage" ? t("Interest rate from", "معدل الفائدة من") : t("Profit rate from", "معدل الربح من")} {r.rate.toFixed(2)}%{r.rank === 1 ? ` · ${t("lowest", "الأقل")}` : ""}</span></span>
             <span className="text-end"><span className="block text-[15px] font-bold tabular">{money(r.pay)}</span><span className="block text-[11.5px] text-muted">{t("a month", "شهرياً")}</span></span>
             <Icon name="chevron-right" className="size-4 text-gray-8 rtl:rotate-180" />
           </button>

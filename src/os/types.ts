@@ -122,6 +122,8 @@ export interface Lead {
   budgetProof?: boolean;
   financeReady?: boolean;
   note?: string;
+  /** Set when a brokerage supervisor moves the lead to another agent. */
+  reassignedFrom?: ID;
 }
 
 /** Who may act on a journey step. Each stakeholder role holds one or more of these. */
@@ -551,7 +553,7 @@ export interface PayMethod {
 export interface FinProduct {
   id: ID;
   name: string;
-  structure: "Ijara" | "Diminishing musharaka" | "Murabaha" | "Istisna'a" | "Ijara rent plan";
+  structure: "Ijara" | "Diminishing musharaka" | "Murabaha" | "Istisna'a" | "Ijara rent plan" | "Conventional mortgage";
   for: string;
   banks: ID[];
   rateFrom: number;

@@ -166,6 +166,7 @@ interface Actions {
   acceptOffer: (caseId: string, bankId: string, by: string) => void;
   decide: (approvalId: string, decision: "approved" | "rejected", by: string) => void;
   setLeadStage: (leadId: string, stage: Lead["stage"]) => void;
+  assignLead: (leadId: string, agentId: string) => void;
   placeOrder: (o: Omit<Order, "id" | "ref" | "at" | "status" | "fee" | "amount"> & { status?: Order["status"] }) => Order;
   cancelOrder: (orderId: string) => void;
   topUp: (personId: string, amount: number, rail: LedgerEntry["rail"], memo: string) => void;
@@ -448,7 +449,17 @@ export const useOS = createWithEqualityFn<Store>()(
       },
       setIntegration: (id, st) => set((s) => ({ integrations: { ...s.integrations, [id]: st } })),
       setProduct: (id, patch) => set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-      setBankRate: (productId, bankId, rate) => set((s) => ({ bankRates: { ...s.bankRates, [`${productId}:${bankId}`]: Math.round(rate * 100) / 100 } })),
+      setBankRate: (productId, bankId, rate) => {
+        set((s) => ({ bankRates: { ...s.bankRates, [`${productId}:${bankId}`]: Math.round(rate * 100) / 100 } }));
+        const s1 = get();
+        const bank = s1.orgs.find((o) => o.id === bankId), prod = s1.products.find((p) => p.id === productId);
+        const last = s1.events[0];
+        const title = `${bank?.short ?? bankId} changed its ${prod?.name ?? productId} rate`;
+        const detail = `Now ${rate.toFixed(2)}% from. Customers' top three updates on every matching home.`;
+        // A run of taps on the stepper is one change, so the feed keeps one line for it.
+        if (last?.title === title) set((s) => ({ events: [{ ...s.events[0], detail, at: nowIso() }, ...s.events.slice(1)] }));
+        else get().log({ title, detail, tone: "info", actors: ["financing", "bank"], business: "financing" });
+      },
       addMethod: (personId, m) => set((s) => ({ methods: { ...s.methods, [personId]: [...(s.methods[personId] ?? []), { ...m, id: nextId("pm") }] } })),
 
       log: (e) => set((s) => ({ events: [{ ...e, id: nextId("ev"), at: nowIso() }, ...s.events].slice(0, 120) })),
@@ -542,6 +553,14 @@ export const useOS = createWithEqualityFn<Store>()(
         if (decision === "approved" && a.kind === "Listing") set((s) => ({ listings: s.listings.map((l) => (l.id === "ls101" ? { ...l, status: "rejected" } : l)) }));
       },
 
+      assignLead: (leadId, agentId) => {
+        const s0 = get();
+        const l = s0.leads.find((x) => x.id === leadId);
+        if (!l || l.agentId === agentId) return;
+        set((s) => ({ leads: s.leads.map((x) => (x.id === leadId ? { ...x, agentId, reassignedFrom: x.agentId } : x)) }));
+        const to = s0.people.find((p) => p.id === agentId);
+        get().log({ title: "Lead reassigned by the brokerage", detail: `${leadId} to ${to?.name ?? agentId}.`, tone: "info", actors: ["agent"], business: "portal" });
+      },
       setLeadStage: (leadId, stage) => set((s) => ({ leads: s.leads.map((l) => (l.id === leadId ? { ...l, stage, respondedMins: l.respondedMins ?? 4 } : l)) })),
 
       placeOrder: (o) => {

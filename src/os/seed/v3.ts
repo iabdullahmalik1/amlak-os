@@ -33,5 +33,6 @@ export const PRODUCTS: FinProduct[] = [
   { id: "fp4", name: "Monthly rent", structure: "Ijara rent plan", for: "Tenants paying monthly", banks: ["dib"], rateFrom: 3.5, maxLtv: 100, maxDbr: 40, tenorMax: 1, feePct: 0, status: "live", volume: 19_800_000 },
   { id: "fp5", name: "Construction finance", structure: "Istisna'a", for: "Developers, stage by stage", banks: ["dib", "adib"], rateFrom: 5.25, maxLtv: 60, maxDbr: 0, tenorMax: 4, feePct: 1, status: "live", volume: 220_000_000 },
   { id: "fp6", name: "Supplier early payment", structure: "Murabaha", for: "Suppliers to developers", banks: ["dib"], rateFrom: 4.95, maxLtv: 100, maxDbr: 0, tenorMax: 1, feePct: 0.5, status: "live", volume: 14_200_000 },
+  { id: "fp8", name: "Home loan", structure: "Conventional mortgage", for: "Residents who choose a conventional loan", banks: ["enbd", "hsbc"], rateFrom: 3.99, maxLtv: 80, maxDbr: 50, tenorMax: 25, feePct: 1, status: "live", volume: 0 },
   { id: "fp7", name: "Equity release", structure: "Diminishing musharaka", for: "Owners unlocking value", banks: ["adib"], rateFrom: 5.1, maxLtv: 50, maxDbr: 50, tenorMax: 15, feePct: 1, status: "draft", volume: 0 },
 ];

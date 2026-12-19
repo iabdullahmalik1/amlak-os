@@ -5,7 +5,7 @@
 import type { Data } from "@/os/store";
 import { roleByKey } from "@/os/roles";
 
-export interface Snap { leads: number; viewings: number; cases: number; steps: number; orders: number; tickets: number; decided: number; events: number; messages: number; saved: number; kyc: number; offers: number; rates: number }
+export interface Snap { leads: number; viewings: number; cases: number; steps: number; orders: number; tickets: number; decided: number; events: number; messages: number; saved: number; kyc: number; offers: number; rates: number; moved: number }
 
 export function snap(s: Data): Snap {
   return {
@@ -22,6 +22,7 @@ export function snap(s: Data): Snap {
     kyc: s.kyc.filter((k) => k.status === "approved").length,
     offers: s.cases.reduce((n, c) => n + (c.finance?.offers?.length ?? 0), 0),
     rates: Object.keys(s.bankRates ?? {}).length,
+    moved: s.leads.filter((l) => l.reassignedFrom).length,
   };
 }
 
@@ -61,6 +62,17 @@ const BROKER: Scenario = {
     { id: "b3", title: "Check that one of your listings has a valid advertising permit.", why: "RERA fines listings without one.", screens: ["p.listings"] },
     { id: "b4", title: "Move one of your deals to its next step.", why: "The buyer signed the MOU this morning.", when: did("steps") },
     { id: "b5", title: "See how your team performed this month.", why: "Your manager asked for the numbers.", screens: ["p.performance", "p.team"] },
+  ],
+};
+
+const AGENCY: Scenario = {
+  key: "agency", title: "Brokerage workspace",
+  intro: "You run the sales team at a Dubai brokerage. Check on your team before the morning meeting.",
+  tasks: [
+    { id: "g1", title: "Find the buyer who has waited longest for a reply, and give the lead to another agent.", why: "Buyers who wait more than 15 minutes rarely come back.", when: did("moved") },
+    { id: "g2", title: "Choose how new leads should be shared between your agents.", why: "Two agents complained the split is unfair.", screens: ["p.oversight"] },
+    { id: "g3", title: "Find any listing that cannot be advertised yet, and why.", why: "RERA fines listings without a permit.", screens: ["p.oversight", "p.listings"] },
+    { id: "g4", title: "See which agent closed the most this month.", why: "You announce it at the meeting.", screens: ["p.performance", "p.team"] },
   ],
 };
 
@@ -121,7 +133,8 @@ const PARTNER: Scenario = {
 export function scenarioFor(roleKey: string): Scenario {
   const r = roleByKey(roleKey);
   if (r.group === "customers") return CUSTOMER;
-  if (roleKey === "agency" || roleKey === "agent") return BROKER;
+  if (roleKey === "agency") return AGENCY;
+  if (roleKey === "agent") return BROKER;
   if (roleKey === "bank") return BANK;
   if (roleKey === "developer") return DEVELOPER;
   if (r.group === "amlak") return ADMIN;
@@ -129,7 +142,7 @@ export function scenarioFor(roleKey: string): Scenario {
   return PARTNER;
 }
 
-export const ALL_SCENARIOS = [CUSTOMER, BROKER, BANK, DEVELOPER, ADMIN, REGULATOR, PARTNER];
+export const ALL_SCENARIOS = [CUSTOMER, BROKER, AGENCY, BANK, DEVELOPER, ADMIN, REGULATOR, PARTNER];
 
 /** The System Usability Scale, asked once at the end. Scored 0 to 100 in the Testing lab. */
 export const SUS = [

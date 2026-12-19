@@ -128,7 +128,7 @@ export const ROLES: RoleDef[] = [
   // Property services
   { key: "agency", group: "market", label: "Agency manager", sub: "haus & haus: team, listings and billing", personId: "p_lucas", app: "workspace", product: "Amlak Pro", actors: ["agent"], nav: [
     { id: "p.home", label: "Overview", icon: "layout-dashboard" }, { id: "p.listings", label: "Listings", icon: "list-checks" }, { id: "p.leads", label: "Leads", icon: "users", badge: "leads" },
-    { id: "p.deals", label: "Deals", icon: "handshake", badge: "tasks" }, { id: "p.performance", label: "Performance", icon: "chart-column" }, { id: "p.team", label: "Team", icon: "users-round" }, { id: "p.billing", label: "Plan and billing", icon: "receipt" }] },
+    { id: "p.deals", label: "Deals", icon: "handshake", badge: "tasks" }, { id: "p.oversight", label: "Oversight", icon: "shield-check" }, { id: "p.performance", label: "Performance", icon: "chart-column" }, { id: "p.team", label: "Team", icon: "users-round" }, { id: "p.billing", label: "Plan and billing", icon: "receipt" }] },
   { key: "agent", group: "market", label: "Property consultant", sub: "Zainab at haus & haus: leads, viewings, deals", personId: "p_zainab", app: "workspace", product: "Amlak Pro", actors: ["agent"], nav: [
     { id: "p.home", label: "Today", icon: "layout-dashboard" }, { id: "p.leads", label: "Leads", icon: "users", badge: "leads" }, { id: "p.viewings", label: "Viewings", icon: "calendar" },
     { id: "p.listings", label: "My listings", icon: "list-checks" }, { id: "p.deals", label: "Deals", icon: "handshake", badge: "tasks" }, { id: "p.performance", label: "Performance", icon: "chart-column" }] },
