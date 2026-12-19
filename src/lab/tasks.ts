@@ -5,7 +5,7 @@
 import type { Data } from "@/os/store";
 import { roleByKey } from "@/os/roles";
 
-export interface Snap { leads: number; viewings: number; cases: number; steps: number; orders: number; tickets: number; decided: number; events: number; messages: number; saved: number; kyc: number; offers: number; rates: number; moved: number }
+export interface Snap { leads: number; viewings: number; cases: number; steps: number; orders: number; tickets: number; decided: number; events: number; messages: number; saved: number; kyc: number; offers: number; rates: number; moved: number; halted: number }
 
 export function snap(s: Data): Snap {
   return {
@@ -23,6 +23,7 @@ export function snap(s: Data): Snap {
     offers: s.cases.reduce((n, c) => n + (c.finance?.offers?.length ?? 0), 0),
     rates: Object.keys(s.bankRates ?? {}).length,
     moved: s.leads.filter((l) => l.reassignedFrom).length,
+    halted: Object.values(s.paused ?? {}).filter(Boolean).length,
   };
 }
 
@@ -106,6 +107,7 @@ const ADMIN: Scenario = {
     { id: "a2", title: "Find a customer whose identity check needs a decision.", why: "They cannot invest until it is done.", screens: ["o.kyc"] },
     { id: "a3", title: "See which venture earned the most this month.", why: "The CEO asked this morning.", screens: ["s.group", "o.home", "o.reports"] },
     { id: "a4", title: "Find the limit on how much one investor can put into one property.", why: "A customer asked to invest more.", screens: ["o.rules"] },
+    { id: "a5", title: "Stop one automation, or all automated money movement, and then start it again.", why: "Risk asked you to rehearse the kill switch.", when: did("halted") },
   ],
 };
 
