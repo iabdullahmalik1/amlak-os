@@ -81,6 +81,8 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
             ))}
           </div>
 
+          {l && <PropertyPassport l={l} sale={sale} priceGap={sale ? diff : undefined} />}
+
           {sale && (
             <div className="mt-5 rounded-[18px] bg-surface p-4 edge">
               <div className="flex items-center justify-between"><span className="text-[16px] font-semibold">{t("Amlak estimate", "تقدير أملاك")}</span><span className="text-[13px] text-muted tabular">{money(est.psf)}/{t("sq ft", "قدم²")}</span></div>
@@ -461,6 +463,55 @@ function TopFinance({ price, offplan, overseas, propertyId }: { price: number; o
         <span className="font-semibold text-foreground">{t("Cash you need at purchase", "النقد المطلوب عند الشراء")}: {money(cash, { compact: true })}</span>. {t(`Your ${Math.round(down * 100)}% share, the 4% DLD fee and the 2% agency fee, which banks cannot finance. Indicative only; each bank decides after its own checks.`, `حصتك ${Math.round(down * 100)}٪ ورسوم الدائرة ٤٪ والوساطة ٢٪ التي لا تمولها البنوك. تقديرية فقط.`)}
       </div>
       <button type="button" onClick={() => go("c.preapprove", undefined, { price: String(price), property: propertyId })} className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] bg-brand text-[14.5px] font-semibold text-white"><Icon name="badge-check" className="size-4" />{t("Get pre-approved with one request", "احصل على موافقة مبدئية بطلب واحد")}</button>
+    </div>
+  );
+}
+
+/* The property passport (S2 product session, 16 Dec 2026): what Amlak has confirmed about this listing and where each
+   fact comes from, so a listing posted only to collect leads cannot pass. Sources: DLD title, the owner's agreement
+   with the agent (RERA Form A, or the letting agreement), the Trakheesi advertising permit, the photos, availability
+   and the price against DLD transactions. */
+function PropertyPassport({ l, sale, priceGap }: { l: Listing; sale: boolean; priceGap?: number }) {
+  const t = useT();
+  const date = useDate();
+  const [open, setOpen] = React.useState(false);
+  const days = Math.max(1, Math.round((Date.now() - +new Date(l.createdAt)) / 86_400_000));
+  const rows: { ok: boolean; icon: string; title: string; detail: string; src: string }[] = [
+    { ok: l.checks.title, icon: "landmark", title: t("Title confirmed with DLD", "الملكية مؤكدة لدى الدائرة"), detail: sale ? t("The owner on the DLD register matches the seller.", "المالك المسجل هو البائع.") : t("The owner on the DLD register matches the landlord.", "المالك المسجل هو المؤجر."), src: "DLD" },
+    { ok: l.checks.licence, icon: "file-signature", title: sale ? t("Owner agreed to sell", "موافقة المالك على البيع") : t("Owner agreed to let", "موافقة المالك على التأجير"), detail: sale ? t("Form A signed with a licensed agent.", "النموذج أ موقّع مع وسيط مرخّص.") : t("Letting agreement signed with a licensed agent.", "اتفاقية تأجير موقعة مع وسيط مرخّص."), src: "RERA" },
+    { ok: l.checks.permit, icon: "stamp", title: t("Advertising permit", "تصريح الإعلان"), detail: l.permit ? `Trakheesi ${l.permit}. ${t("Scan the Madmoun code on the advert to check it.", "امسح رمز مضمون للتحقق.")}` : t("Waiting for the permit.", "بانتظار التصريح."), src: "Trakheesi" },
+    { ok: l.checks.media, icon: "image", title: t("Photos match this home", "الصور تطابق المنزل"), detail: t("Compared with the unit plan and earlier listings.", "مقارنة بمخطط الوحدة والإعلانات السابقة."), src: "Amlak" },
+    { ok: l.status === "live", icon: "calendar-check", title: l.status === "offer" ? t("Under offer", "عليه عرض") : t("Still available", "ما زال متاحاً"), detail: `${t("Confirmed by the agent", "أكده الوسيط")} ${days <= 1 ? t("today", "اليوم") : `${Math.min(days, 6)} ${t("days ago", "أيام مضت")}`}.`, src: t("Agent", "الوسيط") },
+  ];
+  if (priceGap !== undefined) rows.push({ ok: Math.abs(priceGap) <= 12, icon: "scale", title: t("Price against DLD sales", "السعر مقابل مبيعات الدائرة"), detail: Math.abs(priceGap) < 1 ? t("In line with recent sales nearby.", "مطابق للمبيعات الأخيرة.") : priceGap < 0 ? `${Math.abs(priceGap).toFixed(1)}% ${t("below recent sales nearby.", "أقل من المبيعات الأخيرة.")}` : `${priceGap.toFixed(1)}% ${t("above recent sales nearby.", "أعلى من المبيعات الأخيرة.")}`, src: "DLD" });
+  const passed = rows.filter((r) => r.ok).length;
+  return (
+    <div className="mt-4 overflow-hidden rounded-[18px] bg-surface edge" data-testid="property-passport">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 p-4 text-start">
+        <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-[linear-gradient(135deg,#0c653a,#03332c)] text-[#f2e188]"><Icon name="shield-check" className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold">{t("Property passport", "جواز العقار")}</span>
+          <span className="block text-[13px] text-muted">{passed === rows.length ? t(`All ${rows.length} checks passed`, `اجتاز كل الفحوصات (${rows.length})`) : t(`${passed} of ${rows.length} checks passed`, `${passed} من ${rows.length} فحوصات`)} · {t("updated", "محدّث")} {date(l.createdAt)}</span>
+        </span>
+        <span className="flex -space-x-1.5 rtl:space-x-reverse">{rows.slice(0, 4).map((r) => <span key={r.title} className={cn("grid size-6 place-items-center rounded-full ring-2 ring-surface", r.ok ? "bg-brand text-white" : "bg-gold-soft text-gold-ink")}><Icon name={r.ok ? "check" : "hourglass"} className="size-3.5" /></span>)}</span>
+        <Icon name="chevron-down" className={cn("size-5 text-gray-8 transition-transform", open && "rotate-180")} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="overflow-hidden">
+            <div className="divide-y divide-[var(--border)] border-t border-[var(--border)] px-4">
+              {rows.map((r) => (
+                <div key={r.title} className="flex items-start gap-3 py-3">
+                  <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px]", r.ok ? "bg-brand-soft text-brand-ink" : "bg-gold-soft text-gold-ink")}><Icon name={r.icon} className="size-4" /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{r.title}</span><span className="block text-[13px] leading-snug text-muted">{r.detail}</span></span>
+                  <span className="shrink-0 rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-muted">{r.src}</span>
+                </div>
+              ))}
+              <div className="py-3 text-[12px] leading-snug text-subtle">{t("Amlak checks each listing before it goes live and again when anything changes. A listing that fails a check is hidden until it is fixed.", "تفحص أملاك كل إعلان قبل نشره وعند أي تغيير.")}</div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
