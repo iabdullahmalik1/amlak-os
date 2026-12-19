@@ -23,3 +23,14 @@ window.AMLAK_TEAM_FALLBACK_URL = "https://script.google.com/macros/s/AKfycbxr05M
   and a TURN server inside Amlak's network and set the host here.
 */
 // window.AMLAK_PEER_HOST = "peer.amlak.example";
+
+/*
+  Testing lab. Invited testers' screens, taps, task times, ratings and comments are sent here.
+  Deploy ops/AmlakOS-Lab.gs as a Google Apps Script web app and paste its /exec URL below. Until it is set,
+  each browser keeps its own events and the Testing lab in the admin panel shows only that browser.
+  Optional: a PostHog project key (EU region) adds session recordings, funnels and A/B tests for the same testers.
+*/
+window.AMLAK_LAB_URL = "";
+window.AMLAK_LAB_PROJECT = "amlak-os";
+// window.AMLAK_POSTHOG_KEY = "phc_...";
+// window.AMLAK_POSTHOG_HOST = "https://eu.i.posthog.com";

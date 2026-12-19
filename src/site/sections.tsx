@@ -370,7 +370,7 @@ function BrandRing({ items, speed, offset = 0 }: { items: PartnerT[]; speed: num
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
       <motion.div style={{ rotateY: rot, z: -R, width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }} className="absolute left-1/2 top-1/2 [transform-style:preserve-3d]">
         {items.map((p, i) => (
-          <a key={p.k} href={`${BASE}team/#/os/integrations`} draggable={false} onClick={(e) => { if (Math.abs(vel.current) > 0.5) e.preventDefault(); }}
+          <a key={p.k} href={`${BASE}admin/#/os/integrations`} draggable={false} onClick={(e) => { if (Math.abs(vel.current) > 0.5) e.preventDefault(); }}
             className="absolute inset-0 flex flex-col overflow-hidden rounded-[24px] p-4 text-white shadow-[0_30px_70px_-30px_rgb(0_0_0/0.9)] ring-1 ring-white/15 [backface-visibility:hidden]"
             style={{ transform: `rotateY(${(360 / n) * i}deg) translateZ(${R}px)`, background: `radial-gradient(120% 90% at 100% 0%, ${p.color}d9, transparent 62%), linear-gradient(165deg, ${p.color} 0%, color-mix(in oklab, ${p.color} 52%, #020d0a) 100%)` }}>
             <span aria-hidden className="grain pointer-events-none absolute inset-0" />

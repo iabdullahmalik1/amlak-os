@@ -106,7 +106,7 @@ export function SidesNav({ here }: { here: "demo" | "team" }) {
   const [open, setOpen] = React.useState(false);
   const active = here === "team" ? "admin" : role.group === "customers" ? "investor" : role.group === "amlak" ? "admin" : "inst";
   const open_ = (k: string) => {
-    if (roleByKey(k).group === "amlak" && k === "osadmin") { if (here === "team") go("o.launch"); else location.href = `${BASE}team/`; return; }
+    if (roleByKey(k).group === "amlak" && k === "osadmin") { if (here === "team") go("o.launch"); else location.href = `${BASE}admin/`; return; }
     if (here === "demo") switchRole(k); else location.href = `${BASE}demo/?role=${k}`;
   };
   const seg = (on: boolean) => cn("inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-2.5 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/40 sm:px-3", on ? "bg-[#DFC42B] text-[#062818] shadow-[0_6px_18px_-8px_rgb(223_196_43/0.8)]" : "text-white/70 hover:bg-white/[0.07] hover:text-white");

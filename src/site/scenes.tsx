@@ -72,7 +72,7 @@ export function Header() {
           ))}
         </nav>
         <span className="flex-1 lg:hidden" />
-        <a href={`${BASE}team/`} className="hidden h-10 items-center rounded-full px-3.5 text-[14px] font-medium text-white/75 transition-colors hover:bg-white/[0.06] hover:text-white md:inline-flex">Team</a>
+        <a href={`${BASE}admin/`} className="hidden h-10 items-center rounded-full px-3.5 text-[14px] font-medium text-white/75 transition-colors hover:bg-white/[0.06] hover:text-white md:inline-flex">Team</a>
         <a href={`${BASE}app/`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#DFC42B] ps-4 pe-3 text-[14px] font-semibold text-[#062818] transition-transform active:scale-[0.97]">
           Open the app<Icon name="arrow-up-right" className="size-4" />
         </a>
@@ -91,7 +91,7 @@ export function Header() {
               </motion.a>
             ))}
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <a href={`${BASE}team/`} className="flex h-12 items-center justify-center rounded-[16px] bg-white/[0.07] text-[15px] font-semibold">Admin panel</a>
+              <a href={`${BASE}admin/`} className="flex h-12 items-center justify-center rounded-[16px] bg-white/[0.07] text-[15px] font-semibold">Admin panel</a>
               <a href={`${BASE}demo/`} className="flex h-12 items-center justify-center rounded-[16px] bg-white/[0.07] text-[15px] font-semibold">Every view</a>
             </div>
           </motion.nav>
@@ -407,8 +407,8 @@ const VENTURES: { name: string; venture: string; icon: string; line: string; pro
   { name: "Property Share", venture: "Tokenization Platform", icon: "chart-pie", line: "Turns rented homes into shares linked to the title, pays rent to holders and runs regulated resale.", products: ["Property Share issuance", "Rent payouts", "Resale"], clip: "p-burj", href: "app/#/discover?purpose=shares", cta: "See open offers" },
   { name: "Property Funds", venture: "Investment Products", icon: "layers", line: "Property Vaults: one fund holds shares in many homes, grouped by place, type or income, with a daily price.", products: ["Property Vaults", "Income funds", "Sukuk"], clip: "p-apartment", href: "app/#/invest?tab=funds", cta: "Compare vaults" },
   { name: "Amlak OS", venture: "Shared platform", icon: "blocks", line: "The shared base every venture runs on: verified identity, the property record, consent, payments and partner links.", products: ["Membership", "Wallet", "Amlak Care", "Amlak AI"], clip: "p-handover", href: "team/", cta: "Open the console" },
-  { name: "Home Finance", venture: "Financing Marketplace", icon: "landmark", line: "One application reaches partner banks, who compete with Sharia-compliant offers. Amlak compares them and runs the paperwork to the transfer.", products: ["Pre-approval", "Home finance (Ijara)", "Off-plan finance", "Buyout", "Equity release", "Monthly rent"], clip: "p-family", href: "app/#/finance", cta: "Get pre-approved" },
-  { name: "Liquidity", venture: "Strategic Capital", icon: "trending-up", line: "Anchor investor in new offers and a steady buyer and seller, so holders can sell when they choose.", products: ["Anchor stakes", "Two-way quotes"], clip: "p-waterfront", href: "team/#/strategic-capital", cta: "Open the desk" },
+  { name: "Home Finance", venture: "Financing Portal", icon: "landmark", line: "One application reaches partner banks, who compete with Sharia-compliant offers. Amlak compares them and runs the paperwork to the transfer.", products: ["Pre-approval", "Home finance (Ijara)", "Off-plan finance", "Buyout", "Equity release", "Monthly rent"], clip: "p-family", href: "app/#/finance", cta: "Get pre-approved" },
+  { name: "Resale market", venture: "Liquidity", icon: "trending-up", line: "A steady buyer and seller for tokenized property, so holders can sell when they choose.", products: ["Anchor stakes", "Two-way quotes"], clip: "p-waterfront", href: "team/#/strategic-capital", cta: "Open the desk" },
 ];
 
 export function Ventures() {
@@ -471,7 +471,7 @@ export function Start() {
           <p className="mx-auto mt-4 max-w-[460px] text-[17px] text-white/70">Open an account in minutes and verify once with UAE Pass.</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Magnetic href={`${BASE}app/`}>Open the Amlak app<Icon name="arrow-right" className="size-5" /></Magnetic>
-            <Magnetic href={`${BASE}team/`} tone="glass">Team console</Magnetic>
+            <Magnetic href={`${BASE}admin/`} tone="glass">Admin panel</Magnetic>
           </div>
           <StoreBadges height={42} className="mt-6 justify-center" />
         </div>

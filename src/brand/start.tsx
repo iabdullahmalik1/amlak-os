@@ -66,7 +66,7 @@ export function StartScreen({ onPlatform, instant }: { onPlatform: () => void; i
   const base = import.meta.env.BASE_URL;
   const doors: Door[] = [
     { key: "app", title: "Amlak app", sub: "Open an account, verify and invest", icon: "smartphone", href: `${base}app/`, accent: "green" },
-    { key: "team", title: "Amlak team", sub: "Sign in with your work email", icon: "shield-check", href: `${base}team/`, accent: "gold" },
+    { key: "team", title: "Admin panel", sub: "Every venture, desk and control", icon: "shield-check", href: `${base}admin/`, accent: "gold" },
     { key: "views", title: "Platform views", sub: "Every stakeholder, live and in sync", icon: "layout-grid", onClick: onPlatform, accent: "white" },
   ];
   return (

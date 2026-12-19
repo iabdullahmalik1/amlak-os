@@ -77,8 +77,8 @@ export const SPACES: Space[] = [
     packs: ["share", "market"],
   },
   {
-    id: "finance", name: "Financing Marketplace", short: "Financing", icon: "landmark", tint: ["#3d6b5a", "#16302a"], group: "Ventures",
-    blurb: "Two-sided finance: one request reaches partner banks and investors, on Ijarah and Musharakah. Live through partner banks; investor funding opens at Gate 4.",
+    id: "finance", name: "Financing Portal", short: "Financing", icon: "landmark", tint: ["#3d6b5a", "#16302a"], group: "Ventures",
+    blurb: "At launch, one qualified request reaches partner banks, Islamic and conventional. Later it becomes the Lending Operating System, with lender matching and investor funding.",
     nav: [ALL, n("s.finance", "Overview", "layout-dashboard"), n("o.financing", "Requests and funders", "landmark"), n("o.rules", "Affordability rules", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
     streams: [
       { name: "Partner bank referral fee", basis: "Paid by the partner bank per funded home finance", status: "live", mtd: 41_500, year: 640_000, note: "Arranged under the partner banks' licences" },
@@ -98,8 +98,8 @@ export const SPACES: Space[] = [
     packs: ["fund"],
   },
   {
-    id: "capital", name: "Strategic Capital", short: "Capital", icon: "candlestick-chart", tint: ["#4b4f2a", "#1c1d0f"], group: "Ventures",
-    blurb: "Anchor investor in new offers and a steady buyer and seller, so holders can sell when they choose.",
+    id: "capital", name: "Liquidity", short: "Liquidity", icon: "candlestick-chart", tint: ["#4b4f2a", "#1c1d0f"], group: "Ventures",
+    blurb: "Secondary liquidity for tokenized property: quotes, matching and a buyer of last resort, so holders can sell when they choose.",
     nav: [ALL, n("s.capital", "Overview", "layout-dashboard"), n("o.liquidity", "Quotes and inventory", "candlestick-chart"), n("o.rules", "Trading limits", "shield-check"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" })],
     streams: [
       { name: "Trading spread", basis: "Between the buy and sell quotes", status: "live", mtd: 22_000, year: 310_000 },
@@ -110,7 +110,7 @@ export const SPACES: Space[] = [
   {
     id: "group", name: "Group overview", short: "Group", icon: "layout-dashboard", tint: ["#33453d", "#111916"], group: "Group",
     blurb: "Every venture on one page: approvals, journeys, revenue and reports.",
-    nav: [ALL, n("o.home", "Control centre", "layout-dashboard"), n("s.group", "Revenue by venture", "chart-column"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" }), n("o.journeys", "Journeys", "route", { badge: "tasks" }), n("o.reports", "Reports", "file-text")],
+    nav: [ALL, n("o.home", "Control centre", "layout-dashboard"), n("s.group", "Revenue by venture", "chart-column"), n("o.approvals", "Approvals", "inbox", { badge: "approvals" }), n("o.journeys", "Journeys", "route", { badge: "tasks" }), n("o.reports", "Reports", "file-text"), n("o.lab", "Testing lab", "flask")],
     streams: [], packs: [],
   },
   {

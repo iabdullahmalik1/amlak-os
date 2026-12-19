@@ -32,7 +32,9 @@ const PATHS: [string, string][] = [
   ["s.capital", "strategic-capital"], ["o.liquidity", "strategic-capital/market"],
   ["s.os", "os"], ["s.member", "os/accounts"], ["o.membership", "os/membership"], ["o.kyc", "os/verification"], ["o.customers", "os/customers"], ["o.care", "os/care"],
   ["o.ledger", "os/ledger"], ["o.compliance", "os/compliance"], ["o.rules", "rules"], ["o.sharia", "os/sharia"], ["o.activity", "os/activity"],
-  ["o.apps", "os/apps"], ["o.partners", "os/integrations"], ["o.access", "os/access"],
+  ["o.apps", "os/apps"], ["o.lab", "testing"],
+  // The Liquidity venture (earlier called Strategic Capital): new addresses last, so links are written with them and old ones still open.
+  ["s.capital", "liquidity"], ["o.liquidity", "liquidity/market"], ["o.partners", "os/integrations"], ["o.access", "os/access"],
 ];
 const BY_ID = new Map(PATHS);
 
@@ -116,6 +118,10 @@ if (typeof window !== "undefined") {
     if (afterPop) { const f = afterPop; afterPop = null; f(); }
   });
 }
+
+/** The current screen, and a way to hear every change of screen (used by the testing lab). */
+export const currentRoute = () => current;
+export function onRoute(cb: (r: Route) => void) { const l = () => cb(current); listeners.add(l); return () => { listeners.delete(l); }; }
 
 export function useRoute(): Route {
   return React.useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => current, () => current);

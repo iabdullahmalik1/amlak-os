@@ -61,7 +61,7 @@ function OsStory() {
       <Flythrough pages={[
         { src: asset("site/console-home.jpg"), label: "Every venture, one launcher" },
         { src: asset("site/console-tokenization.jpg"), label: "Tokenization Platform" },
-        { src: asset("site/console-markets.jpg"), label: "Strategic Capital" },
+        { src: asset("site/console-markets.jpg"), label: "Liquidity" },
         { src: asset("site/console-kyc.jpg"), label: "Verification" },
         { src: asset("site/console-payments.jpg"), label: "Payments and treasury" },
         { src: asset("site/console-integrations.jpg"), label: "Integrations" },
@@ -89,7 +89,7 @@ function AiSection() {
 
 const FOOT: [string, [string, string][]][] = [
   ["The app", [["Open the app", "app/"], ["Search homes", "app/#/discover"], ["Property Share", "app/#/discover?purpose=shares"], ["Reels", "app/#/reels"], ["Amlak AI", "app/#/assistant"], ["Brand kit", "brand/"]]],
-  ["Ventures", [["Amlak OS", "team/#/os"], ["Property Portal", "team/#/portal"], ["Tokenization Platform", "team/#/tokenization"], ["Investment Products", "team/#/investment-products"], ["Strategic Capital", "team/#/strategic-capital"]]],
+  ["Ventures", [["Amlak OS", "admin/#/os"], ["Property Portal", "admin/#/portal"], ["Tokenization Platform", "admin/#/tokenization"], ["Investment Products", "admin/#/investment-products"], ["Liquidity", "admin/#/liquidity"]]],
   ["On this page", [["How it works", "#journey"], ["Homes", "#homes"], ["Property Share", "#own"], ["Ventures", "#ventures"], ["Partners", "#partners"]]],
 ];
 

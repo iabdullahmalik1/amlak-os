@@ -226,7 +226,7 @@ function AppPanel() {
       <Toggle value={theme === "light" ? "light" : "dark"} onChange={setTheme} options={[["dark", t("Dark", "داكن")], ["light", t("Light", "فاتح")]]} />
       {auth && <button type="button" onClick={() => { clearSession("app"); resetTo("c.home"); }} className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.08] text-[13px] font-medium text-white/80 hover:bg-white/[0.05]"><Icon name="log-out" className="size-4" />{t("Sign out", "تسجيل الخروج")}</button>}
       <div className="mt-auto space-y-2 pt-6 text-[13px]">
-        <a href={`${base}team/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="shield-check" className="size-4" />Admin panel</a>
+        <a href={`${base}admin/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="shield-check" className="size-4" />Admin panel</a>
         <a href={`${base}demo/`} className="flex items-center gap-2 text-white/60 hover:text-white"><Icon name="layout-grid" className="size-4" />Platform views</a>
         <div className="pt-4"><PoweredByDao height={22} /></div>
       </div>
