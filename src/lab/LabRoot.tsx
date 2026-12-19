@@ -57,6 +57,7 @@ export function Consent({ invite, onAgree }: { invite: Invite; onAgree: (t: Test
         <div className="mt-4 rounded-2xl bg-white/[0.05] p-3.5 text-[12.5px] leading-relaxed text-white/70">
           <div className="mb-1 font-semibold text-white">What we record while you test</div>
           The screens you open, where you tap, how long tasks take, your ratings and the comments you write. We never record what you type into fields, and every figure in the product is sample data. Your name and organisation are seen only by the Amlak OS product team, and you can stop at any time from the test card.
+          <details className="mt-2 text-[12.5px] text-white/60"><summary className="cursor-pointer font-semibold text-white/75">اقرأ بالعربية</summary><p dir="rtl" lang="ar" className="mt-1.5 leading-relaxed">نسجل أثناء الاختبار الشاشات التي تفتحها، وأماكن النقر، والوقت الذي تستغرقه كل مهمة، وتقييماتك وتعليقاتك. لا نسجل أبداً ما تكتبه في الحقول، وكل الأرقام في المنتج بيانات تجريبية. يطّلع فريق منتج أملاك أو إس وحده على اسمك وجهتك، ويمكنك التوقف في أي وقت من بطاقة الاختبار. بالضغط على الموافقة فإنك توافق على المشاركة وفق هذه الشروط.</p></details>
         </div>
         <div className="mt-5 flex gap-2"><button type="button" disabled={!ok} onClick={() => onAgree(admit({ name: name.trim(), org: org.trim(), role: invite.r, email: invite.e, via: "invite", round: invite.c }))} className={cn(gold, "flex-1 disabled:opacity-40")}>I agree, start</button></div>
       </motion.div>
