@@ -44,10 +44,6 @@ export interface Data {
   fx: Record<string, Partial<Record<Ccy, number>>>;
   methods: Record<string, PayMethod[]>;
   products: FinProduct[];
-  /** A partner bank's own profit rate on a catalogue product, keyed "productId:bankId". Feeds the customer's top three. */
-  bankRates: Record<string, number>;
-  /** Automations an Amlak operator has paused, by id; "all-money" is the kill switch for automated money movement. */
-  paused: Record<string, boolean>;
   integrations: Record<string, IntegrationState>;
   market: { halted: string[]; band: Record<string, number>; mm?: Record<string, MakerQuote> };
   posts: Post[];
@@ -86,7 +82,7 @@ const seedData = (): Data => {
     projects: S.PROJECTS, supplierOrders: S.SUPPLIER_ORDERS, ledger: S.LEDGER, consents: S.CONSENTS, approvals: S.APPROVALS,
     connectors: S.CONNECTOR_STATES, events: S.EVENTS, invoices: S.INVOICES, wallets: S.WALLETS, saved: { p_aisha: ["ls007", "ls009", "ls024"], p_grace: ["ls012"] },
     accounts: [], kyc: APPLICANTS.kyc, chats, messages,
-    products: PRODUCTS, bankRates: {}, paused: {}, integrations: {}, market: { halted: [], band: {} },
+    products: PRODUCTS, integrations: {}, market: { halted: [], band: {} },
     posts: POSTS, follows: { p_omars: ["p_hassan"], p_aisha: ["p_zainab"] },
     notices: seedNotices(S.CASES),
     fx: { p_james: { GBP: 18450, USD: 2200 }, p_omars: { USD: 1200 }, p_noura: { USD: 250000 } },
@@ -161,15 +157,12 @@ interface Actions {
   follow: (by: string, who: string) => void;
   setIntegration: (id: string, st: IntegrationState) => void;
   setProduct: (id: string, patch: Partial<FinProduct>) => void;
-  setBankRate: (productId: string, bankId: string, rate: number) => void;
-  setPaused: (id: string, on: boolean) => void;
   advance: (caseId: string, stepKey: string, by: string, note?: string) => void;
   createCase: (journey: JourneyId, title: string, parties: Partial<Record<PartyRole, string>>, opts?: Partial<Case>, completeFirst?: number) => Case;
   issueOffer: (caseId: string, bankId: string, rate: number, fixedYears: number, fee: number) => void;
   acceptOffer: (caseId: string, bankId: string, by: string) => void;
   decide: (approvalId: string, decision: "approved" | "rejected", by: string) => void;
   setLeadStage: (leadId: string, stage: Lead["stage"]) => void;
-  assignLead: (leadId: string, agentId: string) => void;
   placeOrder: (o: Omit<Order, "id" | "ref" | "at" | "status" | "fee" | "amount"> & { status?: Order["status"] }) => Order;
   cancelOrder: (orderId: string) => void;
   topUp: (personId: string, amount: number, rail: LedgerEntry["rail"], memo: string) => void;
@@ -452,21 +445,6 @@ export const useOS = createWithEqualityFn<Store>()(
       },
       setIntegration: (id, st) => set((s) => ({ integrations: { ...s.integrations, [id]: st } })),
       setProduct: (id, patch) => set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-      setPaused: (id, on) => {
-        set((s) => ({ paused: { ...s.paused, [id]: on } }));
-        get().log({ title: id === "all-money" ? (on ? "Kill switch: automated money movement stopped" : "Automated money movement restarted") : `Automation ${on ? "paused" : "restarted"}: ${id}`, detail: "From the admin panel, Automation and AI.", tone: on ? "warning" : "success", actors: ["os"], business: "os" });
-      },
-      setBankRate: (productId, bankId, rate) => {
-        set((s) => ({ bankRates: { ...s.bankRates, [`${productId}:${bankId}`]: Math.round(rate * 100) / 100 } }));
-        const s1 = get();
-        const bank = s1.orgs.find((o) => o.id === bankId), prod = s1.products.find((p) => p.id === productId);
-        const last = s1.events[0];
-        const title = `${bank?.short ?? bankId} changed its ${prod?.name ?? productId} rate`;
-        const detail = `Now ${rate.toFixed(2)}% from. Customers' top three updates on every matching home.`;
-        // A run of taps on the stepper is one change, so the feed keeps one line for it.
-        if (last?.title === title) set((s) => ({ events: [{ ...s.events[0], detail, at: nowIso() }, ...s.events.slice(1)] }));
-        else get().log({ title, detail, tone: "info", actors: ["financing", "bank"], business: "financing" });
-      },
       addMethod: (personId, m) => set((s) => ({ methods: { ...s.methods, [personId]: [...(s.methods[personId] ?? []), { ...m, id: nextId("pm") }] } })),
 
       log: (e) => set((s) => ({ events: [{ ...e, id: nextId("ev"), at: nowIso() }, ...s.events].slice(0, 120) })),
@@ -560,14 +538,6 @@ export const useOS = createWithEqualityFn<Store>()(
         if (decision === "approved" && a.kind === "Listing") set((s) => ({ listings: s.listings.map((l) => (l.id === "ls101" ? { ...l, status: "rejected" } : l)) }));
       },
 
-      assignLead: (leadId, agentId) => {
-        const s0 = get();
-        const l = s0.leads.find((x) => x.id === leadId);
-        if (!l || l.agentId === agentId) return;
-        set((s) => ({ leads: s.leads.map((x) => (x.id === leadId ? { ...x, agentId, reassignedFrom: x.agentId } : x)) }));
-        const to = s0.people.find((p) => p.id === agentId);
-        get().log({ title: "Lead reassigned by the brokerage", detail: `${leadId} to ${to?.name ?? agentId}.`, tone: "info", actors: ["agent"], business: "portal" });
-      },
       setLeadStage: (leadId, stage) => set((s) => ({ leads: s.leads.map((l) => (l.id === leadId ? { ...l, stage, respondedMins: l.respondedMins ?? 4 } : l)) })),
 
       placeOrder: (o) => {
@@ -645,7 +615,7 @@ export const useOS = createWithEqualityFn<Store>()(
     {
       name: "amlak-os.v1",
       // Bump when the records change shape; a saved view keeps its role and theme, records reload.
-      version: 11,
+      version: 10,
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<Store>;
         if (from < 4) return { role: p.role } as Store;
@@ -663,14 +633,6 @@ export const useOS = createWithEqualityFn<Store>()(
           const have = new Set(q.messages.map((m) => m.id));
           const chats = new Set((q.chats ?? []).map((c) => c.id));
           (q as Store).messages = [...q.messages, ...seed.messages.filter((m) => !have.has(m.id) && chats.has(m.chatId))];
-        }
-        // v11: conventional partner banks and their product, more home finance files and a brokerage listing waiting
-        // for its permit; add the seeded records a saved state lacks, keeping everything the person has changed.
-        if (from < 11) {
-          const add = <T extends { id: string }>(cur: T[] | undefined, seed: T[]) => { if (!cur) return cur; const have = new Set(cur.map((x) => x.id)); return [...cur, ...seed.filter((x) => !have.has(x.id))]; };
-          q.orgs = add(q.orgs, S.ALL_ORGS) ?? q.orgs; q.products = add(q.products, PRODUCTS) ?? q.products;
-          q.cases = add(q.cases, S.CASES) ?? q.cases; q.listings = add(q.listings, S.LISTINGS) ?? q.listings;
-          q.bankRates = q.bankRates ?? {}; q.paused = q.paused ?? {};
         }
         // v8: seeded agent threads put their opening message after the replies; move it back to the start of its thread.
         if (from < 8 && q.messages) {

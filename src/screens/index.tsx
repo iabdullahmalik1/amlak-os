@@ -19,8 +19,6 @@ const leads = () => import("./leads") as Promise<Mod>;
 const loanfile = () => import("./loanfile") as Promise<Mod>;
 const team = () => import("@/team/modules") as Promise<Mod>;
 const telco = () => import("./telco") as Promise<Mod>;
-const autoMod = () => import("@/team/automation") as Promise<Mod>;
-const labMod = () => import("@/team/lab") as Promise<Mod>;
 const from = (load: () => Promise<Mod>, names: Record<string, string>) =>
   Object.fromEntries(Object.entries(names).map(([id, name]) => [id, lazy(load, name)]));
 
@@ -31,12 +29,12 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   "c.home": ConsumerHome, "c.explore": Explore, "c.property": PropertyDetail, "c.finance": Finance, "c.invest": Invest,
   "c.asset": AssetDetail, "c.fund": FundDetail, "c.portfolio": Portfolio, "c.wallet": Wallet, "c.journeys": Journeys,
   "c.profile": Profile, "c.rent": MyHome, "c.owner": MyProperties,
-  ...from(pro, { "p.home": "ProHome", "p.listings": "ProListings", "p.viewings": "Viewings", "p.deals": "Deals", "p.performance": "Performance", "p.team": "Team", "p.oversight": "Oversight", "p.billing": "Billing" }),
+  ...from(pro, { "p.home": "ProHome", "p.listings": "ProListings", "p.viewings": "Viewings", "p.deals": "Deals", "p.performance": "Performance", "p.team": "Team", "p.billing": "Billing" }),
   ...from(leads, { "p.leads": "LeadsInbox" }),
   ...from(loanfile, { "b.applications": "BankQueue", "b.file": "LoanFile" }),
   ...from(partner, {
     "x.home": "PartnerHome", "x.tasks": "PartnerTasks", "x.integration": "Integration", "x.statements": "Statements",
-    "b.pools": "BankPools", "b.book": "BankBook", "b.products": "BankProducts",
+    "b.pools": "BankPools", "b.book": "BankBook",
     "m.portfolio": "ManagedHomes", "m.collections": "Collections", "m.distributions": "Distributions", "m.maintenance": "Maintenance",
     "e.accounts": "EscrowAccounts", "i.register": "TokenRegister", "f.nav": "NavScreen",
     "n.home": "InstitutionHome", "n.pools": "InstitutionPools", "l.home": "MarketMaking",
@@ -53,8 +51,6 @@ export const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
     "o.launch": "Launcher", "o.rules": "RulesScreen", "o.membership": "MembershipAdmin", "o.apps": "AppDirectory", "o.social": "SocialDesk",
     "s.group": "SpaceHome", "s.os": "SpaceHome", "s.capital": "SpaceHome", "s.portal": "SpaceHome", "s.share": "SpaceHome", "s.funds": "SpaceHome", "s.finance": "SpaceHome", "s.member": "SpaceHome",
   }),
-  ...from(labMod, { "o.lab": "TestingLab" }),
-  ...from(autoMod, { "o.automation": "Automation" }),
   ...from(telco, { "t.home": "TelcoHome", "t.miniapp": "TelcoMiniApp", "t.rent": "TelcoRent", "t.checks": "TelcoChecks", "t.plans": "TelcoPlans" }),
   ...from(gov, { "g.home": "GovHome", "g.register": "GovRegister", "g.permits": "GovPermits", "g.reports": "GovReports", "g.market": "GovMarket", "g.financing": "GovFinancing", "g.consents": "GovConsents" }),
 };

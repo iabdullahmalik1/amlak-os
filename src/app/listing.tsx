@@ -5,14 +5,13 @@ import { useOS, usePersona } from "@/os/store";
 import { useMoney, useT, useDate, useLang } from "@/lib/i18n";
 import { go } from "@/lib/router";
 import { monthlyFinance } from "@/lib/price";
-import { productFor, rankBanks } from "@/lib/finance";
 import { callPerson } from "@/chat/contact";
 import { scheduleReply } from "@/chat/thread";
 import { cn, num } from "@/lib/utils";
 import { Icon } from "@/ui/icon";
 import { Avatar, OrgLogo, Photo } from "@/ui/kit";
 import { AppSheet, BarButton, Btn, Chip, Dock, Screen, Segment, Slider, Steps, UaePassSheet } from "./ui";
-import { DubaiMap, Gallery, Line, LineChart, estimateFor } from "./common";
+import { DubaiMap, Gallery, Line, LineChart, estimateFor, monthly } from "./common";
 import type { Listing, Property } from "@/os/types";
 import { propertyInsight } from "@/ai/insights";
 import { AiCard } from "./blocks";
@@ -48,6 +47,7 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
   const diff = ((price - est.mid) / est.mid) * 100;
   const hist = [0.81, 0.83, 0.86, 0.87, 0.9, 0.92, 0.93, 0.95, 0.97, 0.98, 1, 1.01].map((k) => Math.round(est.psf * k));
   const years = lang === "ar" ? ["٢٤ ديس", "٢٥ فبر", "٢٥ أبر", "٢٥ يون", "٢٥ أغس", "٢٥ أكت", "٢٥ ديس", "٢٦ فبر", "٢٦ أبر", "٢٦ يون", "٢٦ أغس", "٢٦ أكت"] : ["Dec 24", "Feb 25", "Apr 25", "Jun 25", "Aug 25", "Oct 25", "Dec 25", "Feb 26", "Apr 26", "Jun 26", "Aug 26", "Oct 26"];
+  const pay = monthly(price * 0.8, 4.29, 25);
   const tx = [[34, p.beds, Math.round(price * 0.97)], [71, p.beds, Math.round(price * 0.94)], [126, Math.max(0, p.beds - 1), Math.round(price * 0.71)], [190, p.beds, Math.round(price * 0.9)]] as const;
   return (
     <div className="relative h-full">
@@ -81,8 +81,6 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
             ))}
           </div>
 
-          {l && <PropertyPassport l={l} sale={sale} priceGap={sale ? diff : undefined} />}
-
           {sale && (
             <div className="mt-5 rounded-[18px] bg-surface p-4 edge">
               <div className="flex items-center justify-between"><span className="text-[16px] font-semibold">{t("Amlak estimate", "تقدير أملاك")}</span><span className="text-[13px] text-muted tabular">{money(est.psf)}/{t("sq ft", "قدم²")}</span></div>
@@ -98,7 +96,13 @@ export function PropertyPage({ param, query }: { param?: string; query?: URLSear
 
           <AiCard className="mt-3" basis={t("Worked out from live listings and checks on Amlak", "محسوب من الإعلانات والفحوصات على أملاك")} lines={ai.lines} questions={l ? ai.questions : undefined} askHint={t("Tap a question to send it to the agent", "اضغط على سؤال لإرساله إلى الوكيل")} onAsk={(q) => l && messageAgent(me.id, l, p.building, q)} />
 
-          {sale && <TopFinance price={price} offplan={p.status === "Off-plan"} overseas={me.residency === "overseas"} propertyId={p.id} />}
+          {sale && (
+            <button type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: p.id })} className="mt-3 flex w-full items-center gap-3 rounded-[18px] bg-surface p-4 text-start edge active:bg-surface-3">
+              <span className="grid size-11 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="calculator" className="size-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold tabular">{money(Math.round(pay))}/{t("month", "شهر")}</span><span className="block text-[13px] text-muted">{t("Home finance from partner banks, from 20% down over 25 years. Get pre-approved in minutes.", "تقدير بدفعة ٢٠٪ على ٢٥ سنة. التمويل العقاري لاحقاً عبر البنوك الشريكة.")}</span></span>
+              <Icon name="chevron-right" className="size-5 text-gray-8 rtl:rotate-180" />
+            </button>
+          )}
 
           <div className="sticky top-[calc(var(--status-h)+52px)] z-10 -mx-5 mt-7 bg-background/92 px-5 py-2 backdrop-blur-xl">
             <div role="tablist" className="grid grid-cols-3 rounded-[12px] bg-surface-3 p-1">
@@ -420,98 +424,4 @@ function messageAgent(personId: string, l: Listing, building: string, text?: str
   if (!useOS.getState().chats.some((c) => c.id === id)) useOS.setState((s) => ({ chats: [...s.chats, { id, kind: "agent", title: building, members: [personId, l.agentId], listingId: l.id, createdAt: at }] }));
   if (text) { const chat = useOS.getState().chats.find((c) => c.id === id)!; const m = useOS.getState().sendMessage(id, personId, text); scheduleReply(chat, personId, text, m); }
   go("c.chat", id);
-}
-
-/* The three home finance options that fit this home, from the partner banks' product catalogue (S2 product session,
-   16 Dec 2026). Each bank sets its own rate in the Partner Hub; Amlak passes a qualified request and the bank makes
-   the offer after its own checks. */
-function TopFinance({ price, offplan, overseas, propertyId }: { price: number; offplan: boolean; overseas: boolean; propertyId: string }) {
-  const t = useT();
-  const money = useMoney();
-  const products = useOS((s) => s.products);
-  const orgs = useOS((s) => s.orgs);
-  const rates = useOS((s) => s.bankRates);
-  const [kind, setKind] = React.useState<"islamic" | "conventional">("islamic");
-  const canChoose = !offplan && !overseas && products.some((x) => x.id === "fp8" && x.status === "live");
-  const product = productFor(products, { offplan, overseas, conventional: canChoose && kind === "conventional" });
-  if (!product) return null;
-  const down = 1 - product.maxLtv / 100;
-  const rows = rankBanks(product, price, orgs, rates).slice(0, 3);
-  const cash = Math.round(price * down + price * 0.04 + price * 0.02 + 4_200);
-  return (
-    <div className="mt-3 rounded-[18px] bg-surface p-4 edge" data-testid="top-finance">
-      <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink"><Icon name="landmark" className="size-5" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold">{rows.length >= 3 ? t("Top 3 finance options", "أفضل ٣ خيارات تمويل") : t("Finance options", "خيارات التمويل")}</span>
-          <span className="block text-[13px] text-muted">{product.structure} · {product.maxLtv}% {t("finance", "تمويل")} · {product.tenorMax} {t("years", "سنة")}</span>
-          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#F7F3CF] px-2 py-0.5 text-[11.5px] font-semibold text-[#0c653a]"><Icon name="handshake" className="size-3" />{t("With partner banks", "مع البنوك الشريكة")}</span>
-        </span>
-      </div>
-      {canChoose && <Segment className="mt-3" value={kind} onChange={setKind} options={[["islamic", t("Islamic", "إسلامي")], ["conventional", t("Conventional", "تقليدي")]]} />}
-      <div className="mt-3 divide-y divide-[var(--border)]">
-        {rows.map((r) => (
-          <button key={r.bank.id} type="button" onClick={() => go("c.finance", undefined, { price: String(price), property: propertyId, bank: r.bank.id })} className="flex w-full items-center gap-3 py-2.5 text-start">
-            <OrgLogo org={r.bank} size={34} />
-            <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold">{r.bank.short}</span><span className="block text-[12.5px] text-muted">{product.structure === "Conventional mortgage" ? t("Interest rate from", "معدل الفائدة من") : t("Profit rate from", "معدل الربح من")} {r.rate.toFixed(2)}%{r.rank === 1 ? ` · ${t("lowest", "الأقل")}` : ""}</span></span>
-            <span className="text-end"><span className="block text-[15px] font-bold tabular">{money(r.pay)}</span><span className="block text-[11.5px] text-muted">{t("a month", "شهرياً")}</span></span>
-            <Icon name="chevron-right" className="size-4 text-gray-8 rtl:rotate-180" />
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 rounded-[12px] bg-surface-3 px-3 py-2.5 text-[12.5px] leading-snug text-muted">
-        <span className="font-semibold text-foreground">{t("Cash you need at purchase", "النقد المطلوب عند الشراء")}: {money(cash, { compact: true })}</span>. {t(`Your ${Math.round(down * 100)}% share, the 4% DLD fee and the 2% agency fee, which banks cannot finance. Indicative only; each bank decides after its own checks.`, `حصتك ${Math.round(down * 100)}٪ ورسوم الدائرة ٤٪ والوساطة ٢٪ التي لا تمولها البنوك. تقديرية فقط.`)}
-      </div>
-      <button type="button" onClick={() => go("c.preapprove", undefined, { price: String(price), property: propertyId })} className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] bg-brand text-[14.5px] font-semibold text-white"><Icon name="badge-check" className="size-4" />{t("Get pre-approved with one request", "احصل على موافقة مبدئية بطلب واحد")}</button>
-    </div>
-  );
-}
-
-/* The property passport (S2 product session, 16 Dec 2026): what Amlak has confirmed about this listing and where each
-   fact comes from, so a listing posted only to collect leads cannot pass. Sources: DLD title, the owner's agreement
-   with the agent (RERA Form A, or the letting agreement), the Trakheesi advertising permit, the photos, availability
-   and the price against DLD transactions. */
-function PropertyPassport({ l, sale, priceGap }: { l: Listing; sale: boolean; priceGap?: number }) {
-  const t = useT();
-  const date = useDate();
-  const [open, setOpen] = React.useState(false);
-  const days = Math.max(1, Math.round((Date.now() - +new Date(l.createdAt)) / 86_400_000));
-  const rows: { ok: boolean; icon: string; title: string; detail: string; src: string }[] = [
-    { ok: l.checks.title, icon: "landmark", title: t("Title confirmed with DLD", "الملكية مؤكدة لدى الدائرة"), detail: sale ? t("The owner on the DLD register matches the seller.", "المالك المسجل هو البائع.") : t("The owner on the DLD register matches the landlord.", "المالك المسجل هو المؤجر."), src: "DLD" },
-    { ok: l.checks.licence, icon: "file-signature", title: sale ? t("Owner agreed to sell", "موافقة المالك على البيع") : t("Owner agreed to let", "موافقة المالك على التأجير"), detail: sale ? t("Form A signed with a licensed agent.", "النموذج أ موقّع مع وسيط مرخّص.") : t("Letting agreement signed with a licensed agent.", "اتفاقية تأجير موقعة مع وسيط مرخّص."), src: "RERA" },
-    { ok: l.checks.permit, icon: "stamp", title: t("Advertising permit", "تصريح الإعلان"), detail: l.permit ? `Trakheesi ${l.permit}. ${t("Scan the Madmoun code on the advert to check it.", "امسح رمز مضمون للتحقق.")}` : t("Waiting for the permit.", "بانتظار التصريح."), src: "Trakheesi" },
-    { ok: l.checks.media, icon: "image", title: t("Photos match this home", "الصور تطابق المنزل"), detail: t("Compared with the unit plan and earlier listings.", "مقارنة بمخطط الوحدة والإعلانات السابقة."), src: "Amlak" },
-    { ok: l.status === "live", icon: "calendar-check", title: l.status === "offer" ? t("Under offer", "عليه عرض") : t("Still available", "ما زال متاحاً"), detail: `${t("Confirmed by the agent", "أكده الوسيط")} ${days <= 1 ? t("today", "اليوم") : `${Math.min(days, 6)} ${t("days ago", "أيام مضت")}`}.`, src: t("Agent", "الوسيط") },
-  ];
-  if (priceGap !== undefined) rows.push({ ok: Math.abs(priceGap) <= 12, icon: "scale", title: t("Price against DLD sales", "السعر مقابل مبيعات الدائرة"), detail: Math.abs(priceGap) < 1 ? t("In line with recent sales nearby.", "مطابق للمبيعات الأخيرة.") : priceGap < 0 ? `${Math.abs(priceGap).toFixed(1)}% ${t("below recent sales nearby.", "أقل من المبيعات الأخيرة.")}` : `${priceGap.toFixed(1)}% ${t("above recent sales nearby.", "أعلى من المبيعات الأخيرة.")}`, src: "DLD" });
-  const passed = rows.filter((r) => r.ok).length;
-  return (
-    <div className="mt-4 overflow-hidden rounded-[18px] bg-surface edge" data-testid="property-passport">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 p-4 text-start">
-        <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-[linear-gradient(135deg,#0c653a,#03332c)] text-[#f2e188]"><Icon name="shield-check" className="size-5" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold">{t("Property passport", "جواز العقار")}</span>
-          <span className="block text-[13px] text-muted">{passed === rows.length ? t(`All ${rows.length} checks passed`, `اجتاز كل الفحوصات (${rows.length})`) : t(`${passed} of ${rows.length} checks passed`, `${passed} من ${rows.length} فحوصات`)} · {t("updated", "محدّث")} {date(l.createdAt)}</span>
-        </span>
-        <span className="flex -space-x-1.5 rtl:space-x-reverse">{rows.slice(0, 4).map((r) => <span key={r.title} className={cn("grid size-6 place-items-center rounded-full ring-2 ring-surface", r.ok ? "bg-brand text-white" : "bg-gold-soft text-gold-ink")}><Icon name={r.ok ? "check" : "hourglass"} className="size-3.5" /></span>)}</span>
-        <Icon name="chevron-down" className={cn("size-5 text-gray-8 transition-transform", open && "rotate-180")} />
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="overflow-hidden">
-            <div className="divide-y divide-[var(--border)] border-t border-[var(--border)] px-4">
-              {rows.map((r) => (
-                <div key={r.title} className="flex items-start gap-3 py-3">
-                  <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px]", r.ok ? "bg-brand-soft text-brand-ink" : "bg-gold-soft text-gold-ink")}><Icon name={r.icon} className="size-4" /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">{r.title}</span><span className="block text-[13px] leading-snug text-muted">{r.detail}</span></span>
-                  <span className="shrink-0 rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-muted">{r.src}</span>
-                </div>
-              ))}
-              <div className="py-3 text-[12px] leading-snug text-subtle">{t("Amlak checks each listing before it goes live and again when anything changes. A listing that fails a check is hidden until it is fixed.", "تفحص أملاك كل إعلان قبل نشره وعند أي تغيير.")}</div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
 }

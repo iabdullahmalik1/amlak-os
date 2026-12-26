@@ -128,7 +128,7 @@ export const ROLES: RoleDef[] = [
   // Property services
   { key: "agency", group: "market", label: "Agency manager", sub: "haus & haus: team, listings and billing", personId: "p_lucas", app: "workspace", product: "Amlak Pro", actors: ["agent"], nav: [
     { id: "p.home", label: "Overview", icon: "layout-dashboard" }, { id: "p.listings", label: "Listings", icon: "list-checks" }, { id: "p.leads", label: "Leads", icon: "users", badge: "leads" },
-    { id: "p.deals", label: "Deals", icon: "handshake", badge: "tasks" }, { id: "p.oversight", label: "Oversight", icon: "shield-check" }, { id: "p.performance", label: "Performance", icon: "chart-column" }, { id: "p.team", label: "Team", icon: "users-round" }, { id: "p.billing", label: "Plan and billing", icon: "receipt" }] },
+    { id: "p.deals", label: "Deals", icon: "handshake", badge: "tasks" }, { id: "p.performance", label: "Performance", icon: "chart-column" }, { id: "p.team", label: "Team", icon: "users-round" }, { id: "p.billing", label: "Plan and billing", icon: "receipt" }] },
   { key: "agent", group: "market", label: "Property consultant", sub: "Zainab at haus & haus: leads, viewings, deals", personId: "p_zainab", app: "workspace", product: "Amlak Pro", actors: ["agent"], nav: [
     { id: "p.home", label: "Today", icon: "layout-dashboard" }, { id: "p.leads", label: "Leads", icon: "users", badge: "leads" }, { id: "p.viewings", label: "Viewings", icon: "calendar" },
     { id: "p.listings", label: "My listings", icon: "list-checks" }, { id: "p.deals", label: "Deals", icon: "handshake", badge: "tasks" }, { id: "p.performance", label: "Performance", icon: "chart-column" }] },
@@ -147,7 +147,7 @@ export const ROLES: RoleDef[] = [
 
   // Banks and insurers
   { key: "bank", group: "finance", label: "Partner bank", sub: "Dubai Islamic Bank: offers, funding, pools", personId: "p_sara", app: "workspace", product: "Amlak Partner Hub", actors: ["bank"], nav: [
-    { id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "b.applications", label: "Applications", icon: "file-text", badge: "tasks" }, { id: "b.products", label: "Products on Amlak", icon: "list" }, { id: "b.pools", label: "Pools and commitments", icon: "layers" },
+    { id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "b.applications", label: "Applications", icon: "file-text", badge: "tasks" }, { id: "b.pools", label: "Pools and commitments", icon: "layers" },
     { id: "b.book", label: "Financing book", icon: "book-open" }, ...PARTNER_TAIL] },
   { key: "takaful", group: "finance", label: "Takaful provider", sub: "Salama: property and family takaful", personId: "p_hana", app: "workspace", product: "Amlak Partner Hub", actors: ["takaful"], nav: [{ id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "x.tasks", label: "Cover requests", icon: "shield", badge: "tasks" }, ...PARTNER_TAIL] },
   { key: "escrow", group: "finance", label: "Escrow bank", sub: "Zand: escrow, client money, releases", personId: "p_david", app: "workspace", product: "Amlak Partner Hub", actors: ["escrow"], nav: [{ id: "x.home", label: "Overview", icon: "layout-dashboard" }, { id: "x.tasks", label: "Release requests", icon: "vault", badge: "tasks" }, { id: "e.accounts", label: "Escrow accounts", icon: "landmark" }, ...PARTNER_TAIL] },
